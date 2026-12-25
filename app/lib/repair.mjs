@@ -9,7 +9,11 @@ import { createBackup, deleteBackup, loadMeta } from './backups.mjs';
 import { agentMap } from './registry.mjs';
 import { checkAgentId, checkName, fail, fsMessage, homeOf, linkDir, lockOf, lstatOrNull, realish, retryBusy, reviewScan, safeJoin, sharedDir, skillLink, statOrNull, within } from './util.mjs';
 
-export const MODES = ['relink', 'unlink', 'align'];
+export const MODES = ['relink', 'unlink', 'align', 'undo'];
+
+// Dernière réparation de chaque lien, pour « Annuler » : gardée tant que Skill Advisor tourne. La page ne donne jamais
+// la cible à remettre. after : ce que la réparation a laissé (null : entrée retirée).
+const done = new Map();
 
 const stop = (message) => fail('NOT_REPAIRABLE', message);
 const CHANGED = ' La situation a peut-être changé. Actualisez la page.';
@@ -37,12 +41,28 @@ async function verify(mode, name, at, common) {
   if (!(await hasMd(common))) throw stop('La copie commune du skill ' + name + ' n’existe pas.' + CHANGED);
 }
 
+// Recrée le lien d'avant, seulement si l'entrée est restée telle que la réparation l'a laissée.
+async function undo(at, name, id) {
+  const last = done.get(at);
+  if (!last) throw stop('Rien à annuler pour ' + name + ' : l’ancienne cible n’est plus connue.' + CHANGED);
+  const l = await lstatOrNull(at);
+  if (last.after === null ? !!l : !l?.isSymbolicLink() || (await fs.readlink(at)) !== last.after) throw stop('Le skill ' + name + ' a changé depuis la réparation : rien n’a été touché.');
+  const make = (p) => fs.symlink(last.from, p, process.platform === 'win32' ? 'junction' : 'dir');
+  try {
+    if (last.after === null) await make(at); else await swapIn(at, make);
+  } catch (e) {
+    throw fail('WRITE_FAILED', 'Annulation impossible : ' + fsMessage({ code: e.code }) + '.');
+  }
+  done.delete(at);
+  return { repaired: { name, agent: id, mode: 'undo', backup: null } };
+}
+
 export async function repairSkill(opts = {}) {
   const home = homeOf(opts);
   const name = checkName(opts.name);
   const id = checkAgentId(opts.agent);
   const mode = opts.mode;
-  if (!MODES.includes(mode)) throw fail('BAD_INPUT', 'Le champ mode vaut relink, unlink ou align.');
+  if (!MODES.includes(mode)) throw fail('BAD_INPUT', 'Le champ mode vaut relink, unlink, align ou undo.');
   const agent = (await agentMap({ home }))[id];
   if (!agent) throw fail('NOT_FOUND', 'Cet agent n’est pas sur cette machine. Actualisez la page, puis réessayez.');
   if (agent.shared || !agent.dir) throw stop('Cet agent lit le dossier partagé : il n’a rien à réparer.');
@@ -51,6 +71,8 @@ export async function repairSkill(opts = {}) {
   if (within(own, common) || within(common, own)) throw stop('Le dossier de cet agent est le dossier partagé : il n’a rien à réparer.');
   // Chemins réels des deux dossiers : un lien relatif part ainsi du bon endroit.
   const at = safeJoin(own, name), shared = safeJoin(common, name);
+  if (mode === 'undo') return undo(at, name, id);
+  const from = mode === 'align' ? null : await fs.readlink(at).catch(() => null);
   await verify(mode, name, at, shared);
 
   const warnings = [];
@@ -101,5 +123,6 @@ export async function repairSkill(opts = {}) {
     if (e.code === 'NOT_REPAIRABLE' || e.code === 'NOT_FOUND') throw fail(e.code, e.message + kept);
     throw fail('WRITE_FAILED', 'Réparation impossible, rien n’a été remplacé : ' + fsMessage({ code: e.code }) + '.' + kept);
   }
+  if (from !== null) done.set(at, { from, after: await fs.readlink(at).catch(() => null) });
   return { repaired: { name, agent: id, mode, backup }, ...(warnings.length ? { warnings } : {}) };
 }

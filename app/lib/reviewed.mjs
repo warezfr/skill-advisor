@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { agentMap } from './registry.mjs';
-import { AGENT_RE, NAME_RE, checkAgentId, cachedReviewScan, checkName, disabledDir, fail, homeOf, lstatOrNull, renameRetry, reviewScan, saDir, safeJoin, sharedDir, statOrNull, writeJsonAtomic } from './util.mjs';
+import { AGENT_RE, checkAgentId, cachedReviewScan, checkFolder, disabledDir, fail, homeOf, isFolderName, lstatOrNull, renameRetry, reviewScan, saDir, safeJoin, sharedDir, statOrNull, writeJsonAtomic } from './util.mjs';
 
 export const KINDS = ['risk', 'copy', 'update'];
 export const HASH_RE = /^[0-9a-f]{64}$/;
@@ -20,7 +20,7 @@ const isHash = (h) => typeof h === 'string' && HASH_RE.test(h);
 
 // Entrée bien formée : { kind, name, hash, agent?, shared? } (agent et shared pour « copy » seulement).
 function valid(x) {
-  if (!x || typeof x !== 'object' || !KINDS.includes(x.kind) || typeof x.name !== 'string' || !NAME_RE.test(x.name) || !isHash(x.hash)) return false;
+  if (!x || typeof x !== 'object' || !KINDS.includes(x.kind) || !isFolderName(x.name) || !isHash(x.hash)) return false;
   return x.kind !== 'copy' || (typeof x.agent === 'string' && AGENT_RE.test(x.agent) && isHash(x.shared));
 }
 
@@ -59,6 +59,14 @@ async function markable(dir) {
   return r && !r.outward && (await statOrNull(path.join(dir, 'SKILL.md')))?.isFile() ? r.hash : null;
 }
 
+// Empreinte « relu » du risque d'une ligne : celle du seul contenu à risque lu. Plusieurs contenus à risque
+// différents, ou un contenu non marquable : null, relire l'un ne couvre pas les autres.
+export async function riskHash(row, hashOf = markable) {
+  const at = row.risks && row.risks.length ? row.risks.map((x) => x.path) : [row.path];
+  const found = new Set(await Promise.all(at.map((p) => hashOf(p))));
+  return found.size === 1 ? [...found][0] : null;
+}
+
 // Empreinte d'une copie à garder : la copie de l'agent et la copie commune ensemble. null si l'une manque.
 export function copyHash(own, common) {
   return own && common ? crypto.createHash('sha256').update(own + '\0' + common).digest('hex') : null;
@@ -82,7 +90,7 @@ async function stale(x, home, rows, dirs) {
   if (!mine.length) return true;
   if (mine.length > 1) return false;
   const changed = async (dir, hash) => { const r = await cachedReviewScan(dir); return !!r && (r.outward || r.hash !== hash); };
-  if (x.kind === 'risk') return changed(mine[0].path, x.hash);
+  if (x.kind === 'risk') { const h = await riskHash(mine[0]); return !!h && h !== x.hash; }
   // « Garder ma version » : la version marquée est maintenant celle qui est installée.
   if (x.kind === 'update') { const r = await cachedReviewScan(mine[0].path); return !!r && r.hash === x.hash; }
   if (!dirs.has(x.agent)) return false;
@@ -98,12 +106,14 @@ export async function setReviewed(opts = {}) {
   const { kind, on } = opts;
   if (!KINDS.includes(kind)) throw fail('BAD_INPUT', 'Le champ kind vaut risk, copy ou update.');
   if (typeof on !== 'boolean') throw fail('BAD_INPUT', 'Le champ on doit valoir true ou false.');
-  const name = checkName(opts.name);
+  let name = checkFolder(opts.name);
   const agent = kind === 'copy' ? checkAgentId(opts.agent) : null;
   if (on && !isHash(opts.hash)) throw fail('BAD_INPUT', 'Le champ hash doit être l’empreinte du contenu affiché.');
   // Import à la demande : inventory.mjs importe ce module.
   const { getState } = await import('./inventory.mjs');
   const state = await getState(opts);
+  name = state.mine.map((r) => path.basename(r.path)).find((n) => n === name)
+    || state.mine.map((r) => path.basename(r.path)).find((n) => n.normalize('NFC') === name.normalize('NFC')) || name;
   const rows = state.mine.filter((r) => path.basename(r.path) === name);
   const global = rows.filter((r) => r.scope === 'global');
   const row = global[0];
@@ -120,12 +130,16 @@ export async function setReviewed(opts = {}) {
     // update : l'empreinte est celle de la version proposée par l'aperçu, pas d'un dossier de la machine.
     if (kind === 'update') entry.hash = opts.hash;
     else if (kind === 'risk') {
-      entry.hash = await markHash(row.path);
+      const at = [...new Set((row.risks && row.risks.length ? row.risks : [row]).map((x) => x.path))];
+      const read = [...new Set(await Promise.all(at.map(markHash)))];
+      if (read.length > 1) throw fail('BAD_INPUT', 'Plusieurs copies différentes de ce skill portent un motif à risque : relire l’une ne couvre pas les autres. Alignez-les ou désinstallez le skill.');
+      entry.hash = read[0];
       if (entry.hash !== opts.hash) throw fail('CHANGED', CHANGED);
     } else {
       const own = dirs.has(agent) ? safeJoin(dirs.get(agent), name) : null;
       const common = safeJoin(sharedDir(home), name);
       if (!own || !(await lstatOrNull(own)) || !(await lstatOrNull(common))) throw fail('NOT_FOUND', 'Cet agent n’a pas de copie à lui à comparer avec la copie commune de ce skill.');
+      if ((row.risks || []).some((x) => x.agent === agent) && !row.reviewed.risk) throw fail('BAD_INPUT', 'Cette copie porte un motif à risque. Lisez-la et marquez-la « relu », ou alignez-la, avant de la garder.');
       entry.agent = agent;
       entry.hash = await markHash(own);
       entry.shared = await markHash(common);
@@ -172,9 +186,12 @@ export async function addReviewed(home, rows, dirs) {
     delete row.mark;
     const mark = {};
     try {
-      if (row.warn === 2) mark.risk = await hashOf(row.path);
+      let risk = null;
+      if (row.warn === 2) risk = mark.risk = await riskHash(row, hashOf);
+      const read = !!risk && (marks.get(name) || []).some((x) => x.kind === 'risk' && x.hash === risk);
       for (const id of Object.keys(row.ag || {})) {
-        if (row.ag[id] !== 'div' || !dirs.has(id)) continue;
+        // Copie à risque : pas de « garder » tant qu'elle n'a pas été relue.
+        if (row.ag[id] !== 'div' || !dirs.has(id) || (!read && (row.risks || []).some((x) => x.agent === id))) continue;
         (mark.copy ||= {})[id] = copyHash(await own(id), await common());
       }
     } catch { /* ligne sans marque possible */ }
@@ -183,7 +200,7 @@ export async function addReviewed(home, rows, dirs) {
       try {
         if (x.kind === 'update') out.update = x.hash;
         else if (x.kind === 'risk') {
-          if ((await hashOf(row.path)) === x.hash) out.risk = true;
+          if ((await riskHash(row, hashOf)) === x.hash) out.risk = true;
         } else if (dirs.has(x.agent)) {
           if ((await common()) === x.shared && (await own(x.agent)) === x.hash) out.copy.push(x.agent);
         }

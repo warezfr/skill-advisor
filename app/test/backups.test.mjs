@@ -763,9 +763,9 @@ test('sauvegarde d’un skill qui n’est qu’un lien vers un dossier de travai
   assert.deepEqual(b.items.map((i) => i.name), ['lien-skill', 'partage-skill']);
   assert.equal(b.items[0].verdict, 'vert');
   assert.equal(b.items[1].verdict, 'vert');
-  // Le chemin du dossier de travail ne va pas dans meta.json : seulement le fait que c'était un lien.
+  // La cible est notée à part (workLinks) pour que « Restaurer » recrée le lien ; les places n'en disent rien.
   const raw = await fs.readFile(path.join(bdir(h, b.id), 'meta.json'), 'utf8');
-  assert.ok(!raw.includes(path.join(h, 'dev')) && !raw.includes('dev/'), raw);
+  assert.deepEqual(JSON.parse(raw).items.map((i) => Object.keys(i.workLinks)), [['claude-code'], ['universal']]);
   const expect = [[{ agent: 'claude-code', off: false, copy: 'lien-skill', link: true }], [{ agent: 'universal', off: false, copy: 'partage-skill', link: true }]];
   assert.deepEqual(JSON.parse(raw).items.map((i) => i.places), expect);
   assert.deepEqual((await loadMeta(h, b.id)).meta.items.map((i) => i.places), expect);
@@ -774,15 +774,15 @@ test('sauvegarde d’un skill qui n’est qu’un lien vers un dossier de travai
   const h2 = await home(false);
   const imp = await importBackup({ home: h2, data: await exportBackup({ home: h, id: b.id }) });
   assert.deepEqual((await readMeta(h2, imp.backup.id)).items.map((i) => i.places), expect);
-  // Restauration : de vrais dossiers, jamais un lien vers le dossier de travail.
+  // Restauration sur la même machine : le lien vers le dossier de travail, toujours là, est recréé.
   for (const l of [own, own2, sh2]) await fs.unlink(l);
   await restoreBackup({ home: h, id: b.id });
-  for (const p of [own, sh2]) {
-    const l = await fs.lstat(p);
-    assert.ok(l.isDirectory() && !l.isSymbolicLink(), p);
-    assert.equal(await fs.readFile(path.join(p, 'docs', 'a.md'), 'utf8'), 'doc');
+  for (const [p, d] of [[own, dev], [sh2, dev2]]) {
+    assert.ok((await fs.lstat(p)).isSymbolicLink(), p);
+    assert.equal(await fs.realpath(p), d);
   }
-  assert.equal(await fs.realpath(own2), sh2);
+  assert.equal(await fs.realpath(own2), dev2);
+  assert.equal(path.resolve(path.dirname(own2), await fs.readlink(own2)), sh2);
   assert.ok(await lexists(path.join(dev, 'SKILL.md')));
   assert.ok(await lexists(path.join(dev2, 'SKILL.md')));
 });

@@ -39,8 +39,14 @@ export async function exportBackup(opts = {}) {
     // Serveurs MCP « vars » d'une version précédente : le nettoyage repasse sur la copie exportée.
     const cleaned = kind === 'mcp' || kind === 'config'
       ? await (await import('./mcp-backups.mjs')).cleanStagedMcp(kind === 'mcp' ? root : path.join(root, 'mcp'), meta) : 0;
+    // Les cibles des liens sont des chemins de cette machine : elles ne partent pas avec l'archive.
+    const local = (m) => (m?.items ? { ...m, items: m.items.map(({ links, workLinks, updated, ...it }) => it) } : m);
+    for (const file of [path.join(root, 'meta.json'), path.join(root, 'skills', 'meta.json')]) {
+      const raw = await fs.readFile(file, 'utf8').then(JSON.parse, () => null);
+      if (raw?.items?.some((i) => i.links || i.workLinks || i.updated)) await fs.writeFile(file, JSON.stringify(local(raw), null, 2) + '\n');
+    }
     // Le manifeste porte meta.json sous sa forme version 2.
-    await fs.writeFile(path.join(root, MANIFEST), JSON.stringify({ format: FORMAT, meta }, null, 2) + '\n');
+    await fs.writeFile(path.join(root, MANIFEST), JSON.stringify({ format: FORMAT, meta: local(meta) }, null, 2) + '\n');
     const top = (await fs.readdir(root)).sort((a, b) => (a === MANIFEST ? -1 : b === MANIFEST ? 1 : a < b ? -1 : 1));
     const pack = tar.c({ cwd: root, gzip: true, portable: true, filter: (p, st) => st.isFile() || st.isDirectory() }, top);
     const chunks = [];

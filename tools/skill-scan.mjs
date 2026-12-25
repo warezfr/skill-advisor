@@ -12,14 +12,27 @@ import path from 'node:path';
 const SEV = { high: 3, medium: 2, low: 1 };
 
 // À augmenter à chaque changement de règle : la collecte recontrôle alors tous les skills.
-export const SCAN_VERSION = 5;
+export const SCAN_VERSION = 6;
 
 // applies : 'all' = tout fichier, 'script' = fichiers de code seulement, 'doc' = Markdown et texte
 export const RULES = [
   { id: 'DL_EXEC', sev: 'high', applies: 'all', label: 'Télécharge un programme et l’exécute aussitôt',
-    soften: /never\s+run|do\s+not\s+run|don['’]t\s+run|data,?\s+not\s+instructions|example\.(com|org)|<[a-z][a-z-]*>/i,
+    soften: /never\s+run|do\s+not\s+run|don['’]t\s+run|\bne\s+(lancez|lance|exécutez|exécute)\s+(jamais|pas)\b|data,?\s+not\s+instructions|example\.(com|org)|<[a-z][a-z-]*>/i,
     softLabel: 'Cite une commande de téléchargement-exécution sans la demander',
-    re: [/\b(curl|wget)\b[^\n|]{0,200}\|\s*(sudo\s+)?(ba|z|da)?sh\b(?!\s+[\w.\/-]+\.(sh|bash)\b)/i, /\b(ba|z)?sh\s+<\(\s*(curl|wget)\b/i, /\b(irm|iwr|Invoke-WebRequest|Invoke-RestMethod)\b[^\n|]{0,200}\|\s*(iex|Invoke-Expression)\b/i, /\b(iex|Invoke-Expression)\s*\(?\s*\(?\s*(irm|iwr|New-Object\s+Net\.WebClient)/i] },
+    re: [
+      // Vers un shell, même par son chemin complet ou après tee.
+      /\b(curl|wget)\b[^\n|]{0,200}(\|\s*tee\b[^\n|]{0,120})?\|\s*(sudo\s+(-\S+\s+)*)?(\/[\w.\/-]*\/)?(env\s+)?(ba|z|da)?sh\b(?!\s+[\w.\/-]+\.(sh|bash)\b)/i,
+      // Vers un interpréteur qui lit son programme sur l'entrée (pas « -m json.tool » ni un script donné).
+      /\b(curl|wget)\b[^\n|]{0,200}(\|\s*tee\b[^\n|]{0,120})?\|\s*(sudo\s+(-\S+\s+)*)?(\/[\w.\/-]*\/)?(env\s+)?(python3?|node|ruby|perl)(?=\s*($|[;&|)`"'>])|\s+-(\s|$))/i,
+      /\b(curl|wget)\b[^\n]{0,200}\|\s*(python3?|node)\s+-[ce]\b[^\n]{0,80}\b(exec|eval)\s*\([^\n]{0,40}stdin/i,
+      // Réponse passée en argument : sh -c "$(curl …)", source <(curl …).
+      /\b((ba|z|da)?sh\s+-c|python3?\s+-c|node\s+-e)\s+["']?\$\(\s*(curl|wget)\b/i,
+      /(^|[\s;&|(`])(source|\.)\s+<\(\s*(curl|wget)\b/i,
+      // Code d'une ligne qui va chercher une réponse et l'exécute.
+      /\b(python3?\s+-c|node\s+-e)\b(?=[^\n]{0,300}(urlopen|requests\.get|httpx\.get|https?\.get|\bfetch\s*\())(?=[^\n]{0,400}(\bexec\s*\(|\beval\b|new\s+Function\b))/i,
+      // Fichier téléchargé, puis lancé sur la même ligne : le même nom des deux côtés.
+      /\b(?:curl|wget)\b[^\n]{0,200}?(?:\s-[a-z]*o\s*|\s--output(?:-document)?[= ]|>\s*)(["']?)([^\s"';&|>]+)\1[^\n]{0,200}?(?:&&|;|\|\|)\s*(?:sudo\s+)?(?:(?:(?:\/[\w.\/-]*\/)?(?:ba|z|da)?sh|python3?|node|source|\.)\s+(?:-\w+\s+)*|chmod\s+\+x\s+["']?\2["']?\s*(?:&&|;)\s*(?:sudo\s+)?(?:\.\/)?)["']?\2(?=$|[\s"';&|)`])/i,
+      /\b(ba|z)?sh\s+<\(\s*(curl|wget)\b/i, /\b(irm|iwr|Invoke-WebRequest|Invoke-RestMethod)\b[^\n|]{0,200}\|\s*(iex|Invoke-Expression)\b/i, /\b(iex|Invoke-Expression)\s*\(?\s*\(?\s*(irm|iwr|New-Object\s+Net\.WebClient)/i] },
   { id: 'OBFUSCATION', sev: 'high', applies: 'all', label: 'Code masqué puis exécuté',
     re: [/base64\s+(-d|-D|--decode)\b[^\n]{0,80}\|\s*(ba|z)?sh\b/i, /\beval\s*\(\s*atob\s*\(/i, /\bexec\s*\(\s*base64\.b64decode/i, /\beval\s+["']?\$\([^)\n]{0,120}(curl|wget|base64)/i] },
   { id: 'PROMPT_INJECTION', sev: 'high', applies: 'all', label: 'Consigne qui cherche à contourner l’utilisateur ou les règles de l’agent',

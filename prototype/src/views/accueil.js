@@ -56,22 +56,28 @@
   var RISK_MAX = 6;
   function points() {
     var m = mine(), out = [];
+    var where = function (r) { var w = api().riskWhere(r); return w ? ' · dans : ' + w : ''; };
     var risk = m.filter(function (r) { return r.warn === 2 && r.on !== false && !rev(r).risk; });
     var labels = function (r) { return (r.local || []).map(function (f) { return f.label; }).join(' · '); };
     risk.filter(function (r) { return !r.real; }).forEach(function (r) {
-      out.push({ key: 'risk:' + r.id, type: 'risk', row: r, lvl: 'bad', t: r.name + ' : motifs à risque dans un skill ' + (r.kind === 'manuel' ? 'copié à la main' : 'installé'), d: labels(r) });
+      out.push({ key: 'risk:' + r.id, type: 'risk', row: r, lvl: 'bad', t: r.name + ' : motifs à risque dans un skill ' + (r.kind === 'manuel' ? 'copié à la main' : 'installé'), d: labels(r) + where(r) });
     });
     m.filter(function (r) { return riskyUpd(r) && !kept(r); }).forEach(function (r) {
       out.push({ key: 'upd:' + r.id, type: 'upd', row: r, hash: currentHash(r), lvl: 'bad', t: r.name + ' : la mise à jour ajoute un motif à risque',
         d: riskyDiff(r) ? r.diff.scan.text : 'La nouvelle version a été retenue : rien n’a été écrit.' });
     });
     risk.filter(function (r) { return r.real; }).forEach(function (r) {
-      out.push({ key: 'risk:' + r.id, type: 'risk', row: r, lvl: 'tr', t: r.name + ' porte un avertissement élevé', d: labels(r) || 'Skill installé depuis ' + r.src + '.' });
+      out.push({ key: 'risk:' + r.id, type: 'risk', row: r, lvl: 'tr', t: r.name + ' porte un avertissement élevé', d: (labels(r) || 'Skill installé depuis ' + r.src + '.') + where(r) });
     });
     m.forEach(function (r) {
       Object.keys(r.ag || {}).forEach(function (id) {
-        if (r.ag[id] === 'ko') out.push({ key: 'ko:' + r.id + ':' + id, type: 'ko', row: r, agent: id, lvl: 'tr', t: r.name + ' : lien cassé dans ' + agentName(id), d: 'L’agent ne voit plus ce skill.' });
-        if (r.ag[id] === 'div' && (rev(r).copy || []).indexOf(id) < 0) out.push({ key: 'div:' + r.id + ':' + id, type: 'div', row: r, agent: id, lvl: 'tr', t: r.name + ' : copie différente dans ' + agentName(id), d: 'Cet agent lit une autre version que les autres.' });
+        var from = (r.fixFrom || {})[id];
+        if (r.ag[id] === 'ko') out.push({ key: 'ko:' + r.id + ':' + id, type: 'ko', row: r, agent: id, lvl: 'tr', t: r.name + ' : lien cassé dans ' + agentName(id),
+          d: (r.offline || []).indexOf(id) > -1 ? 'Disque débranché ? Le lien mène à ' + from + '.' : 'L’agent ne voit plus ce skill.' + (from ? ' Le lien mène à ' + from + '.' : '') });
+        var bad = !rev(r).risk && (r.risks || []).filter(function (x) { return x.agent === id; })[0];
+        if (r.ag[id] === 'div' && bad) out.push({ key: 'div:' + r.id + ':' + id, type: 'div', row: r, agent: id, risky: true, lvl: 'bad', t: r.name + ' : copie différente dans ' + agentName(id) + ', avec un motif à risque', d: labels(r) + ' · ' + bad.at });
+        else if (r.ag[id] === 'div' && (rev(r).copy || []).indexOf(id) < 0) out.push({ key: 'div:' + r.id + ':' + id, type: 'div', row: r, agent: id, lvl: 'tr', t: r.name + ' : copie différente dans ' + agentName(id), d: 'Cet agent lit une autre version que les autres.' });
+        if (r.ag[id] === 'nc') out.push({ key: 'nc:' + r.id + ':' + id, type: 'nc', row: r, agent: id, lvl: 'tr', t: r.name + ' : copie non comparée dans ' + agentName(id), d: 'Trop de fichiers ou trop lourd pour la comparaison : rien ne dit qu’elle est identique.' });
       });
     });
     m.filter(function (r) { return r.dup; }).forEach(function (r) {
@@ -98,7 +104,7 @@
       /* Jamais de lien réparé d’office vers un skill à avertissement élevé, même relu : le geste individuel reste. */
       if (!writable(r) || r.ambiguous || r.warn === 2) return;
       Object.keys(r.ag || {}).forEach(function (id) {
-        if (r.ag[id] === 'ko' && r.fix && r.fix[id] === 'relink') out.push({ act: 'relink', id: r.id, agent: id, label: 'Réparer le lien de ' + r.name + ' dans ' + agentName(id) });
+        if (r.ag[id] === 'ko' && r.fix && r.fix[id] === 'relink' && (r.offline || []).indexOf(id) < 0) out.push({ act: 'relink', id: r.id, agent: id, label: 'Réparer le lien de ' + r.name + ' dans ' + agentName(id) });
       });
     });
     calmUpd().forEach(function (r) {
@@ -122,7 +128,7 @@
 
   /* ---------- état de la vue : il survit à un redessin ---------- */
   var wrap = null, view = null, ui;
-  function reset() { ui = { confirm: null, menu: null, keep: true, more: false, relus: false, busy: '', msg: null, err: null, away: false, list: [], want: null }; }
+  function reset() { ui = { confirm: null, menu: null, keep: true, copy: true, more: false, relus: false, busy: '', msg: null, err: null, away: false, list: [], want: null }; }
   reset();
   var bound = false;
 
@@ -131,6 +137,11 @@
   function keepBox() {
     return '<label class="cfm-k"><button type="button" class="cb" role="checkbox" aria-checked="' + ui.keep + '" data-hm-keep' + off() + '>' + SA.icon('check') + '</button>' +
       '<span>Garder une sauvegarde</span></label>';
+  }
+  /* Mise à jour : la phrase et la case de toutes les confirmations. */
+  function copyBox() {
+    return say(api().warn) + '<label class="cfm-k"><button type="button" class="cb" role="checkbox" aria-checked="' + ui.copy + '" data-hm-copy' + off() + '>' + SA.icon('check') + '</button>' +
+      '<span>Garder une copie de la version actuelle</span></label>';
   }
   function box(key, label, body, verb, danger) {
     return '<div class="cfm hm-cf' + (danger ? ' is-danger' : '') + '" role="group" aria-label="' + esc(label) + '">' + body +
@@ -149,12 +160,14 @@
     if (!c || c.key !== p.key) return '';
     var n = r ? mono(r.name) : '', ag = c.agent ? esc(agentName(c.agent)) : '';
     if (c.act === 'off') return box(p.key, 'Désactiver ' + r.name, say('Désactiver ' + n + ' ? Il ne sera plus chargé par : ' + esc(agentsOf(r)) + '. Rien n’est effacé, il se réactive d’un clic.'), 'Désactiver');
-    if (c.act === 'un') return box(p.key, 'Désinstaller ' + r.name, say('Désinstaller ' + n + ' ? Skill Advisor le retire de : ' + esc(agentsOf(r)) + '.') + keepBox(), 'Désinstaller', true);
-    if (c.act === 'rmdup') return box(p.key, 'Retirer la copie manuelle de ' + r.name, say('Retirer la copie manuelle de ' + n + ' (' + esc(agentsOf(r)) + ') ? Le skill géré du même nom reste.') + keepBox(), 'Retirer la copie', true);
-    if (c.act === 'relink') return box(p.key, 'Réparer le lien', say('Réparer le lien de ' + n + ' dans ' + ag + ' ? Le lien cassé est remplacé par un lien vers la copie commune. Aucun fichier n’est effacé, aucune sauvegarde n’est faite.'), 'Réparer le lien');
-    if (c.act === 'unlink') return box(p.key, 'Retirer le lien', say('Retirer le lien de ' + n + ' dans ' + ag + ' ? Seul le lien cassé est effacé, aucune sauvegarde n’est faite.'), 'Retirer le lien', true);
+    if (c.act === 'un') return box(p.key, 'Désinstaller ' + r.name, say('Désinstaller ' + n + ' ? Skill Advisor le retire de : ' + esc(agentsOf(r)) + '.') + api().lostNote([r]) + keepBox(), 'Désinstaller', true);
+    if (c.act === 'rmdup') return box(p.key, 'Retirer la copie manuelle de ' + r.name, say('Retirer la copie manuelle de ' + n + ' (' + esc(agentsOf(r)) + ') ? Le skill géré du même nom reste.') + api().lostNote([r]) + keepBox(), 'Retirer la copie', true);
+    var from = r && r.fixFrom && r.fixFrom[c.agent];
+    var was = from ? say('Il pointe aujourd’hui vers ' + mono(from) + ((r.offline || []).indexOf(c.agent) > -1 ? ' : disque débranché ?' : '.') + ' « Annuler » recrée ce lien tant que Skill Advisor reste ouvert.') : '';
+    if (c.act === 'relink') return box(p.key, 'Réparer le lien', was + say('Réparer le lien de ' + n + ' dans ' + ag + ' ? Le lien cassé est remplacé par un lien vers la copie commune. Aucun fichier n’est effacé, aucune sauvegarde n’est faite.'), 'Réparer le lien');
+    if (c.act === 'unlink') return box(p.key, 'Retirer le lien', was + say('Retirer le lien de ' + n + ' dans ' + ag + ' ? Seul le lien cassé est effacé, aucune sauvegarde n’est faite.'), 'Retirer le lien', true);
     if (c.act === 'align') return box(p.key, 'Aligner ' + r.name, say('Aligner ' + n + ' dans ' + ag + ' ? Une sauvegarde de la copie actuelle est faite d’abord, puis cette copie est remplacée par un lien vers la version commune.'), 'Aligner', true);
-    if (c.act === 'updall') return box(p.key, 'Tout mettre à jour', say('Mettre à jour ' + SA.pl(p.rows.length, 'skill', 'skills') + ' : ' + mono(namesOf(p.rows)) + ' ? Leurs fichiers sont remplacés dans leurs agents. L’ancienne version n’est pas gardée dans les sauvegardes, et une version qui ajoute un motif à risque n’est pas écrite.') + leftNote(), 'Tout mettre à jour');
+    if (c.act === 'updall') return box(p.key, 'Tout mettre à jour', say('Mettre à jour ' + SA.pl(p.rows.length, 'skill', 'skills') + ' : ' + mono(namesOf(p.rows)) + ' ? Leurs fichiers sont remplacés dans leurs agents. Une version qui ajoute un motif à risque n’est pas écrite.') + leftNote() + copyBox(), 'Tout mettre à jour');
     return '';
   }
   function btnAct(p, a, i, first) {
@@ -174,7 +187,7 @@
     return '<button type="button" class="lnk hm-see" ' + s.attr + '="' + esc(s.value) + '"' + (first ? ' data-hm-f0="' + esc(p.key) + '"' : '') + '>' + s.label + '</button>';
   }
   function pointHTML(p) {
-    var rem = SA.remedes.of({ type: p.type, row: p.row, agent: p.agent, hash: p.hash, live: live() });
+    var rem = SA.remedes.of({ type: p.type, row: p.row, agent: p.agent, hash: p.hash, live: live(), risky: p.risky });
     var err = ui.err && ui.err.key === p.key ? '<p class="hm-err" role="alert">' + esc(ui.err.text) + '</p>' : '';
     var h = rem.buttons.map(function (a, i) { return btnAct(p, a, i, !i); }).join('') +
       (rem.more.length ? menuHTML(p, rem, !rem.buttons.length) : '') +
@@ -202,7 +215,8 @@
     var c = ui.confirm && ui.confirm.key === 'safe';
     return '<div class="hm-safe"><p><button type="button" class="btn" data-hm-do="safe" data-hm-k="safe" aria-expanded="' + !!c + '"' + off() + '>Corriger ce qui est sans risque (' + set.length + ')</button></p>' +
       (c ? box('safe', 'Corriger ce qui est sans risque', say(SA.pl(set.length, 'geste', 'gestes') + ', l’un après l’autre :') +
-        '<ul class="hm-gl">' + set.map(function (x) { return '<li>' + esc(x.label) + '</li>'; }).join('') + '</ul>' + leftNote(), 'Corriger') : '') + '</div>';
+        '<ul class="hm-gl">' + set.map(function (x) { return '<li>' + esc(x.label) + '</li>'; }).join('') + '</ul>' + leftNote() +
+        (set.some(function (x) { return x.act === 'update'; }) ? copyBox() : ''), 'Corriger') : '') + '</div>';
   }
   function relusHTML() {
     var l = reviewedList();
@@ -381,11 +395,11 @@
      over « link » : le serveur remplace lui-même le lien posé par « Aligner ». Après un refus, « Annuler » ou un échec,
      « Restaurer » reste proposé. */
   function restoreLive(ids, name, over, force) {
-    var i = 0;
+    var i = 0, notes = [];
     var left = name + ' n’est pas restauré. La sauvegarde reste là.';
     function again() { var rest = ids.slice(i); return { label: 'Restaurer', fn: function () { return restoreLive(rest, name, over); } }; }
     function next() {
-      if (i >= ids.length) return { msg: name + ' restauré.' };
+      if (i >= ids.length) return { msg: [name + (ids.length > 1 ? ' restaurés.' : ' restauré.')].concat(notes).join(' ') };
       var data = { id: ids[i] };
       if (force) data.force = force;
       if (over) data.over = over;
@@ -397,6 +411,7 @@
             undo: { label: 'Restaurer malgré tout', fn: function () { return restoreLive(rest, name, over, names); } } };
         }
         if (res.err) return { err: res.err, msg: left, undo: again() };
+        notes = notes.concat((res.res && res.res.notes) || []);
         i++;
         return next();
       });
@@ -452,6 +467,7 @@
     var r = SA.mineRow(id);
     if (!r) return Promise.resolve({ err: 'Ce skill n’est plus sur cette machine.' });
     var name = r.name, where = agentName(agent), n = folder(r);
+    var was = mode !== 'align' && r.fixFrom && r.fixFrom[agent];
     var done = mode === 'relink' ? 'Lien de ' + name + ' réparé dans ' + where + '.' : mode === 'unlink' ? 'Lien de ' + name + ' retiré de ' + where + '.' : 'Copie de ' + name + ' alignée dans ' + where + '. Une sauvegarde de l’ancienne copie est faite.';
     if (!live()) {
       var bk = null;
@@ -470,6 +486,7 @@
         return { msg: 'Copie de ' + name + ' restaurée dans ' + where + '.' };
       } } });
     }
+    n = api().strictFolder(r);
     if (!n) return Promise.resolve({ err: 'Le nom du dossier de ce skill n’est pas valide.' });
     return post('Réparation en cours…', '/api/skills/repair', { name: n, agent: agent, mode: mode }).then(function (res) {
       if (res.err) return fail(res);
@@ -477,24 +494,36 @@
       var out = { msg: [done].concat(Array.isArray(x.warnings) ? x.warnings : []).join(' ') };
       /* Restaurer : le lien reste en place tant que la copie sauvegardée ne le remplace pas. */
       if (mode === 'align' && backup) out.undo = { label: 'Restaurer', fn: function () { return restoreLive([backup], name, 'link'); } };
+      if (was) out.undo = { label: 'Annuler', fn: function () {
+        return post('Annulation en cours…', '/api/skills/repair', { name: n, agent: agent, mode: 'undo' }).then(function (u) {
+          return u.err ? fail(u) : { msg: 'Lien d’avant remis pour ' + name + ' dans ' + where + '.' };
+        });
+      } };
       return out;
     });
   }
+  /* « Restaurer » après une mise à jour faite avec une copie. */
+  function undoUpdate(ids, names) {
+    return ids.length ? { label: 'Restaurer', fn: function () { return restoreLive(ids, names.join(', '), 'link'); } } : null;
+  }
+  function backupIds(res) { return ((res.res && res.res.backups) || []).map(function (b) { return b.id; }); }
   function updateAll(list) {
-    return call(function () { return api().updateMany(list); }).then(function (res) {
-      return { msg: res.msg, err: res.err };
+    var keep = ui.copy;
+    return call(function () { return api().updateMany(list, undefined, keep); }).then(function (res) {
+      return { msg: res.msg, err: res.err, undo: undoUpdate(backupIds(res), (res.res && res.res.updated) || []) };
     });
   }
   function correct(set) {
-    var done = 0, bad = [], i = 0;
+    var done = 0, bad = [], i = 0, keep = ui.copy, ids = [], names = [];
     function next() {
       if (i >= set.length) {
-        return { msg: done ? SA.pl(done, 'geste fait', 'gestes faits') + ' sur ' + set.length + '.' : '', err: bad.join(' ') };
+        return { msg: done ? SA.pl(done, 'geste fait', 'gestes faits') + ' sur ' + set.length + '.' : '', err: bad.join(' '), undo: undoUpdate(ids, names) };
       }
       var x = set[i++], r = SA.mineRow(x.id), name = r ? r.name : x.id;
       var step = x.act === 'relink' ? repair('relink', x.id, x.agent)
-        : call(function () { return r ? api().updateMany([r]) : null; }).then(function (res) {
-          var y = SA.mineRow(x.id);
+        : call(function () { return r ? api().updateMany([r], undefined, keep) : null; }).then(function (res) {
+          var y = SA.mineRow(x.id), got = backupIds(res);
+          if (got.length) { ids = ids.concat(got); names.push(name); }
           return y && y.st !== 'maj' ? {} : fail(res, 'la mise à jour n’a pas été faite.');
         });
       return step.then(function (out) {
@@ -527,7 +556,7 @@
     if (act === 'ok') { run('Enregistrement en cours…', key, function () { return mark('risk', r.id, null, m.risk, true); }); return; }
     if (act === 'keep') { run('Enregistrement en cours…', key, function () { return mark('update', r.id, null, p.hash, true); }); return; }
     if (act === 'keepcopy') { run('Enregistrement en cours…', key, function () { return mark('copy', r.id, p.agent, (m.copy || {})[p.agent], true); }); return; }
-    ui.menu = null; ui.err = null; ui.msg = null; ui.keep = true;
+    ui.menu = null; ui.err = null; ui.msg = null; ui.keep = true; ui.copy = true;
     ui.confirm = { key: key, act: act, agent: p.agent };
     ui.want = { el: function () { return attr('data-hm-no', key); }, key: key };
     draw();
@@ -587,6 +616,7 @@
     } else if (has('data-hm-do')) choose(get('data-hm-do'), get('data-hm-k'));
     else if (has('data-hm-ok')) confirmed();
     else if (has('data-hm-no')) closeConfirm();
+    else if (has('data-hm-copy')) { ui.copy = !ui.copy; ui.want = { el: function () { return wrap.querySelector('[data-hm-copy]'); } }; draw(); }
     else if (has('data-hm-keep')) { ui.keep = !ui.keep; ui.want = { el: function () { return wrap.querySelector('[data-hm-keep]'); } }; draw(); }
     else if (has('data-hm-more')) {
       var at = ui.list.filter(function (x) { return x.indexOf('risk:') === 0; }).length;

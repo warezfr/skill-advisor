@@ -2488,11 +2488,12 @@ tr.gs-r.was-held > :first-child::before { opacity: 0; animation: dt-unheld 600ms
 .gs-d-ok { background: var(--ink-2); }
 .gs-d-no { border: 1.5px solid var(--line-2); }
 .gs-d-div { border-radius: 2px; transform: rotate(45deg); background: var(--warn); }
+.gs-d-nc { border-radius: 2px; border: 1.5px dashed var(--warn); background: transparent; }
 .gs-d-ko { border-radius: 1px; background: var(--bad); }
 .gs-grid .gs-gc { width: 132px; text-align: left; }
 .gs-grid tbody th { font-weight: 400; }
 .gs-cell { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; font-size: 12.5px; }
-.gs-cell-div { color: var(--warn); }
+.gs-cell-div, .gs-cell-nc { color: var(--warn); }
 .gs-cell-ko { color: var(--bad); }
 .gs-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 12px 0 0; font-size: 12.5px; }
 .gs-legend span { display: inline-flex; align-items: center; gap: 8px; }
@@ -7283,7 +7284,7 @@ window.SA = window.SA || {};
     if (r.ambiguous) return { label: 'Voir', attr: r.real ? 'data-detail' : 'data-local', value: r.id };
     if (p.type === 'risk') return { label: 'Voir le contrôle', attr: r.real ? 'data-warnpop' : 'data-local', value: r.id };
     if (p.type === 'upd') return { label: 'Voir ce qui change', attr: 'data-hm-diff', value: r.id };
-    if (p.type === 'ko' || p.type === 'div') return { label: 'Voir la grille', attr: 'data-hm-v', value: 'grille' };
+    if (p.type === 'ko' || p.type === 'div' || p.type === 'nc') return { label: 'Voir la grille', attr: 'data-hm-v', value: 'grille' };
     if (p.type === 'dup') return { label: 'Voir', attr: 'data-local', value: r.id };
     if (p.type === 'updates') return { label: 'Voir les mises à jour', attr: 'data-hm-f', value: 'maj' };
     return { label: 'Voir le coût en contexte', attr: 'data-hm-s', value: 'ctx' };
@@ -7297,7 +7298,11 @@ window.SA = window.SA || {};
       fix = r.fix && r.fix[p.agent];
       return fix === 'relink' ? ['relink', 'unlink'] : fix === 'unlink' ? ['unlink'] : [];
     }
-    if (p.type === 'div') return ['align', 'keepcopy'];
+    /* Copie à risque : jamais « Garder cette copie » en un clic. Entrée qui est un lien : rien à aligner. */
+    if (p.type === 'div') {
+      var linked = (r.linked || []).indexOf(p.agent) > -1;
+      return (linked ? [] : ['align']).concat(p.risky ? ['ok', 'off', 'un'] : ['keepcopy']);
+    }
     /* Doublon : en mode réel, les routes visent le nom du dossier, qui désigne aussi le skill géré. */
     if (p.type === 'dup') return p.live ? [] : ['rmdup'];
     if (p.type === 'updates') return ['updall'];
@@ -7313,6 +7318,11 @@ window.SA = window.SA || {};
       if (r.scope === 'project' || r.kind === 'plugin') { ids = []; note = r.scope === 'project' ? PROJET : PLUGIN; }
       else if (r.ambiguous) { ids = []; note = TWIN; }
       else if (p.type === 'ko' && !ids.length) note = FOREIGN;
+      /* Réparer garde la règle des noms d'installation. */
+      var n = String(r.path || '').replace(/[\/\\]+$/, '').split(/[\/\\]/).pop();
+      if (p.live && (p.type === 'ko' || p.type === 'div') && n && !/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(n)) {
+        ids = ids.filter(function (id) { return id !== 'relink' && id !== 'unlink' && id !== 'align'; });
+      }
       /* Mode réel : « Relu » et « Garder cette copie » envoient l’empreinte de ce qui est affiché. Sans elle, pas de bouton. */
       if (p.live) {
         var mark = r.mark || {};
@@ -7382,22 +7392,28 @@ window.SA = window.SA || {};
   var RISK_MAX = 6;
   function points() {
     var m = mine(), out = [];
+    var where = function (r) { var w = api().riskWhere(r); return w ? ' · dans : ' + w : ''; };
     var risk = m.filter(function (r) { return r.warn === 2 && r.on !== false && !rev(r).risk; });
     var labels = function (r) { return (r.local || []).map(function (f) { return f.label; }).join(' · '); };
     risk.filter(function (r) { return !r.real; }).forEach(function (r) {
-      out.push({ key: 'risk:' + r.id, type: 'risk', row: r, lvl: 'bad', t: r.name + ' : motifs à risque dans un skill ' + (r.kind === 'manuel' ? 'copié à la main' : 'installé'), d: labels(r) });
+      out.push({ key: 'risk:' + r.id, type: 'risk', row: r, lvl: 'bad', t: r.name + ' : motifs à risque dans un skill ' + (r.kind === 'manuel' ? 'copié à la main' : 'installé'), d: labels(r) + where(r) });
     });
     m.filter(function (r) { return riskyUpd(r) && !kept(r); }).forEach(function (r) {
       out.push({ key: 'upd:' + r.id, type: 'upd', row: r, hash: currentHash(r), lvl: 'bad', t: r.name + ' : la mise à jour ajoute un motif à risque',
         d: riskyDiff(r) ? r.diff.scan.text : 'La nouvelle version a été retenue : rien n’a été écrit.' });
     });
     risk.filter(function (r) { return r.real; }).forEach(function (r) {
-      out.push({ key: 'risk:' + r.id, type: 'risk', row: r, lvl: 'tr', t: r.name + ' porte un avertissement élevé', d: labels(r) || 'Skill installé depuis ' + r.src + '.' });
+      out.push({ key: 'risk:' + r.id, type: 'risk', row: r, lvl: 'tr', t: r.name + ' porte un avertissement élevé', d: (labels(r) || 'Skill installé depuis ' + r.src + '.') + where(r) });
     });
     m.forEach(function (r) {
       Object.keys(r.ag || {}).forEach(function (id) {
-        if (r.ag[id] === 'ko') out.push({ key: 'ko:' + r.id + ':' + id, type: 'ko', row: r, agent: id, lvl: 'tr', t: r.name + ' : lien cassé dans ' + agentName(id), d: 'L’agent ne voit plus ce skill.' });
-        if (r.ag[id] === 'div' && (rev(r).copy || []).indexOf(id) < 0) out.push({ key: 'div:' + r.id + ':' + id, type: 'div', row: r, agent: id, lvl: 'tr', t: r.name + ' : copie différente dans ' + agentName(id), d: 'Cet agent lit une autre version que les autres.' });
+        var from = (r.fixFrom || {})[id];
+        if (r.ag[id] === 'ko') out.push({ key: 'ko:' + r.id + ':' + id, type: 'ko', row: r, agent: id, lvl: 'tr', t: r.name + ' : lien cassé dans ' + agentName(id),
+          d: (r.offline || []).indexOf(id) > -1 ? 'Disque débranché ? Le lien mène à ' + from + '.' : 'L’agent ne voit plus ce skill.' + (from ? ' Le lien mène à ' + from + '.' : '') });
+        var bad = !rev(r).risk && (r.risks || []).filter(function (x) { return x.agent === id; })[0];
+        if (r.ag[id] === 'div' && bad) out.push({ key: 'div:' + r.id + ':' + id, type: 'div', row: r, agent: id, risky: true, lvl: 'bad', t: r.name + ' : copie différente dans ' + agentName(id) + ', avec un motif à risque', d: labels(r) + ' · ' + bad.at });
+        else if (r.ag[id] === 'div' && (rev(r).copy || []).indexOf(id) < 0) out.push({ key: 'div:' + r.id + ':' + id, type: 'div', row: r, agent: id, lvl: 'tr', t: r.name + ' : copie différente dans ' + agentName(id), d: 'Cet agent lit une autre version que les autres.' });
+        if (r.ag[id] === 'nc') out.push({ key: 'nc:' + r.id + ':' + id, type: 'nc', row: r, agent: id, lvl: 'tr', t: r.name + ' : copie non comparée dans ' + agentName(id), d: 'Trop de fichiers ou trop lourd pour la comparaison : rien ne dit qu’elle est identique.' });
       });
     });
     m.filter(function (r) { return r.dup; }).forEach(function (r) {
@@ -7424,7 +7440,7 @@ window.SA = window.SA || {};
       /* Jamais de lien réparé d’office vers un skill à avertissement élevé, même relu : le geste individuel reste. */
       if (!writable(r) || r.ambiguous || r.warn === 2) return;
       Object.keys(r.ag || {}).forEach(function (id) {
-        if (r.ag[id] === 'ko' && r.fix && r.fix[id] === 'relink') out.push({ act: 'relink', id: r.id, agent: id, label: 'Réparer le lien de ' + r.name + ' dans ' + agentName(id) });
+        if (r.ag[id] === 'ko' && r.fix && r.fix[id] === 'relink' && (r.offline || []).indexOf(id) < 0) out.push({ act: 'relink', id: r.id, agent: id, label: 'Réparer le lien de ' + r.name + ' dans ' + agentName(id) });
       });
     });
     calmUpd().forEach(function (r) {
@@ -7448,7 +7464,7 @@ window.SA = window.SA || {};
 
   /* ---------- état de la vue : il survit à un redessin ---------- */
   var wrap = null, view = null, ui;
-  function reset() { ui = { confirm: null, menu: null, keep: true, more: false, relus: false, busy: '', msg: null, err: null, away: false, list: [], want: null }; }
+  function reset() { ui = { confirm: null, menu: null, keep: true, copy: true, more: false, relus: false, busy: '', msg: null, err: null, away: false, list: [], want: null }; }
   reset();
   var bound = false;
 
@@ -7457,6 +7473,11 @@ window.SA = window.SA || {};
   function keepBox() {
     return '<label class="cfm-k"><button type="button" class="cb" role="checkbox" aria-checked="' + ui.keep + '" data-hm-keep' + off() + '>' + SA.icon('check') + '</button>' +
       '<span>Garder une sauvegarde</span></label>';
+  }
+  /* Mise à jour : la phrase et la case de toutes les confirmations. */
+  function copyBox() {
+    return say(api().warn) + '<label class="cfm-k"><button type="button" class="cb" role="checkbox" aria-checked="' + ui.copy + '" data-hm-copy' + off() + '>' + SA.icon('check') + '</button>' +
+      '<span>Garder une copie de la version actuelle</span></label>';
   }
   function box(key, label, body, verb, danger) {
     return '<div class="cfm hm-cf' + (danger ? ' is-danger' : '') + '" role="group" aria-label="' + esc(label) + '">' + body +
@@ -7475,12 +7496,14 @@ window.SA = window.SA || {};
     if (!c || c.key !== p.key) return '';
     var n = r ? mono(r.name) : '', ag = c.agent ? esc(agentName(c.agent)) : '';
     if (c.act === 'off') return box(p.key, 'Désactiver ' + r.name, say('Désactiver ' + n + ' ? Il ne sera plus chargé par : ' + esc(agentsOf(r)) + '. Rien n’est effacé, il se réactive d’un clic.'), 'Désactiver');
-    if (c.act === 'un') return box(p.key, 'Désinstaller ' + r.name, say('Désinstaller ' + n + ' ? Skill Advisor le retire de : ' + esc(agentsOf(r)) + '.') + keepBox(), 'Désinstaller', true);
-    if (c.act === 'rmdup') return box(p.key, 'Retirer la copie manuelle de ' + r.name, say('Retirer la copie manuelle de ' + n + ' (' + esc(agentsOf(r)) + ') ? Le skill géré du même nom reste.') + keepBox(), 'Retirer la copie', true);
-    if (c.act === 'relink') return box(p.key, 'Réparer le lien', say('Réparer le lien de ' + n + ' dans ' + ag + ' ? Le lien cassé est remplacé par un lien vers la copie commune. Aucun fichier n’est effacé, aucune sauvegarde n’est faite.'), 'Réparer le lien');
-    if (c.act === 'unlink') return box(p.key, 'Retirer le lien', say('Retirer le lien de ' + n + ' dans ' + ag + ' ? Seul le lien cassé est effacé, aucune sauvegarde n’est faite.'), 'Retirer le lien', true);
+    if (c.act === 'un') return box(p.key, 'Désinstaller ' + r.name, say('Désinstaller ' + n + ' ? Skill Advisor le retire de : ' + esc(agentsOf(r)) + '.') + api().lostNote([r]) + keepBox(), 'Désinstaller', true);
+    if (c.act === 'rmdup') return box(p.key, 'Retirer la copie manuelle de ' + r.name, say('Retirer la copie manuelle de ' + n + ' (' + esc(agentsOf(r)) + ') ? Le skill géré du même nom reste.') + api().lostNote([r]) + keepBox(), 'Retirer la copie', true);
+    var from = r && r.fixFrom && r.fixFrom[c.agent];
+    var was = from ? say('Il pointe aujourd’hui vers ' + mono(from) + ((r.offline || []).indexOf(c.agent) > -1 ? ' : disque débranché ?' : '.') + ' « Annuler » recrée ce lien tant que Skill Advisor reste ouvert.') : '';
+    if (c.act === 'relink') return box(p.key, 'Réparer le lien', was + say('Réparer le lien de ' + n + ' dans ' + ag + ' ? Le lien cassé est remplacé par un lien vers la copie commune. Aucun fichier n’est effacé, aucune sauvegarde n’est faite.'), 'Réparer le lien');
+    if (c.act === 'unlink') return box(p.key, 'Retirer le lien', was + say('Retirer le lien de ' + n + ' dans ' + ag + ' ? Seul le lien cassé est effacé, aucune sauvegarde n’est faite.'), 'Retirer le lien', true);
     if (c.act === 'align') return box(p.key, 'Aligner ' + r.name, say('Aligner ' + n + ' dans ' + ag + ' ? Une sauvegarde de la copie actuelle est faite d’abord, puis cette copie est remplacée par un lien vers la version commune.'), 'Aligner', true);
-    if (c.act === 'updall') return box(p.key, 'Tout mettre à jour', say('Mettre à jour ' + SA.pl(p.rows.length, 'skill', 'skills') + ' : ' + mono(namesOf(p.rows)) + ' ? Leurs fichiers sont remplacés dans leurs agents. L’ancienne version n’est pas gardée dans les sauvegardes, et une version qui ajoute un motif à risque n’est pas écrite.') + leftNote(), 'Tout mettre à jour');
+    if (c.act === 'updall') return box(p.key, 'Tout mettre à jour', say('Mettre à jour ' + SA.pl(p.rows.length, 'skill', 'skills') + ' : ' + mono(namesOf(p.rows)) + ' ? Leurs fichiers sont remplacés dans leurs agents. Une version qui ajoute un motif à risque n’est pas écrite.') + leftNote() + copyBox(), 'Tout mettre à jour');
     return '';
   }
   function btnAct(p, a, i, first) {
@@ -7500,7 +7523,7 @@ window.SA = window.SA || {};
     return '<button type="button" class="lnk hm-see" ' + s.attr + '="' + esc(s.value) + '"' + (first ? ' data-hm-f0="' + esc(p.key) + '"' : '') + '>' + s.label + '</button>';
   }
   function pointHTML(p) {
-    var rem = SA.remedes.of({ type: p.type, row: p.row, agent: p.agent, hash: p.hash, live: live() });
+    var rem = SA.remedes.of({ type: p.type, row: p.row, agent: p.agent, hash: p.hash, live: live(), risky: p.risky });
     var err = ui.err && ui.err.key === p.key ? '<p class="hm-err" role="alert">' + esc(ui.err.text) + '</p>' : '';
     var h = rem.buttons.map(function (a, i) { return btnAct(p, a, i, !i); }).join('') +
       (rem.more.length ? menuHTML(p, rem, !rem.buttons.length) : '') +
@@ -7528,7 +7551,8 @@ window.SA = window.SA || {};
     var c = ui.confirm && ui.confirm.key === 'safe';
     return '<div class="hm-safe"><p><button type="button" class="btn" data-hm-do="safe" data-hm-k="safe" aria-expanded="' + !!c + '"' + off() + '>Corriger ce qui est sans risque (' + set.length + ')</button></p>' +
       (c ? box('safe', 'Corriger ce qui est sans risque', say(SA.pl(set.length, 'geste', 'gestes') + ', l’un après l’autre :') +
-        '<ul class="hm-gl">' + set.map(function (x) { return '<li>' + esc(x.label) + '</li>'; }).join('') + '</ul>' + leftNote(), 'Corriger') : '') + '</div>';
+        '<ul class="hm-gl">' + set.map(function (x) { return '<li>' + esc(x.label) + '</li>'; }).join('') + '</ul>' + leftNote() +
+        (set.some(function (x) { return x.act === 'update'; }) ? copyBox() : ''), 'Corriger') : '') + '</div>';
   }
   function relusHTML() {
     var l = reviewedList();
@@ -7707,11 +7731,11 @@ window.SA = window.SA || {};
      over « link » : le serveur remplace lui-même le lien posé par « Aligner ». Après un refus, « Annuler » ou un échec,
      « Restaurer » reste proposé. */
   function restoreLive(ids, name, over, force) {
-    var i = 0;
+    var i = 0, notes = [];
     var left = name + ' n’est pas restauré. La sauvegarde reste là.';
     function again() { var rest = ids.slice(i); return { label: 'Restaurer', fn: function () { return restoreLive(rest, name, over); } }; }
     function next() {
-      if (i >= ids.length) return { msg: name + ' restauré.' };
+      if (i >= ids.length) return { msg: [name + (ids.length > 1 ? ' restaurés.' : ' restauré.')].concat(notes).join(' ') };
       var data = { id: ids[i] };
       if (force) data.force = force;
       if (over) data.over = over;
@@ -7723,6 +7747,7 @@ window.SA = window.SA || {};
             undo: { label: 'Restaurer malgré tout', fn: function () { return restoreLive(rest, name, over, names); } } };
         }
         if (res.err) return { err: res.err, msg: left, undo: again() };
+        notes = notes.concat((res.res && res.res.notes) || []);
         i++;
         return next();
       });
@@ -7778,6 +7803,7 @@ window.SA = window.SA || {};
     var r = SA.mineRow(id);
     if (!r) return Promise.resolve({ err: 'Ce skill n’est plus sur cette machine.' });
     var name = r.name, where = agentName(agent), n = folder(r);
+    var was = mode !== 'align' && r.fixFrom && r.fixFrom[agent];
     var done = mode === 'relink' ? 'Lien de ' + name + ' réparé dans ' + where + '.' : mode === 'unlink' ? 'Lien de ' + name + ' retiré de ' + where + '.' : 'Copie de ' + name + ' alignée dans ' + where + '. Une sauvegarde de l’ancienne copie est faite.';
     if (!live()) {
       var bk = null;
@@ -7796,6 +7822,7 @@ window.SA = window.SA || {};
         return { msg: 'Copie de ' + name + ' restaurée dans ' + where + '.' };
       } } });
     }
+    n = api().strictFolder(r);
     if (!n) return Promise.resolve({ err: 'Le nom du dossier de ce skill n’est pas valide.' });
     return post('Réparation en cours…', '/api/skills/repair', { name: n, agent: agent, mode: mode }).then(function (res) {
       if (res.err) return fail(res);
@@ -7803,24 +7830,36 @@ window.SA = window.SA || {};
       var out = { msg: [done].concat(Array.isArray(x.warnings) ? x.warnings : []).join(' ') };
       /* Restaurer : le lien reste en place tant que la copie sauvegardée ne le remplace pas. */
       if (mode === 'align' && backup) out.undo = { label: 'Restaurer', fn: function () { return restoreLive([backup], name, 'link'); } };
+      if (was) out.undo = { label: 'Annuler', fn: function () {
+        return post('Annulation en cours…', '/api/skills/repair', { name: n, agent: agent, mode: 'undo' }).then(function (u) {
+          return u.err ? fail(u) : { msg: 'Lien d’avant remis pour ' + name + ' dans ' + where + '.' };
+        });
+      } };
       return out;
     });
   }
+  /* « Restaurer » après une mise à jour faite avec une copie. */
+  function undoUpdate(ids, names) {
+    return ids.length ? { label: 'Restaurer', fn: function () { return restoreLive(ids, names.join(', '), 'link'); } } : null;
+  }
+  function backupIds(res) { return ((res.res && res.res.backups) || []).map(function (b) { return b.id; }); }
   function updateAll(list) {
-    return call(function () { return api().updateMany(list); }).then(function (res) {
-      return { msg: res.msg, err: res.err };
+    var keep = ui.copy;
+    return call(function () { return api().updateMany(list, undefined, keep); }).then(function (res) {
+      return { msg: res.msg, err: res.err, undo: undoUpdate(backupIds(res), (res.res && res.res.updated) || []) };
     });
   }
   function correct(set) {
-    var done = 0, bad = [], i = 0;
+    var done = 0, bad = [], i = 0, keep = ui.copy, ids = [], names = [];
     function next() {
       if (i >= set.length) {
-        return { msg: done ? SA.pl(done, 'geste fait', 'gestes faits') + ' sur ' + set.length + '.' : '', err: bad.join(' ') };
+        return { msg: done ? SA.pl(done, 'geste fait', 'gestes faits') + ' sur ' + set.length + '.' : '', err: bad.join(' '), undo: undoUpdate(ids, names) };
       }
       var x = set[i++], r = SA.mineRow(x.id), name = r ? r.name : x.id;
       var step = x.act === 'relink' ? repair('relink', x.id, x.agent)
-        : call(function () { return r ? api().updateMany([r]) : null; }).then(function (res) {
-          var y = SA.mineRow(x.id);
+        : call(function () { return r ? api().updateMany([r], undefined, keep) : null; }).then(function (res) {
+          var y = SA.mineRow(x.id), got = backupIds(res);
+          if (got.length) { ids = ids.concat(got); names.push(name); }
           return y && y.st !== 'maj' ? {} : fail(res, 'la mise à jour n’a pas été faite.');
         });
       return step.then(function (out) {
@@ -7853,7 +7892,7 @@ window.SA = window.SA || {};
     if (act === 'ok') { run('Enregistrement en cours…', key, function () { return mark('risk', r.id, null, m.risk, true); }); return; }
     if (act === 'keep') { run('Enregistrement en cours…', key, function () { return mark('update', r.id, null, p.hash, true); }); return; }
     if (act === 'keepcopy') { run('Enregistrement en cours…', key, function () { return mark('copy', r.id, p.agent, (m.copy || {})[p.agent], true); }); return; }
-    ui.menu = null; ui.err = null; ui.msg = null; ui.keep = true;
+    ui.menu = null; ui.err = null; ui.msg = null; ui.keep = true; ui.copy = true;
     ui.confirm = { key: key, act: act, agent: p.agent };
     ui.want = { el: function () { return attr('data-hm-no', key); }, key: key };
     draw();
@@ -7913,6 +7952,7 @@ window.SA = window.SA || {};
     } else if (has('data-hm-do')) choose(get('data-hm-do'), get('data-hm-k'));
     else if (has('data-hm-ok')) confirmed();
     else if (has('data-hm-no')) closeConfirm();
+    else if (has('data-hm-copy')) { ui.copy = !ui.copy; ui.want = { el: function () { return wrap.querySelector('[data-hm-copy]'); } }; draw(); }
     else if (has('data-hm-keep')) { ui.keep = !ui.keep; ui.want = { el: function () { return wrap.querySelector('[data-hm-keep]'); } }; draw(); }
     else if (has('data-hm-more')) {
       var at = ui.list.filter(function (x) { return x.indexOf('risk:') === 0; }).length;
@@ -9533,7 +9573,7 @@ window.SA = window.SA || {};
 
   var FILTERS = [['tous', 'Tous'], ['maj', 'Mises à jour'], ['relire', 'À relire'], ['off', 'Désactivés'], ['ng', 'Non gérés']];
   var SORTS = [['nom', 'Nom'], ['etat', 'État'], ['ctx', 'Coût en contexte'], ['note', 'Note']];
-  var CELL = { ok: ['ok', 'présent'], div: ['div', 'copie différente'], ko: ['ko', 'lien cassé'] };
+  var CELL = { ok: ['ok', 'présent'], div: ['div', 'copie différente'], nc: ['nc', 'non comparé'], ko: ['ko', 'lien cassé'] };
   /* Verdicts du contrôle, tels que l'écran les nomme : jamais le nom interne. */
   var VERD = {
     vert: ['ok', 'Aucun motif connu', 'Le contrôle ne trouve aucun motif connu.'],
@@ -9546,7 +9586,7 @@ window.SA = window.SA || {};
 
   var wrap = null, typeT = 0, armed = null, msg = '', bound = false, focusNext = '';
   /* keep : case « Garder une sauvegarde » de la confirmation en cours. busy : texte de progression d'un appel au serveur. */
-  var keep = true, busy = '', err = '';
+  var keep = true, copy = true, undoUp = null, busy = '', err = '';
   /* held : le résultat d'un appel est arrivé pendant qu'un autre écran était affiché ; il attend la vue. */
   var held = false;
   /* saving : ids des lignes à sauvegarder pendant que le nom et la note sont demandés. saveAt : la ligne sous laquelle
@@ -9567,19 +9607,23 @@ window.SA = window.SA || {};
   var NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
   var PROJ = 'Skill de projet : gérez-le depuis le dossier du projet.';
   /* Les routes attendent le nom du dossier sur le disque (dernier segment de r.path), pas le nom du front matter. */
+  /* Désactiver, réactiver, désinstaller, « relu » : tout nom réel (espaces et accents compris), comme le serveur.
+     Mettre à jour, comparer, réparer et sauvegarder à la demande gardent la règle d'installation (strictFolder). */
   function folder(r) {
     var n = String((r && r.path) || '').replace(/[\/\\]+$/, '').split(/[\/\\]/).pop();
-    return NAME.test(n) ? n : null;
+    if (!n || n.charAt(0) === '.' || /[\/\\\p{Cc}\p{Bidi_Control}]/u.test(n) || /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)/i.test(n)) return null;
+    return encodeURIComponent(n).replace(/%../g, 'x').length > 255 ? null : n;
   }
+  function strictFolder(r) { var n = folder(r); return n && NAME.test(n) ? n : null; }
   function proj(r) { return !!(r && live() && r.scope === 'project'); }
   /* SA.state.held : dossiers dont la nouvelle version a été retenue par le serveur (motif à risque). */
-  function isHeld(r) { var n = live() && folder(r); return !!(n && SA.state.held && SA.state.held[n]); }
+  function isHeld(r) { var n = live() && strictFolder(r); return !!(n && SA.state.held && SA.state.held[n]); }
   /* Lot réel : noms de dossier à envoyer, et phrase qui nomme les lignes écartées. */
-  function pick(list) {
+  function pick(list, strict) {
     var out = [], left = [];
     list.forEach(function (r) {
       if (!r) return;
-      var n = folder(r);
+      var n = strict ? strictFolder(r) : folder(r);
       if (r.scope === 'project') left.push(r.name + ' (skill de projet)');
       else if (!n) left.push(r.name + ' (nom de dossier non valide)');
       else if (out.indexOf(n) < 0) out.push(n);
@@ -9606,7 +9650,7 @@ window.SA = window.SA || {};
   function askHashes(list, done) {
     if (!live()) return;
     list.forEach(function (r) {
-      var n = r.st === 'maj' && !proj(r) && folder(r);
+      var n = r.st === 'maj' && !proj(r) && strictFolder(r);
       if (!n) return;
       var h = hashes[n];
       if (h && h.loading) { if (h.done.indexOf(done) < 0) h.done.push(done); return; }
@@ -9660,6 +9704,28 @@ window.SA = window.SA || {};
     /* Le label autour du bouton : un clic sur le texte coche aussi. */
     return '<label class="cfm-k"><button type="button" class="cb" role="checkbox" aria-checked="' + keep + '" data-gs-keep' + dis() + '>' + SA.icon('check') + '</button>' +
       '<span>Garder une sauvegarde</span></label>';
+  }
+  /* Mise à jour : la phrase et la case de toutes les confirmations. */
+  var WARN = 'Les fichiers que vous avez ajoutés ou modifiés dans ces dossiers seront remplacés.';
+  var COPIED = 'La version d’avant est dans Sauvegardes.';
+  function copyBox() {
+    return '<p class="cfm-t">' + WARN + '</p><label class="cfm-k"><button type="button" class="cb" role="checkbox" aria-checked="' + copy + '" data-gs-copy' + dis() + '>' + SA.icon('check') + '</button>' +
+      '<span>Garder une copie de la version actuelle</span></label>';
+  }
+  /* Liens qu'une sauvegarde ne copie pas : cités avant de désinstaller. */
+  function lostNote(list) {
+    var out = list.filter(function (r) { return r && r.lostLinks; }).map(function (r) {
+      return '<span class="mono">' + esc(r.name) + '</span> (' + esc(r.lostLinks.join(', ')) + ')';
+    });
+    return out.length ? '<p class="cfm-t">La sauvegarde ne copie pas ces liens vers d’autres dossiers : ' + out.join(', ') + '. Ils ne seront pas recréés à la restauration.</p>' : '';
+  }
+  /* « Agent (~/chemin) » pour chaque copie à risque. */
+  function riskWhere(r) {
+    return (r.risks || []).map(function (x) {
+      var name = x.agent === 'universal' ? 'Dossier partagé' : x.agent;
+      SA.agents().forEach(function (a) { if (a.id === x.agent) name = a.name; });
+      return name + ' (' + x.at + ')';
+    }).join(', ');
   }
   function g() { return SA.state.g; }
   function mine() { return SA.state.mine || []; }
@@ -9723,7 +9789,8 @@ window.SA = window.SA || {};
   }
   function srcLine(r) {
     var t = esc(srcText(r));
-    return '<span class="gs-src mut" title="' + t + '">' + t + '</span>';
+    var w = riskWhere(r);
+    return '<span class="gs-src mut" title="' + t + '">' + t + '</span>' + (w ? '<span class="gs-pj mut">Motif à risque dans : ' + esc(w) + '</span>' : '');
   }
   function dots(r) {
     var list = cols(), label = list.map(function (a) { var v = (r.ag || {})[a.id]; return a.name + ' : ' + (CELL[v] ? CELL[v][1] : 'absent'); }).join(' ; ');
@@ -9767,7 +9834,7 @@ window.SA = window.SA || {};
         '<button type="button" class="btn quiet" data-gs-un-no="' + id + '"' + dis() + '>Annuler</button></p></div>';
     }
     return '<div class="cfm gs-cf" role="group" aria-label="Désinstaller ' + esc(r.name) + '">' +
-      '<p class="cfm-t">Désinstaller <span class="mono">' + esc(r.name) + '</span> ? Skill Advisor le retire de tous les agents.</p>' + copiesNote([r]) + keepBox() +
+      '<p class="cfm-t">Désinstaller <span class="mono">' + esc(r.name) + '</span> ? Skill Advisor le retire de tous les agents.</p>' + copiesNote([r]) + lostNote([r]) + keepBox() +
       '<p class="cfm-a"><button type="button" class="btn danger" data-gs-un-ok="' + id + '"' + dis() + '>Confirmer</button>' +
       '<button type="button" class="btn quiet" data-gs-un-no="' + id + '"' + dis() + '>Annuler</button></p></div>';
   }
@@ -9809,7 +9876,7 @@ window.SA = window.SA || {};
             return '<td class="gs-gc"><span class="gs-cell gs-cell-' + (v || 'no') + '"><i class="gs-d gs-d-' + (v || 'no') + '" aria-hidden="true"></i><span' + (k && v !== 'ok' ? '' : ' class="vh"') + '>' + (k ? k[1] : 'absent') + '</span></span></td>';
           }).join('') + '</tr>';
       }).join('') + '</tbody></table></div>' +
-      '<p class="gs-legend mut"><span><i class="gs-d gs-d-ok"></i>présent</span><span><i class="gs-d gs-d-div"></i>copie différente du dossier partagé</span><span><i class="gs-d gs-d-ko"></i>lien cassé</span><span><i class="gs-d gs-d-no"></i>absent</span></p>' +
+      '<p class="gs-legend mut"><span><i class="gs-d gs-d-ok"></i>présent</span><span><i class="gs-d gs-d-div"></i>copie différente du dossier partagé</span><span><i class="gs-d gs-d-nc"></i>non comparé</span><span><i class="gs-d gs-d-ko"></i>lien cassé</span><span><i class="gs-d gs-d-no"></i>absent</span></p>' +
       '<p class="gs-foot mut">Pour corriger un écart, réinstallez le skill dans l’agent concerné.</p>';
   }
 
@@ -9844,9 +9911,15 @@ window.SA = window.SA || {};
         ' : <span class="mono">' + esc(namesOf(sel)) + '</span> ?</p>' + copiesNote(sel) +
         '<p class="cfm-a"><button type="button" class="btn primary" data-gs-bulk="off-ok"' + dis() + '>Désactiver</button><button type="button" class="btn quiet" data-gs-bulk="off-no"' + dis() + '>Annuler</button></p></div>';
     }
+    if (armed === 'bulk' && what === 'maj') {
+      var ups = sel.filter(function (r) { return r.st === 'maj' && !leftOut(r); });
+      return '<div class="gs-bulk cfm" role="group" aria-label="Mettre à jour la sélection"><p class="gs-bulk-n cfm-t">Mettre à jour ' + SA.pl(ups.length, 'skill', 'skills') +
+        ' : <span class="mono">' + esc(namesOf(ups)) + '</span> ?</p>' + copyBox() +
+        '<p class="cfm-a"><button type="button" class="btn primary" data-gs-bulk="maj-ok"' + dis() + '>Mettre à jour</button><button type="button" class="btn quiet" data-gs-bulk="maj-no"' + dis() + '>Annuler</button></p></div>';
+    }
     if (armed === 'bulk') {
       return '<div class="gs-bulk cfm" role="group" aria-label="Désinstaller la sélection"><p class="gs-bulk-n cfm-t">Désinstaller ' + SA.pl(n, 'skill', 'skills') +
-        ' : <span class="mono">' + esc(namesOf(sel)) + '</span> ?</p>' + copiesNote(sel) + keepBox() +
+        ' : <span class="mono">' + esc(namesOf(sel)) + '</span> ?</p>' + copiesNote(sel) + lostNote(sel) + keepBox() +
         '<p class="cfm-a"><button type="button" class="btn danger" data-gs-bulk="un-ok"' + dis() + '>Confirmer</button><button type="button" class="btn quiet" data-gs-bulk="un-no"' + dis() + '>Annuler</button></p></div>';
     }
     var maj = sel.filter(function (r) { return r.st === 'maj'; }).length;
@@ -9859,13 +9932,13 @@ window.SA = window.SA || {};
       '<button type="button" class="btn" data-gs-bulk="un"' + dis() + '>Désinstaller</button>' +
       '<button type="button" class="btn quiet" data-gs-bulk="clear">Tout désélectionner</button></div>';
   }
-  /* « Tout mettre à jour » demande confirmation quand il laisse des lignes de côté, et dit combien. */
+  /* « Tout mettre à jour » se confirme ; les lignes laissées de côté sont comptées. */
   function allSet() { return mine().filter(function (r) { return r.st === 'maj' && !risky(r) && !leftOut(r); }); }
   function allLeft() { return mine().filter(function (r) { return r.st === 'maj' && !risky(r) && leftOut(r); }); }
   function allHTML() {
     if (armed !== 'all') return '';
     return '<div class="gs-bulk cfm" role="group" aria-label="Tout mettre à jour"><p class="gs-bulk-n cfm-t">Mettre à jour ' + SA.pl(allSet().length, 'skill', 'skills') +
-      ' : <span class="mono">' + esc(namesOf(allSet())) + '</span> ? ' + SA.pl(allLeft().length, 'skill est laissé', 'skills sont laissés') + ' de côté : version gardée, ou deux skills portent ce nom de dossier.</p>' +
+      ' : <span class="mono">' + esc(namesOf(allSet())) + '</span> ?' + (allLeft().length ? ' ' + SA.pl(allLeft().length, 'skill est laissé', 'skills sont laissés') + ' de côté : version gardée, ou deux skills portent ce nom de dossier.' : '') + '</p>' + (live() ? copyBox() : '') +
       '<p class="cfm-a"><button type="button" class="btn primary" data-gs-all-ok' + dis() + '>Mettre à jour</button><button type="button" class="btn quiet" data-gs-all-no' + dis() + '>Annuler</button></p></div>';
   }
   /* Nom et note demandés avant une sauvegarde à la demande. */
@@ -9902,7 +9975,7 @@ window.SA = window.SA || {};
   /* État qui ne correspond plus à ce qui est affiché : une confirmation ne reste jamais armée hors de vue. */
   function prune(list) {
     if (armed === 'bulk') { if (!selected().length) armed = null; }
-    else if (armed === 'all') { if (!allSet().length || !allLeft().length) armed = null; }
+    else if (armed === 'all') { if (!allSet().length || (!live() && !allLeft().length)) armed = null; }
     else if (armed && !(g().view !== 'grille' && list.some(function (r) { return r.id === armed; }))) armed = null;
     if (saving && !saving.map(find).filter(Boolean).length) { saving = null; saveAt = null; }
     var b = SA.state.backups || [];
@@ -9912,7 +9985,8 @@ window.SA = window.SA || {};
     var s = g(), list = rows(), c = counts();
     prune(list);
     var gapN = mine().filter(gaps).length;
-    return (busy ? '<p class="gs-msg" tabindex="-1">' + esc(busy) + '</p>' : msg ? '<p class="gs-msg" tabindex="-1">' + esc(msg) + '</p>' : '') +
+    var undo = !busy && msg.indexOf(COPIED) > -1 && undoUp ? '<p><button type="button" class="btn" data-gs-undo-up>Restaurer la version d’avant</button></p>' : '';
+    return (busy ? '<p class="gs-msg" tabindex="-1">' + esc(busy) + '</p>' : msg ? '<p class="gs-msg" tabindex="-1">' + esc(msg) + '</p>' : '') + undo +
       (err ? '<div class="note note-bad gs-err" role="alert" tabindex="-1"><p class="note-t">L’opération n’a pas abouti</p><p class="sub">' + esc(err) + '</p></div>' : '') +
       (SA.offline() ? '<div class="note note-warn"><p class="note-t">Hors ligne</p><p class="sub">Recherche de mises à jour suspendue : l’état affiché est le dernier connu. Activer, désactiver et désinstaller restent possibles.</p></div>' : '') +
       allHTML() + (saving && !saveInRow(list) ? saveHTML() : bulkHTML()) +
@@ -10192,8 +10266,10 @@ window.SA = window.SA || {};
     h.forEach(function (n) { hm[n] = true; });
     /* Un skill retiré entre-temps n'est plus retenu. */
     Object.keys(hm).forEach(function (n) { if (!mine().some(function (r) { return folder(r) === n; })) delete hm[n]; });
+    var bk = res.backups || [];
+    undoUp = bk.length ? bk.map(function (b) { return b.id; }) : null;
     return [
-      (u.length || !h.length ? SA.pl(u.length, 'skill mis à jour', 'skills mis à jour') + '.' : '') +
+      (u.length || !h.length ? SA.pl(u.length, 'skill mis à jour', 'skills mis à jour') + '.' : '') + (bk.length ? ' ' + COPIED : '') +
         (h.length ? ' ' + h.join(', ') + (h.length > 1 ? ' demandent' : ' demande') + ' votre lecture : la nouvelle version ajoute un motif à risque. Ouvrez « Ce qui change » pour décider.' : ''),
       failText(res.failed)
     ];
@@ -10221,7 +10297,7 @@ window.SA = window.SA || {};
     saving = null; saveAt = null; saveL = ''; saveN = '';
     if (!list.length) return null;
     if (live()) {
-      var p = pick(list);
+      var p = pick(list, true);
       if (!p.names.length) return skipped(p.note);
       var body = { names: p.names };
       if (label) body.label = label;
@@ -10252,8 +10328,8 @@ window.SA = window.SA || {};
     rg = null;
     busy = 'Restauration en cours…'; err = ''; msg = '';
     after();
-    return SA.live.call('POST', '/api/backups/restore', body).then(function () {
-      msg = nb.label + ' restaurée : ' + SA.pl(nb.items.length, 'skill remis', 'skills remis') + ' à leur place.';
+    return SA.live.call('POST', '/api/backups/restore', body).then(function (res) {
+      msg = join(nb.label + ' restaurée : ' + SA.pl(nb.items.length, 'skill remis', 'skills remis') + ' à leur place.', ((res && res.notes) || []).join(' '));
     }).catch(function (e) {
       if (!force && e && e.code === 'ROUGE') {
         rg = { id: String(b.id), names: Array.isArray(e.names) ? e.names.filter(function (n) { return typeof n === 'string'; }) : null };
@@ -10263,14 +10339,36 @@ window.SA = window.SA || {};
     }).then(function () { finish(rg ? '[data-gs-rg-no]' : ''); });
   }
 
-  /* note : lignes laissées de côté par l'appelant, dites avec le résultat. */
-  function updateMany(list, note) {
+  /* « Restaurer » après une mise à jour : les copies d'avant, l'une après l'autre. Un motif à risque se confirme dans Sauvegardes. */
+  function restoreUpdated() {
+    var ids = undoUp;
+    if (!ids || busy) return null;
+    var notes = [], i = 0;
+    busy = 'Restauration en cours…'; err = ''; msg = '';
+    after();
+    function next() {
+      if (i >= ids.length) return null;
+      return SA.live.call('POST', '/api/backups/restore', { id: ids[i] , over: 'link' }).then(function (res) {
+        notes = notes.concat((res && res.notes) || []); i++;
+        return next();
+      });
+    }
+    return Promise.resolve().then(next).then(function () {
+      undoUp = null;
+      msg = join('Version d’avant remise.', notes.join(' '));
+    }).catch(function (e) {
+      err = e && e.code === 'ROUGE' ? 'La version d’avant porte un motif à risque : restaurez-la depuis l’écran Sauvegardes, qui demandera confirmation.' : errText(e);
+    }).then(function () { finish(''); });
+  }
+
+  /* note : lignes laissées de côté par l'appelant, dites avec le résultat. keepCopy : la case de la confirmation. */
+  function updateMany(list, note, keepCopy) {
     if (live()) {
       var todo = list.filter(function (r) { return r.st === 'maj'; });
       if (!todo.length) return skipped(note);
-      var p = pick(todo);
+      var p = pick(todo, true);
       if (!p.names.length) return skipped(join(p.note, note));
-      return send('Mise à jour en cours…', '/api/skills/update', { names: p.names }, updatedMsg, join(p.note, note));
+      return send('Mise à jour en cours…', '/api/skills/update', { names: p.names, backup: keepCopy !== false }, updatedMsg, join(p.note, note));
     }
     var done = 0;
     list.forEach(function (r) {
@@ -10310,7 +10408,7 @@ window.SA = window.SA || {};
   }
 
   /* Mise à jour groupée : la sélection ou « Tout mettre à jour », sans les lignes laissées de côté, nommées. */
-  function updateGroup(list) {
+  function updateGroup(list, keepCopy) {
     var go = [], left = [];
     list.forEach(function (r) {
       if (r.st !== 'maj') return;
@@ -10319,7 +10417,7 @@ window.SA = window.SA || {};
     });
     var note = left.length ? 'Laissés de côté : ' + left.join(', ') + '.' : '';
     if (!go.length && !live()) return skipped(note);
-    return updateMany(go, note);
+    return updateMany(go, note, keepCopy);
   }
 
   /* ---------- « Ce qui change » ---------- */
@@ -10381,11 +10479,11 @@ window.SA = window.SA || {};
         (d.old ? '<p class="mut dt-note">Version installée : ' + VERD[d.old][1] + '.</p>' : '') +
         (d.findings.length ? findingsHTML(d.findings) : '') + '</section>' +
       '<section class="dt-sec"><h3 class="h2">Fichiers</h3>' + filesHTML(d) + '</section>' +
-      '<p class="dt-cta"><button type="button" class="btn ' + (bad ? 'danger' : 'primary') + '" data-gs-apply="' + id + '"' + (bad ? ' data-gs-force' : '') + dis(r) + '>' +
+      copyBox() + '<p class="dt-cta"><button type="button" class="btn ' + (bad ? 'danger' : 'primary') + '" data-gs-apply="' + id + '"' + (bad ? ' data-gs-force' : '') + dis(r) + '>' +
         (bad ? 'Mettre à jour malgré l’avertissement' : 'Mettre à jour') + '</button>' + later() + '</p>';
   }
   function liveDiffHTML(r) {
-    var hold = isHeld(r), id = esc(r.id), n = folder(r);
+    var hold = isHeld(r), id = esc(r.id), n = strictFolder(r);
     return '<div class="dt"><p class="eye">Mise à jour</p><p class="dt-name mono">' + esc(r.name) + '</p>' +
       '<p class="dt-src mono mut">' + esc(r.src) + '</p>' +
       (hold
@@ -10418,7 +10516,7 @@ window.SA = window.SA || {};
   function loadPreview(r) {
     var me = pv = { id: r.id, loading: true, data: null, err: '' };
     paintPreview();
-    return SA.live.call('GET', '/api/skills/preview?name=' + encodeURIComponent(folder(r))).then(function (res) {
+    return SA.live.call('GET', '/api/skills/preview?name=' + encodeURIComponent(strictFolder(r))).then(function (res) {
       me.data = normPreview(res);
     }).catch(function (e) {
       me.err = errText(e);
@@ -10449,7 +10547,8 @@ window.SA = window.SA || {};
     var r = find(id);
     if (!r || !(r.diff || (live() && r.st === 'maj'))) return;
     bindDoc();
-    var ask = live() && !proj(r) && !!folder(r);
+    var ask = live() && !proj(r) && !!strictFolder(r);
+    copy = true;
     pv = ask ? { id: r.id, loading: true, data: null, err: '' } : null;
     SA.openDrawer(diffHTML(r), 'Ce qui change');
     if (ask) loadPreview(r);
@@ -10462,6 +10561,9 @@ window.SA = window.SA || {};
     document.addEventListener('click', function (e) {
       var t = e.target && e.target.closest ? e.target : null;
       if (!t) return;
+      /* La case du tiroir ; celle de la vue est traitée par onClick. */
+      var box = t.closest('[data-gs-copy]');
+      if (box) { if (!box.disabled && !(wrap && wrap.contains(box))) { copy = !copy; box.setAttribute('aria-checked', String(copy)); } return; }
       var a = t.closest('[data-gs-apply]');
       if (a) {
         if (a.disabled) return;
@@ -10473,9 +10575,9 @@ window.SA = window.SA || {};
           SA.closeDrawer();
           /* Ouvert depuis « Ma machine » : le résultat s'affiche dans Mes skills. */
           if (SA.viewId() !== 'gestion') SA.setRoute('gestion');
-          var n = folder(r);
-          if (!n) { skipped(pick([r]).note); return; }
-          send('Mise à jour en cours…', '/api/skills/update', bad ? { names: [n], force: [n] } : { names: [n] }, updatedMsg);
+          var n = strictFolder(r);
+          if (!n) { skipped(pick([r], true).note); return; }
+          send('Mise à jour en cours…', '/api/skills/update', bad ? { names: [n], force: [n], backup: copy } : { names: [n], backup: copy }, updatedMsg);
           return;
         }
         applyUpdate(r);
@@ -10487,7 +10589,7 @@ window.SA = window.SA || {};
       }
       if (t.closest('[data-gs-later]')) { SA.closeDrawer(); return; }
       var again = t.closest('[data-gs-pv-retry]');
-      if (again && live()) { var rr = find(again.getAttribute('data-gs-pv-retry')); if (rr && folder(rr) && !proj(rr)) loadPreview(rr); }
+      if (again && live()) { var rr = find(again.getAttribute('data-gs-pv-retry')); if (rr && strictFolder(rr) && !proj(rr)) loadPreview(rr); }
     });
   }
 
@@ -10534,6 +10636,8 @@ window.SA = window.SA || {};
       if (v && v.match && !live()) { v.st = 'ok'; v.src = v.match; delete v.match; delete v.kind; msg = v.name + ' est maintenant géré : il se mettra à jour comme les autres.'; focusNext = '.gs-msg'; }
     }
     else if (has('data-gs-keep')) { keep = !keep; focusNext = '[data-gs-keep]'; }
+    else if (has('data-gs-copy')) { copy = !copy; focusNext = '[data-gs-copy]'; }
+    else if (has('data-gs-undo-up')) { restoreUpdated(); return; }
     else if (has('data-gs-un')) {
       v = t.getAttribute('data-gs-un');
       if (armed === v && what === 'un') { armed = null; focusNext = ['data-gs-un', v]; }
@@ -10551,10 +10655,10 @@ window.SA = window.SA || {};
     }
     else if (has('data-gs-check')) { checkNow(); return; }
     else if (has('data-gs-all')) {
-      if (allLeft().length) { armed = 'all'; saving = null; saveAt = null; focusNext = '[data-gs-all-no]'; }
+      if (live() || allLeft().length) { armed = 'all'; copy = true; saving = null; saveAt = null; focusNext = '[data-gs-all-no]'; }
       else { updateMany(allSet()); if (live() && busy) return; }
     }
-    else if (has('data-gs-all-ok')) { armed = null; focusNext = '.gs-msg'; updateMany(allSet()); if (live() && busy) return; }
+    else if (has('data-gs-all-ok')) { armed = null; focusNext = '.gs-msg'; updateMany(allSet(), '', copy); if (live() && busy) return; }
     else if (has('data-gs-all-no')) { armed = null; focusNext = '#gs-all'; }
     else if (has('data-gs-bulk')) {
       v = t.getAttribute('data-gs-bulk');
@@ -10562,9 +10666,11 @@ window.SA = window.SA || {};
       if (live() && v === 'off' && sel.some(function (r) { return r.ambiguous; })) { armed = 'bulk'; what = 'off'; saving = null; saveAt = null; focusNext = '[data-gs-bulk="off-no"]'; }
       else if (v === 'off-ok') { armed = null; focusNext = '.gs-msg'; setOn(sel, false); if (busy) return; }
       else if (v === 'off-no') { armed = null; focusNext = '[data-gs-bulk="off"]'; }
-      else if (live() && (v === 'maj' || v === 'off' || v === 'on' || v === 'un-ok')) {
+      else if (live() && v === 'maj') { armed = 'bulk'; what = 'maj'; copy = true; saving = null; saveAt = null; focusNext = '[data-gs-bulk="maj-no"]'; }
+      else if (v === 'maj-ok') { armed = null; focusNext = '.gs-msg'; updateGroup(sel, copy); if (busy) return; }
+      else if (v === 'maj-no') { armed = null; focusNext = '[data-gs-bulk="maj"]'; }
+      else if (live() && (v === 'off' || v === 'on' || v === 'un-ok')) {
         if (v === 'un-ok') { armed = null; focusNext = '.gs-msg'; uninstall(sel, keep); }
-        else if (v === 'maj') updateGroup(sel);
         else setOn(sel, v === 'on');
         if (busy) return;
       }
@@ -10627,7 +10733,7 @@ window.SA = window.SA || {};
       return;
     }
     if (t.id === 'gs-q' || t.id === 'gs-sort' || /^(input|textarea|select)$/i.test(String(t.localName || t.tagName || ''))) return;
-    if (armed === 'bulk') { armed = null; focusNext = what === 'off' ? '[data-gs-bulk="off"]' : '[data-gs-bulk="un"]'; }
+    if (armed === 'bulk') { armed = null; focusNext = '[data-gs-bulk="' + (what === 'off' || what === 'maj' ? what : 'un') + '"]'; }
     else if (armed === 'all') { armed = null; focusNext = '#gs-all'; }
     else if (armed) { focusNext = [what === 'off' ? 'data-gs-on' : 'data-gs-un', armed]; armed = null; }
     else if (saving) cancelSave();
@@ -10674,7 +10780,7 @@ window.SA = window.SA || {};
 
   SA.views.gestion = {
     /* Gestes partagés avec « Ma machine » : mêmes appels, mêmes messages, un seul verrou. */
-    api: { external: external, send: send, setOn: setOn, updateMany: updateMany, uninstall: uninstall, folder: folder, isHeld: isHeld, errText: errText,
+    api: { strictFolder: strictFolder, lostNote: lostNote, riskWhere: riskWhere, warn: WARN, previewHTML: previewHTML, external: external, send: send, setOn: setOn, updateMany: updateMany, uninstall: uninstall, folder: folder, isHeld: isHeld, errText: errText,
       proposed: proposed, kept: kept, leftOut: leftOut, askHashes: askHashes, forgetHashes: forgetHashes },
     wide: true,
     render: render,
@@ -11215,7 +11321,7 @@ window.SA = window.SA || {};
         });
       }, function (res) {
         if (res === ASK) { st().rg = b.id; return; }
-        st().msg = b.label + ' restaurée : ' + SA.pl(b.items.length, 'skill remis', 'skills remis') + ' à leur place.';
+        st().msg = [b.label + ' restaurée : ' + SA.pl(b.items.length, 'skill remis', 'skills remis') + ' à leur place.'].concat((res && res.notes) || []).join(' ');
       });
     }
     var r = restoreDemo(raws()[i]);
@@ -12623,13 +12729,12 @@ window.SA = window.SA || {};
       .map(function (f) { return (f.name ? f.name + ' : ' : '') + (f.message || 'échec.'); }).join(' ');
   }
   /* Skills du dossier partagé, d'après Mes skills : noms de dossier des lignes globales que ce lecteur voit. */
-  var NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
   function sharedSkills(id) {
     var out = [];
     (SA.state.mine || []).forEach(function (r) {
       if (!r || r.kind === 'plugin' || r.scope === 'project' || !(r.ag || {})[id]) return;
-      var n = String(r.path || '').replace(/[\/\\]+$/, '').split(/[\/\\]/).pop();
-      if (NAME_RE.test(n) && out.indexOf(n) < 0) out.push(n);
+      var n = SA.views.gestion.api.folder(r);
+      if (n && out.indexOf(n) < 0) out.push(n);
     });
     return out;
   }
