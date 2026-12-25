@@ -354,13 +354,15 @@ async function close() {
 /* Vrai doigt : départ, pas réguliers (pause en ms), repos, puis lever. */
 async function swipe(from, to, { steps = 8, pause = 30, hold = 0 } = {}) {
   const at = (p) => [{ x: Math.round(p[0]), y: Math.round(p[1]) }];
-  await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(from) });
+  // Heures données à la page : la vitesse du geste est celle demandée, même sur une machine lente.
+  const t0 = Date.now() / 1000;
+  await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(from), timestamp: t0 });
   for (let i = 1; i <= steps; i++) {
-    await page.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at([from[0] + (to[0] - from[0]) * i / steps, from[1] + (to[1] - from[1]) * i / steps]) });
+    await page.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at([from[0] + (to[0] - from[0]) * i / steps, from[1] + (to[1] - from[1]) * i / steps]), timestamp: t0 + i * pause / 1000 });
     if (pause) await sleep(pause);
   }
   if (hold) await sleep(hold);
-  await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: t0 + (steps * pause + hold) / 1000 });
 }
 
 test('détail à la souris : ligne tenue, nom qui voyage, retour sur la ligne', { skip: SKIP }, async () => {
