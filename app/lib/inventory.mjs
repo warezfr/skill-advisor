@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { call } from './worker.mjs';
-import { listAgents, readsShared } from './registry.mjs';
+import { listAgents, readerFolder, readsShared } from './registry.mjs';
 import { readSettings } from './settings.mjs';
 import { listBackups } from './backups.mjs';
 import { catalogInfo as catalogOf } from './catalog.mjs';
@@ -139,6 +139,9 @@ export async function getState(opts = {}) {
     .concat(settings.custom.map((c) => ({ id: c.id, dir: c.dir })));
   const shared = sharedDir(home);
   const disabled = await readDisabled(home);
+  // Lecteurs du dossier partagé qui ont aussi leur propre dossier (Cursor…) : un vrai emplacement, détecté ou non.
+  const readerDirs = infos.map((a) => ({ id: a.id, dir: readerFolder(a, home), reader: true })).filter((a) => a.dir)
+    .sort((a, b) => det.has(b.id) - det.has(a.id));
 
   const row = (name, src, inLock, p, sc) => {
     const id = src && OWNER_REPO.test(src) ? src + '/' + name : 'local/' + name;
@@ -180,19 +183,23 @@ export async function getState(opts = {}) {
       const st = await agentStatus(path.join(a.dir, folder));
       if (st) r.ag[a.id] = st;
     }
+    for (const a of readerDirs) {
+      if (!r.ag[a.id] && (await statOrNull(path.join(a.dir, folder, 'SKILL.md')))?.isFile()) r.ag[a.id] = 'ok';
+    }
     await finish(r, s.description, s.path);
     mine.push(r);
     seen.add(s.name); seen.add(folder);
   }
 
   // Liens cassés et skills des agents personnalisés, absents de la liste du paquet.
-  for (const a of ownDirs) {
+  for (const a of [...ownDirs, ...readerDirs]) {
     for (const e of await readdirOrEmpty(a.dir)) {
       if (seen.has(e.name) || !isFolderName(e.name) || (!e.isDirectory() && !e.isSymbolicLink())) continue;
       const p = path.join(a.dir, e.name);
       const st = await agentStatus(p);
       const md = await statOrNull(path.join(p, 'SKILL.md'));
-      if (st !== 'ko' && !md) continue;
+      // Lecteur du dossier partagé : seul un skill lisible compte, rien à réparer chez lui.
+      if (a.reader ? !md : st !== 'ko' && !md) continue;
       // Clé du verrou par la règle du nom de dossier (clé « PDF » pour le dossier pdf).
       const k = keyIn(lock, e.name), entry = k ? lock[k] : null;
       let r = mine.find((x) => x.scope === 'global' && x.name === e.name && x._extra);
@@ -215,7 +222,7 @@ export async function getState(opts = {}) {
       let dir = real.path;
       const l = await lstatOrNull(dir);
       if (l && l.isSymbolicLink()) {
-        const own = ownDirs.find((a) => a.id === real.agent);
+        const own = [...ownDirs, ...readerDirs].find((a) => a.id === real.agent);
         dir = own ? path.resolve(own.dir, await fs.readlink(dir)) : dir;
       }
       const ok = await statOrNull(path.join(dir, 'SKILL.md'));
@@ -231,9 +238,6 @@ export async function getState(opts = {}) {
   }
   // Skills personnels : chaque copie contrôlée et comparée, ce qui a été relu, et la réparation de chaque lien cassé.
   const personal = mine.filter((r) => r.scope === 'global');
-  // Lecteurs du dossier partagé qui ont aussi leur propre dossier (Cursor…) : leurs copies sont contrôlées.
-  const readerDirs = infos.filter((a) => readsShared(a) && a.globalSkillsDir && a.globalSkillsDir !== shared)
-    .sort((a, b) => det.has(b.id) - det.has(a.id)).map((a) => ({ id: a.id, dir: a.globalSkillsDir }));
   await inspectCopies({ home, rows: personal, ownDirs, readerDirs, disabled });
   const dirs = new Map(ownDirs.map((a) => [a.id, a.dir]));
   for (const r of personal) {

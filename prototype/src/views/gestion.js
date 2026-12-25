@@ -43,7 +43,7 @@
   var PROJ = 'Skill de projet : gérez-le depuis le dossier du projet.';
   /* Les routes attendent le nom du dossier sur le disque (dernier segment de r.path), pas le nom du front matter. */
   /* Désactiver, réactiver, désinstaller, « relu » : tout nom réel (espaces et accents compris), comme le serveur.
-     Mettre à jour, comparer, réparer et sauvegarder à la demande gardent la règle d'installation (strictFolder). */
+     Mettre à jour, comparer et réparer gardent la règle d'installation (strictFolder). */
   function folder(r) {
     var n = String((r && r.path) || '').replace(/[\/\\]+$/, '').split(/[\/\\]/).pop();
     if (!n || n.charAt(0) === '.' || /[\/\\\p{Cc}\p{Bidi_Control}]/u.test(n) || /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)/i.test(n)) return null;
@@ -152,7 +152,16 @@
     var out = list.filter(function (r) { return r && r.lostLinks; }).map(function (r) {
       return '<span class="mono">' + esc(r.name) + '</span> (' + esc(r.lostLinks.join(', ')) + ')';
     });
-    return out.length ? '<p class="cfm-t">La sauvegarde ne copie pas ces liens vers d’autres dossiers : ' + out.join(', ') + '. Ils ne seront pas recréés à la restauration.</p>' : '';
+    var inner = list.filter(function (r) { return r && r.innerLinks; }).map(function (r) {
+      return '<span class="mono">' + esc(r.name) + '</span> (' + esc(r.innerLinks.join(', ')) + ')';
+    });
+    return (out.length ? '<p class="cfm-t">La sauvegarde ne copie pas ces liens vers d’autres dossiers : ' + out.join(', ') + '. Ils ne seront pas recréés à la restauration.</p>' : '') +
+      (inner.length ? '<p class="cfm-t">Les liens à l’intérieur de ces dossiers reviendront en copies à la restauration : ' + inner.join(', ') + '.</p>' : '');
+  }
+  /* Désinstaller : chaque agent dont une copie part est nommé. */
+  function fromAgents(r) {
+    var n = agentNames(r);
+    return n === 'désactivé' || n === 'aucun agent' ? '' : n;
   }
   /* « Agent (~/chemin) » pour chaque copie à risque. */
   function riskWhere(r) {
@@ -269,7 +278,7 @@
         '<button type="button" class="btn quiet" data-gs-un-no="' + id + '"' + dis() + '>Annuler</button></p></div>';
     }
     return '<div class="cfm gs-cf" role="group" aria-label="Désinstaller ' + esc(r.name) + '">' +
-      '<p class="cfm-t">Désinstaller <span class="mono">' + esc(r.name) + '</span> ? Skill Advisor le retire de tous les agents.</p>' + copiesNote([r]) + lostNote([r]) + keepBox() +
+      '<p class="cfm-t">Désinstaller <span class="mono">' + esc(r.name) + '</span> ? Skill Advisor le retire de tous les agents' + (fromAgents(r) ? ' : ' + esc(fromAgents(r)) : '') + '.</p>' + copiesNote([r]) + lostNote([r]) + keepBox() +
       '<p class="cfm-a"><button type="button" class="btn danger" data-gs-un-ok="' + id + '"' + dis() + '>Confirmer</button>' +
       '<button type="button" class="btn quiet" data-gs-un-no="' + id + '"' + dis() + '>Annuler</button></p></div>';
   }
@@ -354,7 +363,9 @@
     }
     if (armed === 'bulk') {
       return '<div class="gs-bulk cfm" role="group" aria-label="Désinstaller la sélection"><p class="gs-bulk-n cfm-t">Désinstaller ' + SA.pl(n, 'skill', 'skills') +
-        ' : <span class="mono">' + esc(namesOf(sel)) + '</span> ?</p>' + copiesNote(sel) + lostNote(sel) + keepBox() +
+        ' : <span class="mono">' + esc(namesOf(sel)) + '</span> ?</p><p class="cfm-t">Skill Advisor les retire de tous les agents : ' + sel.map(function (r) {
+          return '<span class="mono">' + esc(r.name) + '</span> (' + esc(agentNames(r)) + ')';
+        }).join(', ') + '.</p>' + copiesNote(sel) + lostNote(sel) + keepBox() +
         '<p class="cfm-a"><button type="button" class="btn danger" data-gs-bulk="un-ok"' + dis() + '>Confirmer</button><button type="button" class="btn quiet" data-gs-bulk="un-no"' + dis() + '>Annuler</button></p></div>';
     }
     var maj = sel.filter(function (r) { return r.st === 'maj'; }).length;
@@ -732,7 +743,7 @@
     saving = null; saveAt = null; saveL = ''; saveN = '';
     if (!list.length) return null;
     if (live()) {
-      var p = pick(list, true);
+      var p = pick(list);
       if (!p.names.length) return skipped(p.note);
       var body = { names: p.names };
       if (label) body.label = label;

@@ -222,7 +222,7 @@ export async function copyTree(src, dest, opts = {}) {
   const maxEntries = opts.maxEntries || MAX_ENTRIES;
   const verbatim = opts.links === 'verbatim';
   const root = await fs.realpath(src);
-  const out = { size: opts.used || 0, skipped: [] };
+  const out = { size: opts.used || 0, skipped: [], inner: [] };
   const counter = opts.counter || { n: 0 };
   const tooBig = () => fail('BACKUP_FAILED', 'Le skill dépasse ' + Math.round(limit / 1048576) + ' Mo. Copie refusée.');
   const copyFile = async (a, b, n) => {
@@ -242,6 +242,8 @@ export async function copyTree(src, dest, opts = {}) {
         if (verbatim) { await copyLink(p, q); continue; }
         const real = await fs.realpath(p).catch(() => null);
         const st = real && within(real, root) ? await statOrNull(real) : null;
+        // Lien interne suivi : noté, la restauration dira qu'il est revenu en copie.
+        if (st) out.inner.push(r.slice((opts.prefix || '').length));
         if (st && st.isDirectory() && !stack.includes(real)) await walk(real, q, r + '/', [...stack, real]);
         else if (st && st.isFile()) await copyFile(real, q, st.size);
         else out.skipped.push(r);
@@ -322,16 +324,28 @@ export async function reviewScan(dir) {
   try {
     reviewStats.reads++;
     const root = await fs.realpath(dir);
-    // h : tout le contenu. same : sans les fichiers que le Finder ou Windows posent seuls, pour comparer deux copies.
-    const h = crypto.createHash('sha256'), same = crypto.createHash('sha256');
-    let quiet = false;
-    const add = (b) => { h.update(b); if (!quiet) same.update(b); };
+    // h : tout le contenu. same : sans les fichiers que le Finder ou Windows posent seuls ni les dossiers vides, pour
+    // comparer deux copies. bare : same sans les __pycache__, pour dire quand ils sont la seule différence.
+    const h = crypto.createHash('sha256'), same = crypto.createHash('sha256'), bare = crypto.createHash('sha256');
+    let quiet = false, cache = 0;
+    // Dossiers en attente : ils n'entrent dans same (et bare) que s'ils tiennent quelque chose.
+    const waitSame = [], waitBare = [];
     // Chaque champ porte sa longueur : deux contenus différents ne donnent jamais la même suite d'octets.
-    const field = (v) => { const b = Buffer.from(v); add(b.length + '\0'); add(b); };
+    const framed = (v) => { const b = Buffer.from(v); return [b.length + '\0', b]; };
+    const flush = (hash, wait) => { for (const d of wait.splice(0)) for (const b of [...framed('d'), ...framed(d)]) hash.update(b); };
+    const add = (b) => {
+      h.update(b);
+      if (quiet) return;
+      flush(same, waitSame); same.update(b);
+      if (!cache) { flush(bare, waitBare); bare.update(b); }
+    };
+    const field = (v) => { for (const b of framed(v)) add(b); };
     const chunk = Buffer.alloc(64 * 1024);
     let size = 0, entries = 0, outward = false;
     // lost : liens qu'une sauvegarde ne copie pas (sortants ou cassés).
     const lost = [];
+    // inner : liens qui restent dans le skill ; une sauvegarde les copie en fichiers et en dossiers.
+    const inner = [];
     const file = async (p, rel, l) => {
       const f = await fs.open(p, FLAGS.O_RDONLY | (FLAGS.O_NOFOLLOW || 0) | (FLAGS.O_NONBLOCK || 0));
       try {
@@ -359,15 +373,25 @@ export async function reviewScan(dir) {
           const real = await fs.realpath(p).catch(() => null);
           const out = !within(real ?? path.resolve(d, target), root);
           if (out) outward = true;
-          if (out || !real) lost.push(r);
+          (out || !real ? lost : inner).push(r);
           field('l'); field(r); field(target);
-        } else if (l.isDirectory()) { field('d'); field(r); await walk(p, r + '/'); }
+        } else if (l.isDirectory()) {
+          for (const b of [...framed('d'), ...framed(r)]) h.update(b);
+          const cached = name === '__pycache__';
+          waitSame.push(r); if (cached) cache++; if (!cache) waitBare.push(r);
+          await walk(p, r + '/');
+          // Rien n'a été écrit sous ce dossier : il est toujours en attente, et retiré.
+          if (waitSame.at(-1) === r) waitSame.pop();
+          if (waitBare.at(-1) === r) waitBare.pop();
+          if (cached) cache--;
+        }
         else if (l.isFile()) { quiet = /^(\.DS_Store|Thumbs\.db|desktop\.ini)$/i.test(name); await file(p, r, l); quiet = false; }
         else { field('o'); field(r); field(l.isFIFO() ? 'fifo' : l.isSocket() ? 'socket' : l.isBlockDevice() ? 'bloc' : l.isCharacterDevice() ? 'caractère' : 'autre'); }
       }
     };
     await walk(root, '');
-    return { hash: h.digest('hex'), same: same.digest('hex'), outward, ...(lost.length ? { lost } : {}) };
+    const s = same.digest('hex'), b = bare.digest('hex');
+    return { hash: h.digest('hex'), same: s, outward, ...(b !== s ? { bare: b } : {}), ...(lost.length ? { lost } : {}), ...(inner.length ? { inner } : {}) };
   } catch {
     return null;
   }

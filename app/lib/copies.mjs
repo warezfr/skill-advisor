@@ -20,7 +20,7 @@ async function check(dir) {
       if (scans.size > 1000) scans.delete(scans.keys().next().value);
     }
   }
-  return { hash: r ? r.same : null, scan, lost: r?.lost || [] };
+  return { hash: r ? r.same : null, bare: r ? r.bare ?? r.same : null, scan, lost: r?.lost || [], inner: r?.inner || [] };
 }
 
 const real = (p) => fs.realpath(p).catch(() => path.resolve(p));
@@ -63,6 +63,8 @@ export async function inspectCopies({ home, rows, ownDirs, readerDirs, disabled 
     r.scan = worst;
     const lost = [...new Set(copies.flatMap((c) => c.check.lost))].sort();
     if (lost.length) r.lostLinks = lost;
+    const inner = [...new Set(copies.flatMap((c) => c.check.inner))].sort();
+    if (inner.length) r.innerLinks = inner;
     r.warn = worst ? (worst.verdict === 'rouge' ? 2 : worst.verdict === 'orange' ? 1 : 0) : 0;
     // Un lien vers la copie principale n'est pas une copie de plus.
     const risks = copies.filter((c) => c.check.scan?.verdict === 'rouge' && (c.main || c.real !== main));
@@ -73,7 +75,10 @@ export async function inspectCopies({ home, rows, ownDirs, readerDirs, disabled 
       if (c.main || c.real === main || r.ag[c.agent] !== 'ok' || !ownDirs.some((a) => a.id === c.agent && path.join(a.dir, folder) === c.path)) continue;
       // Hors limites : « différente » si SKILL.md le montre, sinon « non comparée ». Jamais « ok ».
       if (!head?.check.hash || !c.check.hash) r.ag[c.agent] = head && (await md(head.real)) !== (await md(c.real)) ? 'div' : 'nc';
-      else if (c.check.hash !== head.check.hash) r.ag[c.agent] = 'div';
+      else if (c.check.hash !== head.check.hash) {
+        r.ag[c.agent] = 'div';
+        if (c.check.bare === head.check.bare) (r.cacheOnly ||= []).push(c.agent);
+      }
       if (c.link && r.ag[c.agent] === 'div') (r.linked ||= []).push(c.agent);
     }
   }));

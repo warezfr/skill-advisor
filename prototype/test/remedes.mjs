@@ -558,6 +558,34 @@ const risky = (s) => {
 }
 
 {
+  /* F9 : le geste groupé montre l'ancienne cible, et un seul bouton rend les liens et les mises à jour. */
+  const { t, posts } = await liveView((s) => { s.state.mine[1].fixFrom = { cursor: '/ancien/lieu/broken' }; Object.assign(s.state.mine[3], { path: HOME + '/.agents/skills/calm', diff: { scan: { level: 0, text: 'x' } } }); });
+  await t.click({ 'data-hm-do': 'safe' });
+  ok(/<ul class="hm-gl">[^]*?\/ancien\/lieu\/broken[^]*?<\/ul>/.test(t.html()), 'F9 : l’ancienne cible est montrée avant le geste groupé');
+  await t.click({ 'data-hm-ok': 'safe' });
+  ok(/>Annuler<\/button>/.test(t.html()), 'F9 : « Annuler » proposé après le geste groupé');
+  const n = posts().length;
+  await t.click({ 'data-hm-undo': '' });
+  eq(posts().slice(n).map((p) => [p[0], p[1].mode || p[1].id]).slice(0, 2)[0], ['/api/skills/repair', 'undo'], 'F9 : le lien est remis');
+  eq(posts().slice(n).map((p) => p[0]), ['/api/skills/repair', '/api/backups/restore'], 'F9 : puis la mise à jour est rendue');
+}
+{
+  /* F12 et F15 : liens internes dits avant ; différence limitée aux __pycache__ dite dans la ligne. */
+  const { SA, t } = await liveView((s) => {
+    s.state.mine[0].innerLinks = ['liendir'];
+    const r = s.state.mine[1]; r.ag = { cursor: 'div' }; r.cacheOnly = ['cursor']; delete r.fix;
+  });
+  await t.click({ 'data-hm-menu': RISK });
+  await t.click({ 'data-hm-do': 'un', 'data-hm-k': RISK });
+  ok(/liens à l’intérieur/.test(t.li(RISK)) && /liendir/.test(t.li(RISK)) && /reviendront en copies/.test(t.li(RISK)), 'F12 : les liens internes sont dits avant : ' + text(t.li(RISK)).slice(-300));
+  ok(/Seule différence : des fichiers __pycache__, créés par Python quand le skill tourne\./.test(t.html()), 'F15 : la ligne le dit');
+  /* F1 : la confirmation de « Mes skills » nomme les agents. */
+  const g = skills(SA);
+  await g.click({ 'data-gs-un': 'acme/t/risky' });
+  const c = text((g.dyn().match(/<div class="cfm gs-cf[\s\S]*?<\/div>/) || [''])[0]);
+  ok(/le retire de tous les agents : [A-Z]/.test(c), 'F1 : les agents sont nommés : ' + c);
+}
+{
   /* Motif présent dans la seule copie différente de Cursor : une ligne, placée devant les liens cassés. */
   const { t } = await liveView((s) => { const r = s.state.mine[0]; r.ag = { cursor: 'div' }; r.risks = [{ agent: 'cursor', at: '~/.cursor/skills/risky' }]; });
   const D = 'div:acme/t/risky:cursor';

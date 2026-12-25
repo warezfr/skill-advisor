@@ -4,7 +4,7 @@ import path from 'node:path';
 import { agentMap } from './registry.mjs';
 import { MCP_KIND, normalizeMcpMeta, pubMcp } from './mcp-meta.mjs';
 import { CONFIG_KIND, normalizeConfigMeta, pubConfig } from './config-meta.mjs';
-import { AGENT_RE, COPY_LIMIT, MAX_ENTRIES, NAME_RE, backupsDir, checkAgentId, checkName, copyTree, disabledDir, exists, fail, fsMessage, homeOf, isSkillEntry, linkDir, lockKeyFor, lockOf, lstatOrNull, lockPath, mkdirp, readJson, saDir, checkFolder, isFolderName, reviewScan, tmpDir, rmOpts, safeJoin, scanOf, sharedDir, statOrNull, treeHash, writeJsonAtomic, skillLink, realish, within } from './util.mjs';
+import { AGENT_RE, COPY_LIMIT, MAX_ENTRIES, NAME_RE, backupsDir, checkAgentId, checkName, copyTree, disabledDir, exists, fail, fsMessage, homeOf, isSkillEntry, linkDir, lockKeyFor, lockOf, lstatOrNull, lockPath, mkdirp, readJson, saDir, checkFolder, isFolderName, presentName, reviewScan, tmpDir, rmOpts, safeJoin, scanOf, sharedDir, statOrNull, treeHash, writeJsonAtomic, skillLink, realish, within } from './util.mjs';
 
 const ID_RE = /^(\d{8}-\d{6})-(.+)$/;
 const COPY_RE = /^copies\/\d{1,6}$/;
@@ -82,6 +82,8 @@ export function normalizeMeta(raw, id) {
       ...(isObj(it.updated) ? { updated: it.updated } : {}),
       ...(Array.isArray(it.links) ? { links: it.links.filter((l) => isObj(l) && typeof l.path === 'string') } : {}),
       ...(isObj(it.workLinks) ? { workLinks: it.workLinks } : {}),
+      ...(Array.isArray(it.inner) ? { inner: it.inner.filter((s) => typeof s === 'string') } : {}),
+      ...(Array.isArray(it.ownLinks) ? { ownLinks: it.ownLinks.filter((a) => typeof a === 'string' && AGENT_RE.test(a)) } : {}),
     });
   }
   const at = typeof raw.at === 'string' ? raw.at : '';
@@ -166,12 +168,14 @@ export async function listBackups(opts = {}) {
   return out.sort((a, b) => (a.id < b.id ? 1 : a.id > b.id ? -1 : 0));
 }
 
+// Identifiant en lettres sans accent : le nom réel reste dans meta.json.
+export const slugOf = (name) => name.normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[^A-Za-z0-9]+/, '').slice(0, 100) || 'skill';
+
 // Réserve un dossier neuf <horodatage>-<nom> dans les sauvegardes.
 export async function reserveDir(home, name) {
   const root = backupsDir(home);
   await fs.mkdir(root, { recursive: true });
-  // Identifiant en lettres sans accent : le nom réel reste dans meta.json.
-  const slug = name.normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[^A-Za-z0-9]+/, '').slice(0, 100) || 'skill';
+  const slug = slugOf(name);
   let t = Date.now();
   for (;;) {
     const id = stamp(new Date(t)) + '-' + slug;
@@ -210,7 +214,7 @@ export async function writeBackup(home, { origin, label, note, items }, at = nul
     const out = [];
     for (const it of items) {
       // Copie principale dans <id>/<nom>, les autres contenus dans <id>/copies/<n>/<nom>.
-      const kept = [], places = [], skipped = [], links = [], workLinks = {};
+      const kept = [], places = [], skipped = [], links = [], inner = new Set(), workLinks = {};
       for (const [i, p] of it.places.entries()) {
         const work = await workLink(home, p);
         if (work !== null) workLinks[p.agent] = work;
@@ -218,6 +222,7 @@ export async function writeBackup(home, { origin, label, note, items }, at = nul
         const at = path.join(dir, ...copy.split('/'));
         await fs.mkdir(path.dirname(at), { recursive: true });
         const c = await copyTree(p.path, at, { prefix: copy + '/', used: size, counter, limit: limits.size, maxEntries: limits.entries });
+        for (const r of c.inner) inner.add(r);
         const hash = await treeHash(at);
         const same = kept.find((k) => k.hash === hash);
         if (same) {
@@ -240,7 +245,7 @@ export async function writeBackup(home, { origin, label, note, items }, at = nul
       }
       // Verdict de la copie principale, lu à sa place d'origine.
       const scan = scanOf(it.places[0].path);
-      out.push({ name: it.name, src: it.src || '', agents: it.agents || [], places, lock: it.lock || null, skipped, ...(links.length ? { links } : {}), ...(Object.keys(workLinks).length ? { workLinks } : {}), copy: it.name, verdict: scan ? scan.verdict : null });
+      out.push({ name: it.name, src: it.src || '', agents: it.agents || [], places, lock: it.lock || null, skipped, ...(links.length ? { links } : {}), ...(inner.size ? { inner: [...inner].sort() } : {}), ...(Object.keys(workLinks).length ? { workLinks } : {}), copy: it.name, ...(it.ownLinks?.length ? { ownLinks: it.ownLinks } : {}), verdict: scan ? scan.verdict : null });
     }
     const meta = { version: 2, id: r.id, label: label || defaultLabel(out.map((i) => i.name)), note: note || '', origin, at: new Date().toISOString(), size, items: out };
     await writeJsonAtomic(path.join(dir, 'meta.json'), meta);
@@ -270,45 +275,71 @@ export async function createBackup(opts = {}) {
   // Entrée du verrou trouvée par la règle du nom de dossier (clé « PDF » pour le dossier pdf).
   const lock = opts.lock !== undefined ? opts.lock : ((await lockOf(home, name)) || {}).entry || null;
   const origin = opts.origin === 'replace' ? 'replace' : 'remove';
-  return writeBackup(home, { origin, items: [{ name, src: opts.src || '', agents, places, lock }] });
+  return writeBackup(home, { origin, items: [{ name, src: opts.src || '', agents, places, lock, ownLinks: (opts.ownLinks || []).map(checkAgentId) }] });
 }
 
 // Sous-dossiers de ~/.skill-advisor/disabled.
 const disabledIds = async (home) => (await fs.readdir(disabledDir(home)).catch(() => [])).filter((d) => AGENT_RE.test(d));
 
-// Vrais dossiers d'un skill pour tous les agents (comme la sauvegarde d'une suppression) :
-// dossier partagé, copies propres aux agents, entrées désactivées. Un seul exemplaire par dossier réel.
-// Un lien vers un dossier qui tient SKILL.md compte aussi (dossier de travail lié) : son contenu est copié, link: true.
-export async function skillPlaces(home, map, name) {
-  const shared = safeJoin(sharedDir(home), name);
-  const sharedOk = !!(await statOrNull(path.join(shared, 'SKILL.md')));
-  const places = [], seen = [], holders = [];
-  const add = async (agent, off, at) => {
-    const l = await lstatOrNull(at);
-    if (!l) return;
-    const link = l.isSymbolicLink();
-    const st = link ? await statOrNull(at) : l;
-    const md = link && st && st.isDirectory() ? await statOrNull(path.join(at, 'SKILL.md')) : null;
-    if (!st || !st.isDirectory() || (link && !(md && md.isFile()))) return;
-    const real = await fs.realpath(at).catch(() => null);
-    if (!real || seen.includes(real)) return;
-    seen.push(real);
-    places.push({ agent, off, path: at, ...(link ? { link: true } : {}) });
+// Dossier des skills d'un agent : le sien, ou celui qu'un lecteur du dossier partagé lit aussi. null : aucun.
+export const folderFor = (a) => (a && (a.dir || a.own)) || null;
+
+// Tous les emplacements réels d'un skill : dossier partagé, dossier de chaque agent (lecteurs du dossier partagé
+// compris), entrées désactivées. Rend [{ agent, agents, off, at }]. Un même dossier atteint par plusieurs agents
+// (lien, dossier commun à deux agents) ne compte qu'une fois ; agents les cite tous.
+// Seule liste que suivent désinstaller, désactiver, sauvegarder et « toute la configuration ».
+export async function skillEntries(home, map, name) {
+  const out = [], seen = new Map();
+  const add = async (agent, off, dir) => {
+    const key = await realish(dir);
+    if (seen.has(key)) { seen.get(key)?.agents.push(agent); return; }
+    const at = safeJoin(dir, name);
+    const entry = (await isSkillEntry(at)) ? { agent, agents: [agent], off, at } : null;
+    seen.set(key, entry);
+    if (entry) out.push(entry);
   };
-  if (await isSkillEntry(shared)) await add(UNIVERSAL, false, shared);
-  for (const a of Object.values(map)) {
-    if (a.shared) { if (sharedOk && a.detected) holders.push(a.id); continue; }
-    if (!a.dir) continue;
-    const at = safeJoin(a.dir, name);
-    if (await isSkillEntry(at)) { holders.push(a.id); await add(a.id, false, at); }
+  await add(UNIVERSAL, false, sharedDir(home));
+  // Dossiers propres d'abord, puis lecteurs du dossier partagé ; à dossier commun, l'agent détecté donne son nom.
+  const list = Object.values(map).filter(folderFor).sort((a, b) => a.shared - b.shared || b.detected - a.detected);
+  for (const a of list) await add(a.id, false, folderFor(a));
+  for (const d of await disabledIds(home)) await add(d, true, safeJoin(disabledDir(home), d));
+  return out;
+}
+
+// Ce qu'il faut sauvegarder de ces entrées : { places, ownLinks }. Chaque vrai dossier a sa place. Un lien actif vers
+// le dossier partagé sauvegardé n'en a pas : la restauration le recrée (ownLinks : ceux d'un lecteur du dossier partagé).
+export async function placesOf(home, map, entries) {
+  const places = [], ownLinks = [];
+  let sharedReal = null;
+  for (const { agent, off, at } of entries) {
+    const l = await lstatOrNull(at);
+    if (!l) continue;
+    const link = l.isSymbolicLink();
+    let target = at;
+    const dir = folderFor(map[agent]);
+    if (link && off && dir) {
+      target = path.resolve(dir, await fs.readlink(at));
+      // Cible dans le dossier partagé, lui-même désactivé : son contenu est dans disabled/universal.
+      if (!(await statOrNull(target)) && path.dirname(target) === sharedDir(home)) target = safeJoin(safeJoin(disabledDir(home), UNIVERSAL), path.basename(target));
+    }
+    const real = await fs.realpath(target).catch(() => null);
+    const md = real ? await statOrNull(path.join(real, 'SKILL.md')) : null;
+    if (!md || !md.isFile()) continue;
+    // Une entrée désactivée garde toujours sa place, pour revenir désactivée.
+    if (link && !off && real === sharedReal) { if (map[agent]?.own) ownLinks.push(agent); continue; }
+    if (agent === UNIVERSAL && !off) sharedReal = real;
+    places.push({ agent, off, path: target, ...(link ? { link: true, entry: at } : {}) });
   }
-  for (const d of await disabledIds(home)) {
-    const at = safeJoin(safeJoin(disabledDir(home), d), name);
-    if (!(await isSkillEntry(at))) continue;
-    await add(d, true, at);
-    if (map[d]) holders.push(d);
-  }
-  return { places, agents: [...new Set(holders)] };
+  return { places, ownLinks };
+}
+
+// Places et agents d'un skill, partout où il se trouve.
+export async function skillPlaces(home, map, name) {
+  const entries = await skillEntries(home, map, name);
+  const sharedOk = !!(await statOrNull(path.join(safeJoin(sharedDir(home), name), 'SKILL.md')));
+  const holders = sharedOk ? Object.values(map).filter((a) => a.shared && a.detected).map((a) => a.id) : [];
+  for (const e of entries) if (map[e.agent]) holders.push(e.agent);
+  return { ...(await placesOf(home, map, entries)), agents: [...new Set(holders)] };
 }
 
 // Texte libre : chaîne, longueur bornée, sans caractère de contrôle (sauf retours à la ligne si lines).
@@ -320,13 +351,21 @@ function text(v, max, what, lines) {
 }
 
 // Sauvegarde à la demande d'un ou plusieurs skills. Rend { backup, failed } ; failed = noms sans rien à sauvegarder.
+// Même règle de nom que pour désinstaller : un nom refusé est nommé dans failed, les autres sont sauvegardés.
 export async function createManualBackup(opts = {}) {
   const home = homeOf(opts);
   if (!Array.isArray(opts.names) || !opts.names.length) throw fail('BAD_NAME', 'Choisissez au moins un skill à sauvegarder.');
-  const list = [...new Set(opts.names.map(checkName))];
+  const map = await agentMap({ home });
+  const list = [], refused = [];
+  for (const n of new Set(opts.names)) {
+    if (!isFolderName(n)) { refused.push({ name: String(n).slice(0, 80), message: 'Nom de skill invalide : ' + String(n).slice(0, 80) + '.' }); continue; }
+    list.push((await presentName(await skillDirs(home, map), n)) ?? n);
+  }
+  if (!list.length) checkFolder(opts.names[0]);
   const label = text(opts.label, 80, 'Nom de la sauvegarde', false);
   const note = text(opts.note, 500, 'Note', true);
-  const { items, failed } = await collectSkills(home, await agentMap({ home }), list);
+  const { items, failed } = await collectSkills(home, map, [...new Set(list)]);
+  failed.unshift(...refused);
   if (!items.length) throw fail('NOT_FOUND', failed.length === 1 ? failed[0].message : 'Aucun des skills choisis n’a été trouvé.');
   // origin replace : copie de ce qu'une restauration va remplacer (sauvegarde complète).
   const backup = await writeBackup(home, { origin: opts.origin === 'replace' ? 'replace' : 'manual', label, note, items });
@@ -338,26 +377,32 @@ export async function collectSkills(home, map, list) {
   const items = [], failed = [];
   for (const name of list) {
     if (RESERVED.has(name)) { failed.push({ name, message: 'Le nom ' + name + ' est réservé aux sauvegardes. Renommez ce skill pour le sauvegarder.' }); continue; }
-    const { places, agents } = await skillPlaces(home, map, name);
+    const { places, ownLinks, agents } = await skillPlaces(home, map, name);
     if (!places.length) { failed.push({ name, message: 'Skill introuvable : ' + name + '.' }); continue; }
     // Clé du verrou : celle dont le paquet tire ce dossier, pas forcément le nom du dossier.
     const lk = await lockOf(home, name);
     const lock = lk ? lk.entry : null;
-    items.push({ name, src: (lock && typeof lock.source === 'string' && lock.source) || '', agents, places, lock });
+    items.push({ name, src: (lock && typeof lock.source === 'string' && lock.source) || '', agents, places, ownLinks, lock });
   }
   return { items, failed };
 }
 
-// Noms de tous les skills du dossier personnel : dossier partagé, dossiers des agents (même absents), skills désactivés.
+// Dossiers qui peuvent tenir un skill du dossier personnel.
+export async function skillDirs(home, map) {
+  return [sharedDir(home), ...Object.values(map).map(folderFor).filter(Boolean), ...(await disabledIds(home)).map((d) => safeJoin(disabledDir(home), d))];
+}
+
+// Noms de tous les skills du dossier personnel (dossiers des agents absents compris). refused : dossiers de skill
+// dont le nom ne peut pas être sauvegardé, à citer. Les dossiers cachés (nos .sa-*) ne sont pas des skills.
 export async function allSkillNames(home, map) {
-  const names = new Set();
-  const scan = async (dir) => {
-    for (const n of await fs.readdir(dir).catch(() => [])) if (NAME_RE.test(n) && n !== '.' && n !== '..' && (await isSkillEntry(path.join(dir, n)))) names.add(n);
-  };
-  await scan(sharedDir(home));
-  for (const a of Object.values(map)) if (!a.shared && a.dir) await scan(a.dir);
-  for (const d of await disabledIds(home)) await scan(safeJoin(disabledDir(home), d));
-  return [...names].sort();
+  const names = new Set(), refused = new Set();
+  for (const dir of await skillDirs(home, map)) {
+    for (const n of await fs.readdir(dir).catch(() => [])) {
+      if (n.startsWith('.') || !(await isSkillEntry(path.join(dir, n)))) continue;
+      (isFolderName(n) ? names : refused).add(n);
+    }
+  }
+  return { names: [...names].sort(), refused: [...refused].sort() };
 }
 
 // Remet chaque copie à sa place : dossier partagé ou dossier de l'agent (agent disparu : copie ignorée).
@@ -391,9 +436,9 @@ export async function restoreSkillsAt(home, dir, meta, opts = {}) {
     for (const p of it.places) {
       const src = path.join(dir, ...p.copy.split('/'));
       if (!(await statOrNull(path.join(src, 'SKILL.md')))) throw fail('NOT_FOUND', 'La sauvegarde ne contient plus le skill ' + name + '.');
-      const a = map[p.agent];
+      const own = folderFor(map[p.agent]);
       let to = !here(p.agent) ? null : p.off ? safeJoin(safeJoin(disabledDir(home), p.agent), name)
-        : p.agent === UNIVERSAL ? safeJoin(sharedDir(home), name) : a && !a.shared && a.dir ? safeJoin(a.dir, name) : null;
+        : p.agent === UNIVERSAL ? safeJoin(sharedDir(home), name) : own ? safeJoin(own, name) : null;
       if (!to || used.has(to)) continue;
       used.add(to);
       n++;
@@ -427,8 +472,8 @@ export async function restoreSkillsAt(home, dir, meta, opts = {}) {
       throw fail('EXISTS', 'Le skill ' + p.name + ' est désactivé ' + where(p.agent) + '. Activez-le ou désinstallez-le avant de restaurer.');
     }
     // Copie désactivée : refusée si le même skill est actif à sa place (dossier partagé ou dossier de l'agent).
-    const a = map[p.agent];
-    const live = p.agent === UNIVERSAL ? safeJoin(sharedDir(home), p.name) : a && !a.shared && a.dir ? safeJoin(a.dir, p.name) : null;
+    const own = folderFor(map[p.agent]);
+    const live = p.agent === UNIVERSAL ? safeJoin(sharedDir(home), p.name) : own ? safeJoin(own, p.name) : null;
     if (!p.active && live && (await exists(live))) {
       throw fail('EXISTS', 'Le skill ' + p.name + ' est actif ' + where(p.agent) + '. Désinstallez-le avant de restaurer sa copie désactivée.');
     }
@@ -443,6 +488,13 @@ export async function restoreSkillsAt(home, dir, meta, opts = {}) {
       const at = safeJoin(a.dir, it.name);
       if (!used.has(at) && !(await exists(at))) links.push({ dir: a.dir, at, target });
     }
+    // Liens qu'un lecteur du dossier partagé avait dans son propre dossier.
+    for (const id of it.ownLinks || []) {
+      const own = map[id]?.own;
+      if (!own || !here(id)) continue;
+      const at = safeJoin(own, it.name);
+      if (!used.has(at) && !(await exists(at))) links.push({ dir: own, at, target });
+    }
   }
   // Liens vers des dossiers de travail : recréés quand la cible est toujours là. Jamais depuis une sauvegarde importée :
   // elle fournirait elle-même le chemin.
@@ -451,8 +503,7 @@ export async function restoreSkillsAt(home, dir, meta, opts = {}) {
     const it = meta.items.find((i) => i.name === p.name);
     const target = meta.origin !== 'import' && !p.link && !p.swap ? it.workLinks?.[p.agent] : undefined;
     if (typeof target !== 'string') continue;
-    const a = map[p.agent];
-    const abs = path.resolve(p.agent === UNIVERSAL ? sharedDir(home) : a.dir, target);
+    const abs = path.resolve(p.agent === UNIVERSAL ? sharedDir(home) : folderFor(map[p.agent]), target);
     if ((await statOrNull(path.join(abs, 'SKILL.md')))?.isFile()) {
       const scan = scanOf(abs);
       if (!force.includes(p.name) && (!scan || scan.verdict === 'rouge')) {
@@ -460,6 +511,10 @@ export async function restoreSkillsAt(home, dir, meta, opts = {}) {
       }
       p.relink = { target, abs };
     } else notes.push(p.name + ' : restauré en copie, le lien vers ' + abs + ' n’est pas recréé (le dossier n’existe plus ou n’a plus de SKILL.md).');
+  }
+  for (const it of meta.items) {
+    if (!it.inner?.length || plan.filter((p) => p.name === it.name).every((p) => p.relink)) continue;
+    notes.push(it.name + ' : les liens à l’intérieur du skill sont revenus en copies : ' + it.inner.join(', ') + '.');
   }
   for (const it of meta.items) {
     if (!it.skipped.length || plan.filter((p) => p.name === it.name).every((p) => p.relink)) continue;

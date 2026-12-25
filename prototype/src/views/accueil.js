@@ -78,7 +78,7 @@
           d: (r.offline || []).indexOf(id) > -1 ? 'Disque débranché ? Le lien mène à ' + from + '.' : 'L’agent ne voit plus ce skill.' + (from ? ' Le lien mène à ' + from + '.' : '') });
         var bad = !rev(r).risk && (r.risks || []).filter(function (x) { return x.agent === id; })[0];
         if (r.ag[id] === 'div' && bad) out.push({ key: 'div:' + r.id + ':' + id, type: 'div', row: r, agent: id, risky: true, lvl: 'bad', t: r.name + ' : copie différente dans ' + agentName(id) + ', avec un motif à risque', d: labels(r) + ' · ' + bad.at });
-        else if (r.ag[id] === 'div' && (rev(r).copy || []).indexOf(id) < 0) out.push({ key: 'div:' + r.id + ':' + id, type: 'div', row: r, agent: id, lvl: 'tr', t: r.name + ' : copie différente dans ' + agentName(id), d: 'Cet agent lit une autre version que les autres.' });
+        else if (r.ag[id] === 'div' && (rev(r).copy || []).indexOf(id) < 0) out.push({ key: 'div:' + r.id + ':' + id, type: 'div', row: r, agent: id, lvl: 'tr', t: r.name + ' : copie différente dans ' + agentName(id), d: (r.cacheOnly || []).indexOf(id) > -1 ? 'Seule différence : des fichiers __pycache__, créés par Python quand le skill tourne.' : 'Cet agent lit une autre version que les autres.' });
         if (r.ag[id] === 'nc') out.push({ key: 'nc:' + r.id + ':' + id, type: 'nc', row: r, agent: id, lvl: 'tr', t: r.name + ' : copie non comparée dans ' + agentName(id), d: 'Trop de fichiers ou trop lourd pour la comparaison : rien ne dit qu’elle est identique.' });
       });
     });
@@ -107,7 +107,7 @@
       /* Jamais de lien réparé d’office vers un skill à avertissement élevé, même relu : le geste individuel reste. */
       if (!writable(r) || r.ambiguous || r.warn === 2) return;
       Object.keys(r.ag || {}).forEach(function (id) {
-        if (r.ag[id] === 'ko' && r.fix && r.fix[id] === 'relink' && (r.offline || []).indexOf(id) < 0) out.push({ act: 'relink', id: r.id, agent: id, label: 'Réparer le lien de ' + r.name + ' dans ' + agentName(id) });
+        if (r.ag[id] === 'ko' && r.fix && r.fix[id] === 'relink' && (r.offline || []).indexOf(id) < 0) out.push({ act: 'relink', id: r.id, agent: id, from: r.fixFrom && r.fixFrom[id], label: 'Réparer le lien de ' + r.name + ' dans ' + agentName(id) });
       });
     });
     calmUpd().forEach(function (r) {
@@ -218,7 +218,8 @@
     var c = ui.confirm && ui.confirm.key === 'safe';
     return '<div class="hm-safe"><p><button type="button" class="btn" data-hm-do="safe" data-hm-k="safe" aria-expanded="' + !!c + '"' + off() + '>Corriger ce qui est sans risque (' + set.length + ')</button></p>' +
       (c ? box('safe', 'Corriger ce qui est sans risque', say(SA.pl(set.length, 'geste', 'gestes') + ', l’un après l’autre :') +
-        '<ul class="hm-gl">' + set.map(function (x) { return '<li>' + esc(x.label) + '</li>'; }).join('') + '</ul>' + leftNote() +
+        '<ul class="hm-gl">' + set.map(function (x) { return '<li>' + esc(x.label) + (x.from ? ' (pointe aujourd’hui vers ' + mono(x.from) + ')' : '') + '</li>'; }).join('') + '</ul>' +
+        (set.some(function (x) { return x.from; }) ? say('« Annuler » recrée ces liens tant que Skill Advisor reste ouvert.') : '') + leftNote() +
         (set.some(function (x) { return x.act === 'update'; }) ? copyBox() : ''), 'Corriger') : '') + '</div>';
   }
   function relusHTML() {
@@ -517,11 +518,28 @@
       return { msg: res.msg, err: res.err, undo: undoUpdate(backupIds(res), (res.res && res.res.updated) || []) };
     });
   }
+  /* Un seul « Annuler » après le geste groupé : les liens réparés, puis les mises à jour, l'un après l'autre. */
+  function undoAll(links, upd) {
+    if (!links.length) return upd;
+    var undos = upd ? links.concat(upd.fn) : links;
+    return { label: 'Annuler', fn: function () {
+      var i = 0, said = [], bad = [], last = {};
+      function next() {
+        if (i >= undos.length) return Object.assign({}, last, { msg: said.join(' '), err: bad.join(' ') });
+        return Promise.resolve(undos[i++]()).then(function (out) {
+          last = out || {};
+          if (last.err) bad.push(last.err); else if (last.msg) said.push(last.msg);
+          return next();
+        });
+      }
+      return Promise.resolve().then(next);
+    } };
+  }
   function correct(set) {
-    var done = 0, bad = [], i = 0, keep = ui.copy, ids = [], names = [];
+    var done = 0, bad = [], i = 0, keep = ui.copy, ids = [], names = [], links = [];
     function next() {
       if (i >= set.length) {
-        return { msg: done ? SA.pl(done, 'geste fait', 'gestes faits') + ' sur ' + set.length + '.' : '', err: bad.join(' '), undo: undoUpdate(ids, names) };
+        return { msg: done ? SA.pl(done, 'geste fait', 'gestes faits') + ' sur ' + set.length + '.' : '', err: bad.join(' '), undo: undoAll(links, undoUpdate(ids, names)) };
       }
       var x = set[i++], r = SA.mineRow(x.id), name = r ? r.name : x.id;
       var step = x.act === 'relink' ? repair('relink', x.id, x.agent)
@@ -531,6 +549,7 @@
           return y && y.st !== 'maj' ? {} : fail(res, 'la mise à jour n’a pas été faite.');
         });
       return step.then(function (out) {
+        if (x.act === 'relink' && out.undo) links.push(out.undo.fn);
         if (out.err) bad.push(name + ' : ' + out.err); else done++;
         return next();
       });

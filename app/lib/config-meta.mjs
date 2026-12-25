@@ -1,7 +1,7 @@
 // meta.json d'une sauvegarde de toute la configuration (kind: "config") : lecture vérifiée et forme publique.
 // Le dossier tient des parties : skills/ (sauvegarde de skills), mcp/ (sauvegarde de serveurs MCP),
 // plugins.json (recette de réinstallation) et settings.json (réglages de Skill Advisor). meta.json n'en garde que le résumé.
-import { AGENT_RE, NAME_RE } from './util.mjs';
+import { AGENT_RE, isFolderName } from './util.mjs';
 
 export const CONFIG_KIND = 'config';
 export const PARTS = ['settings', 'skills', 'mcp', 'plugins'];
@@ -15,7 +15,7 @@ const VAR_RE = /^[A-Za-z_]\w{0,127}$/;
 function part(name, p) {
   if (!isObj(p)) return null;
   if (name === 'skills') {
-    return { count: count(p.count), names: Array.isArray(p.names) ? p.names.filter((n) => typeof n === 'string' && NAME_RE.test(n)).slice(0, 5000) : [], agents: ids(p.agents) };
+    return { count: count(p.count), names: Array.isArray(p.names) ? p.names.filter((n) => isFolderName(n)).slice(0, 5000) : [], agents: ids(p.agents) };
   }
   if (name === 'mcp') {
     return { count: count(p.count), secrets: p.secrets === 'kept' ? 'kept' : 'vars', vars: Array.isArray(p.vars) ? p.vars.filter((v) => typeof v === 'string' && VAR_RE.test(v)).slice(0, 200) : [], agents: ids(p.agents) };
