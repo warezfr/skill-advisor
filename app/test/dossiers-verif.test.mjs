@@ -24,7 +24,10 @@ for (const [a, b] of [['PDF', 'pdf'], ['résumé'.normalize('NFC'), 'résumé'.n
     // Les deux contenus sont pris, ou celui qui manque est nommé.
     const items = JSON.parse(await fs.readFile(path.join(h, '.skill-advisor/backups', r.backup.id, 'skills/meta.json'), 'utf8')).items;
     const agents = items.filter((i) => i.name !== 'ok').flatMap((i) => i.places.map((p) => p.agent));
-    assert.ok(agents.includes('claude-code') && (agents.includes('cursor') || r.failed.some((f) => f.name === b)), JSON.stringify([agents, r.failed]));
+    // Lequel passe en premier dépend du disque : Linux et Windows distinguent les deux écritures, le Mac non.
+    for (const [agent, name] of [['claude-code', a], ['cursor', b]]) {
+      assert.notEqual(agents.includes(agent), r.failed.some((f) => f.name === name), JSON.stringify([agent, agents, r.failed]));
+    }
   });
 }
 
