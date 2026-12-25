@@ -6,6 +6,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { makeHome, rmHome, assertInHome } from './helpers.mjs';
 import { mcpPaths, mcpState, mcpDisable } from '../lib/mcp.mjs';
+import { restoreMcpBackup, applyMcpBackup } from '../lib/mcp-backups.mjs';
 import { createMcpBackup, removeMcp, loadMcpBackup } from '../lib/mcp-backups.mjs';
 import { listBackups, restoreBackup, deleteBackup } from '../lib/backups.mjs';
 import { applyBackup } from '../lib/actions.mjs';
@@ -77,8 +78,9 @@ test('retirer avec sauvegarde (valeurs gardées), puis restaurer : entrées rend
 test('restaurer une sauvegarde à variables : avertissement, et serveur désactivé rendu désactivé', async (t) => {
   const { home, at } = await setup(t);
   await mcpDisable({ home, name: 'github', agents: ['cursor'] });
-  const r = await removeMcp({ home, name: 'github', backup: true });
-  const back = await restoreBackup({ home, id: r.backups[0].id });
+  const saved = (await createMcpBackup({ home, servers: [{ name: 'github' }] })).backup;
+  await removeMcp({ home, name: 'github' });
+  const back = await restoreBackup({ home, id: saved.id });
   assert.deepEqual(back.failed, []);
   assert.match(back.warnings[0], /GITHUB_PERSONAL_ACCESS_TOKEN/);
   assert.equal((await read(at('claude-code'))).mcpServers.github.env.GITHUB_PERSONAL_ACCESS_TOKEN, '${GITHUB_PERSONAL_ACCESS_TOKEN}');
@@ -331,4 +333,43 @@ test('une entrée très imbriquée n’empêche pas de lire les autres serveurs'
   await fs.mkdir(path.join(home, '.claude'), { recursive: true });
   const st = await mcpState({ home });
   assert.ok(st.servers.some((s) => s.name === 'normal'), JSON.stringify(st.error || st.agents.map((a) => a.error)));
+});
+
+// --- Tour 2 : sauvegardes locales avant remplacement ou retrait, commentaires perdus ---
+
+test('retirer ou remplacer : la copie locale garde les vraies valeurs, restaurer rend l’entrée, l’export les retire', async (t) => {
+  const check = async (home, id) => {
+    const out = await unpack(t, await exportBackup({ home, id }));
+    for (const f of await fs.readdir(out, { recursive: true })) if (f.endsWith('.json')) assert.ok(!(await fs.readFile(path.join(out, f), 'utf8')).includes(TOKEN), f);
+  };
+  // Retirer, sans rien cocher.
+  let { home, at } = await setup(t);
+  const claude0 = await read(at('claude-code'));
+  const removed = await removeMcp({ home, name: 'github', backup: true });
+  await restoreMcpBackup({ home, id: removed.backups[0].id });
+  assert.deepEqual(await read(at('claude-code')), claude0, 'retrait puis restauration');
+  await check(home, removed.backups[0].id);
+  // Restaurer ou appliquer en mode Remplacer : la copie faite d'abord rend la clé présente.
+  for (const act of ['restore', 'apply']) {
+    ({ home, at } = await setup(t));
+    const saved = (await createMcpBackup({ home, servers: [{ name: 'github' }] })).backup;
+    const before = await read(at('claude-code'));
+    const r = act === 'restore' ? await restoreMcpBackup({ home, id: saved.id, conflict: 'replace' })
+      : await applyMcpBackup({ home, id: saved.id, agents: ['claude-code', 'cursor'], conflict: 'replace' });
+    assert.ok(r.backups.length, act);
+    for (const b of r.backups) await check(home, b.id);
+    for (const b of r.backups) await restoreMcpBackup({ home, id: b.id, conflict: 'replace' });
+    assert.deepEqual(await read(at('claude-code')), before, act + ' puis retour');
+  }
+});
+
+test('désactiver ou retirer : les commentaires perdus sont annoncés', async (t) => {
+  const { home, at } = await setup(t);
+  await put(at('codex'), '# Codex\n[mcp_servers.a]\ncommand = "npx" # lanceur\n\n[mcp_servers.b]\ncommand = "uvx"\n');
+  await put(at('cursor'), '{\n  "mcpServers": {\n    "a": {\n      // garde\n      "command": "npx"\n    }\n  }\n}\n');
+  const off = await mcpDisable({ home, name: 'a', agents: ['codex', 'cursor'] });
+  assert.deepEqual(off.done.map((d) => d.lossy), [true, true]);
+  assert.deepEqual((await mcpDisable({ home, name: 'b' })).done.map((d) => d.lossy), [false], 'rien de perdu');
+  await put(at('cursor'), '{\n  "mcpServers": {\n    "c": {\n      // garde\n      "command": "npx"\n    }\n  }\n}\n');
+  assert.deepEqual((await removeMcp({ home, name: 'c', agents: ['cursor'] })).removed.map((d) => d.lossy), [true]);
 });

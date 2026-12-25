@@ -57,7 +57,7 @@
       }).join('') + '</ul></section>' +
       '<section class="dt-sec"><h3 class="h2">Valeurs secrètes</h3>' +
         box('data-cfg-secrets', '1', c.secrets, '<span>Inclure les valeurs secrètes des serveurs MCP</span>') +
-        '<p class="mut sv-hint">Sans cette case, les clés et jetons deviennent des variables (${NOM}) : la sauvegarde peut circuler sans les dévoiler. Vous les redéfinirez après la restauration.</p></section>' +
+        '<p class="mut sv-hint">Sans cette case, les clés et jetons deviennent des variables (${NOM}) : relisez la sauvegarde avant de la partager. Vous redéfinirez ces variables après la restauration.</p></section>' +
       (c.err ? '<div class="note note-bad" role="alert" id="cfg-err" tabindex="-1"><p class="sub">' + esc(c.err) + '</p></div>' : '') +
       '<p class="dt-cta"><button type="button" class="btn primary" data-cfg-create-go' + (c.busy ? ' disabled' : '') + '>' + (c.busy ? 'Sauvegarde en cours…' : 'Sauvegarder') + '</button>' +
       '<button type="button" class="btn" data-cfg-close' + (c.busy ? ' disabled' : '') + '>Annuler</button></p></div>';

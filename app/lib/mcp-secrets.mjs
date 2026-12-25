@@ -39,8 +39,11 @@ const KEY_IN_WORD = /(?<=mon|tur|don|hoc|joc|whis)key|key(?!s?(?![a-z]))/gi;
 // Sauf s'il désigne un réglage à propos du secret (fichier, durée, type…) ou un autre mot.
 const NOT_SECRET_NAME = /([-_](file|path|dir|type|mode|method|timeout|ttl|count|limit|url|uri|endpoint|env|var|name|id)|author$|authors|keyword|keyboard|tokenizer|max[-_]?tokens)$|^no[-_]/i;
 function decode(s) { try { return decodeURIComponent(s); } catch { return s; } }
+// Codes et licences : le nom entier seulement pour « code » (language_code et --code-path n'en sont pas).
+const CODE_NAME = /^(code|pin|otp|passcode|auth[-_]?code|licen[cs]e([-_.]?key)?)$|[-_.](pin|otp|passcode)$/i;
 export function secretName(name) {
   const n = decode(String(name)).replace(/^-+/, '').replace(/([a-z\d])([A-Z])/g, '$1_$2');
+  if (CODE_NAME.test(n)) return true;
   return SECRET_NAME.test(n.replace(KEY_IN_WORD, '_')) && !NOT_SECRET_NAME.test(n);
 }
 
@@ -65,10 +68,22 @@ function churn(s) {
   return c.length > 1 ? n / (c.length - 1) : 0;
 }
 
+// Jeton tiré au hasard (32 caractères et plus) : hexadécimal, ou majuscules et minuscules avec très peu de mots.
+// Un chemin habituel de la machine n'en est pas un.
+const ROOTED = /^(~|\/(Users|home|var|opt|usr|tmp|etc|mnt|srv|data|app|root|private|workspace|Volumes|Applications|Library))(\/|$)/;
+const WORDY = /[A-Z]?[a-z]{3,}|[A-Z]{4,}/g;
+// padded : finit par « = ». Avec cela ou un « + », les deux casses suffisent : c'est du base64.
+function random(t, padded = false) {
+  if (t.length < 32 || !/^[\w+/-]+$/.test(t) || ROOTED.test(t)) return false;
+  if (/^[0-9a-f]+$/i.test(t)) return /\d/.test(t) && /[a-f]/i.test(t);
+  return /[a-z]/.test(t) && /[A-Z]/.test(t) && (padded || t.includes('+') || (t.match(WORDY) || []).join('').length < t.length * 0.55 || churn(t) > 0.55);
+}
+
 export function looksSecret(text) {
   const s = String(text).replace(REFS, '');
   if (KNOWN.test(s)) return true;
   if (/^(\/private)?\/var\/folders\//.test(s) || WORD.test(s)) return false;
+  if (random(s.replace(/={1,2}$/, ''), s.endsWith('='))) return true;
   if (s.length < 12 || /\s/.test(s) || UUID.test(s) || /sha(256|384|512)[:-][A-Za-z0-9+/=]{32,}$/.test(s)) return false;
   // Base64 : ses / et + découpent le jeton en morceaux trop courts pour la règle par mots.
   if (s.length >= 16 && !/^[/~]/.test(s) && /^[A-Za-z0-9+/]+={0,2}$/.test(s) && mixed(s) && churn(s) > 0.35) return true;
@@ -107,6 +122,19 @@ function hide(v, hint, put) {
   return wrap(put(body, hint));
 }
 
+const SIMPLE_NAME = /(ENV|MODE|LEVEL|REGION|HOST|PORT|LANG|TZ|LOCALE|TOOLSETS|FORMAT|PROFILE|MODEL|VERSION|LANGUAGE|LANGUAGE_CODE|COLLECTION_NAME)$/i;
+const SIMPLE_WORD = /^([a-z]+\d{0,3}|[A-Z]+\d{0,3}|[A-Z][a-z]+|\d{1,6})$/;
+// Chemin, petit nombre, booléen, adresse sans rien à retirer, ou mots simples sous un nom de réglage : gardés.
+function harmless(name, v) {
+  if (typeof v !== 'string' || v.length > 1024) return false;
+  if (/^(true|false)$/i.test(v) && /_enabled$/i.test(name)) return true; // OAUTH_ENABLED : un réglage
+  if (secretName(name) || KNOWN.test(v)) return false;
+  if (/^(\d{1,6}|true|false|yes|no|on|off)$/i.test(v)) return true;
+  if (/^(\/|~\/|[A-Za-z]:\\)/.test(v)) return !random(v) && !v.split(/[\\/]/).some((part) => looksSecret(part) || UUID.test(part));
+  if (/^[a-z][\w+.-]*:\/\/\S*$/i.test(v)) { let found = false; url(v, (x) => { found = true; return x; }); return !found; }
+  return SIMPLE_NAME.test(name) && v.split(/[ ,._:\/-]+/).every((w) => SIMPLE_WORD.test(w));
+}
+
 const headerHint = (name) => (/^(proxy-)?authorization$/i.test(name) ? 'MCP_TOKEN' : varOf(name));
 
 // En-tête « Nom: valeur » en argument. Rend null si le texte n'a pas cette forme.
@@ -116,7 +144,7 @@ function headerText(v, put) {
   const m = /^([A-Za-z][\w-]*)(\s*:\s*)([\s\S]*)$/.exec(v);
   if (!m || /^\d*(\/|$)/.test(m[3]) && !secretName(m[1])) return null;
   if (BENIGN_HEADER.test(m[1]) && PLAIN_HEADER_VALUE.test(m[3]) && !looksSecret(m[3])) return v;
-  return m[1] + m[2] + hide(m[3], headerHint(m[1]), put);
+  return harmless(m[1], m[3]) ? v : m[1] + m[2] + hide(m[3], headerHint(m[1]), put);
 }
 
 // Comptes usuels, seuls dans une adresse : ce ne sont pas des jetons.
@@ -148,28 +176,51 @@ function url(text, put) {
   }
   const m = /^([^?#]*)(\?[^#]*)?(#[\s\S]*)?$/.exec(rest);
   let prev = '';
-  const path = m[1].split('/').map((seg, i) => {
+  // git+https://…@<commit, version ou branche> : la référence reste, le nom seul est contrôlé.
+  const git = /^git\+/i.test(head);
+  const path = joined(m[1].split('/'), put).map((seg, i) => {
     const before = prev;
     prev = seg;
     if (!seg || onlyRefs(seg)) return seg;
+    const ref = git && /^([^@]+)@([0-9a-f]{40}|v?\d+(\.\d+){0,3}([-+][\w.]{1,30})?|[A-Za-z][\w.-]{0,30})$/.exec(seg);
+    if (ref && !KNOWN.test(ref[2]) && (ref[2].length === 40 || !looksSecret(ref[2]))) return (looksSecret(ref[1]) ? hide(ref[1], 'MCP_TOKEN', put) : ref[1]) + '@' + ref[2];
+    // Le segment entier d'abord : un jeton en base64 finit par « = » et ne se découpe pas.
+    if (/^[\w+-]+={1,2}$/.test(decode(seg)) && looksSecret(decode(seg))) return hide(seg, 'MCP_TOKEN', put);
     if (seg.includes('=')) return pairs(seg, /(;)/, put);
     const plain = decode(seg);
     if (i > 0 && secretName(before) && plain.length >= 8 && !WORD.test(plain) && !/^[a-z]+([-_.][a-z]+)*$/.test(plain)) return hide(seg, varOf(before), put);
     // Identifiant unique dans un chemin : il donne souvent accès à lui seul (Zapier).
     return looksSecret(plain) || UUID.test(plain) ? hide(seg, 'MCP_TOKEN', put) : seg;
   }).join('/');
-  const tail = (s) => (s ? s[0] + pairs(s.slice(1), /([&;])/, put) : '');
+  const tail = (s) => (s ? s[0] + pairs(s.slice(1), /([&;])/, put, true) : '');
   return head + path + tail(m[2]) + tail(m[3]);
 }
 
+// Un jeton en base64 contient des « / » : des segments voisins qui ne sont pas des mots sont relus ensemble.
+function joined(segs, put) {
+  if (segs.length > 40) return segs;
+  const odd = (s) => s && !/^([a-z]+([-_.][a-z]+)*|v\d+)$/.test(s);
+  for (let i = 0; i < segs.length; i++) {
+    for (let j = segs.length - 1; j > i && odd(segs[i]); j--) {
+      const whole = odd(segs[j]) ? segs.slice(i, j + 1).join('/') : '';
+      if (whole && random(whole.replace(/={1,2}$/, ''), whole.endsWith('='))) { segs.splice(i, j - i + 1, hide(whole, 'MCP_TOKEN', put)); break; }
+    }
+  }
+  return segs;
+}
+
 // Suite de clé=valeur (paramètres d'adresse, chaîne de connexion) : chaque valeur selon son nom.
-function pairs(text, sep, put) {
+// inUrl : paramètres d'une adresse, où un identifiant unique ou « k » donne souvent accès.
+function pairs(text, sep, put, inUrl = false) {
   return text.split(sep).map((p, i) => {
     if (i % 2) return p;
+    // Le morceau entier d'abord : « jeton== » n'est pas un « nom=valeur ».
+    if (/^[\w+/-]+={1,2}$/.test(decode(p)) && looksSecret(decode(p))) return hide(p, 'MCP_TOKEN', put);
     const eq = p.indexOf('=');
     if (eq < 0) return looksSecret(decode(p)) ? hide(p, 'MCP_TOKEN', put) : p;
     const k = p.slice(0, eq), v = p.slice(eq + 1);
-    if (secretName(k)) return k + '=' + hide(v, varOf(decode(k)), put);
+    if (looksSecret(decode(k))) return hide(k, 'MCP_TOKEN', put) + '=' + hide(v, 'MCP_TOKEN', put);
+    if (secretName(k) || (inUrl && (UUID.test(decode(v)) || (k === 'k' && v.length >= 8 && /\d/.test(v))))) return k + '=' + hide(v, varOf(decode(k)), put);
     if (/:\/\//.test(v)) return k + '=' + url(v, put);
     return looksSecret(decode(v)) ? k + '=' + hide(v, varOf(decode(k)), put) : p;
   }).join('');
@@ -240,7 +291,7 @@ function value(s, put, hint = 'MCP_TOKEN', depth = 0) {
   const m = /^(--?[\w.%-]+|[A-Za-z_][\w.%-]*)=([\s\S]*)$/.exec(s);
   if (m && !/^=*$/.test(m[2])) {
     if (plainAuth(m[1], m[2])) return s;
-    if (secretName(m[1]) || depth >= 8) return m[1] + '=' + hide(m[2], varOf(m[1]), put);
+    if (secretName(m[1]) || depth >= 8 || (UUID.test(m[2]) && !/id$/i.test(m[1]))) return m[1] + '=' + hide(m[2], varOf(m[1]), put);
     return m[1] + '=' + value(m[2], put, varOf(m[1]), depth + 1);
   }
   if (s.includes(';') && s.includes('=')) return pairs(s, /(;)/, put);
@@ -266,8 +317,11 @@ function argv(args, put) {
     const next = i + 1 < out.length ? str(i + 1) : null;
     let m;
     // Variables posées pour le programme lancé (docker -e) : toute valeur est remplacée, un nom seul reste.
-    if ((m = /^(-e|--env=)([A-Za-z_]\w*)=([\s\S]*)$/.exec(a))) { set(i, a, m[1] + m[2] + '=' + hide(m[3], varOf(m[2]), put)); continue; }
-    if ((a === '-e' || a === '--env') && next !== null && (m = /^([A-Za-z_]\w*)=([\s\S]*)$/.exec(next))) { set(i + 1, next, m[1] + '=' + hide(m[2], varOf(m[1]), put)); i++; continue; }
+    if ((m = /^(-e|--env=)([A-Za-z_]\w*)=([\s\S]*)$/.exec(a)) && !/^=*$/.test(m[3])) {
+      if (!harmless(m[2], m[3])) set(i, a, m[1] + m[2] + '=' + hide(m[3], varOf(m[2]), put));
+      continue;
+    }
+    if ((a === '-e' || a === '--env') && next !== null && (m = /^([A-Za-z_]\w*)=([\s\S]*)$/.exec(next))) { if (!harmless(m[1], m[2])) set(i + 1, next, m[1] + '=' + hide(m[2], varOf(m[1]), put)); i++; continue; }
     // En-têtes en argument, collés ou non.
     if (/^(-H|--headers?)$/.test(a) && next !== null) {
       const h = headerText(next, put);
@@ -287,6 +341,7 @@ function argv(args, put) {
     if (next !== null && (/^Bearer$/i.test(a) || (/^Basic$/i.test(a) && isBasic(next)))) { set(i + 1, next, hide(next, 'MCP_TOKEN', put)); i++; continue; }
     if ((m = /^([A-Za-z][\w-]*):$/.exec(a)) && secretName(m[1]) && next !== null && !/^(Bearer|Basic|Token|ApiKey)$/i.test(next)) { set(i + 1, next, hide(next, headerHint(m[1]), put)); i++; continue; }
     if (/^--?[\w.-]+:?$/.test(a) && secretName(a.replace(/:$/, '')) && next !== null && !isFlag(next) && !plainAuth(a, next)) { set(i + 1, next, hide(next, varOf(a), put)); i++; continue; }
+    if (/^--[\w.-]+$/.test(a) && !/id$/i.test(a) && next !== null && UUID.test(next)) { set(i + 1, next, hide(next, varOf(a), put)); i++; continue; }
     // Chemin à espaces, sauf script d'un shell : gardé entier, à moins qu'un jeton reconnaissable y soit.
     if (PATH.test(a) && /\s/.test(a) && !KNOWN.test(a) && !SCRIPT_FLAG.test(str(i - 1) || '')) continue;
     set(i, a, value(a, put));
@@ -350,18 +405,19 @@ const nameText = (v, hint, put) => (typeof v === 'string' && /^[A-Za-z_]\w*$/.te
 
 // Variables d'environnement : objet, liste « NOM=valeur » ou texte.
 function env(v, hint, put) {
-  if (obj(v)) return each(v, (x, k) => all(x, varOf(k), (val, h, own) => put(val, h, own || (h === varOf(k) ? k : own))));
+  if (obj(v)) return each(v, (x, k) => (harmless(k, x) || (typeof x === 'number' && harmless(k, String(x))) || typeof x === 'boolean' ? x : all(x, varOf(k), (val, h, own) => put(val, h, own || (h === varOf(k) ? k : own)))));
   if (!Array.isArray(v)) return all(v, hint, put);
   return v.map((x) => {
     const m = typeof x === 'string' && /^([^=\s]+)=([\s\S]*)$/.exec(x);
-    return m ? m[1] + '=' + hide(m[2], varOf(m[1]), (val, h, own) => put(val, h, own || m[1])) : nameText(x, hint, put);
+    if (!m) return nameText(x, hint, put);
+    return harmless(m[1], m[2]) ? x : m[1] + '=' + hide(m[2], varOf(m[1]), (val, h, own) => put(val, h, own || m[1]));
   });
 }
 
 function headers(v, hint, put) {
   if (Array.isArray(v)) return v.map((x) => (typeof x === 'string' ? headerText(x, put) ?? hide(x, hint, put) : all(x, hint, put)));
   if (!obj(v)) return all(v, hint, put);
-  return each(v, (x, k) => (BENIGN_HEADER.test(k) && typeof x === 'string' && PLAIN_HEADER_VALUE.test(x) && !looksSecret(x) ? x : all(x, headerHint(k), put)));
+  return each(v, (x, k) => (harmless(k, x) || (BENIGN_HEADER.test(k) && typeof x === 'string' && PLAIN_HEADER_VALUE.test(x) && !looksSecret(x)) ? x : all(x, headerHint(k), put)));
 }
 
 function command(v, put) {

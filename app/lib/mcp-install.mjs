@@ -113,7 +113,7 @@ export async function installMcp(opts = {}) {
         const e = row && (row.ag[agentOf(mcpId)] || []).find((x) => x.mcpId === mcpId && !x.stash);
         const present = e ? await readEntry(e.path, e.format, keyPathOf(e.key), name).catch(() => undefined) : undefined;
         if (present !== undefined && !opts.replace) { skipped.push({ agent, mcpId, reason: 'Un serveur de ce nom existe déjà chez cet agent.' }); continue; }
-        if (present !== undefined) backups.push(await writeMcpBackup({ home, origin: 'replace', items: [{ name, scope, places: [{ agent, mcpId, off: false, entry: present }] }] }));
+        if (present !== undefined) backups.push(await writeMcpBackup({ home, origin: 'replace', secrets: true, items: [{ name, scope, places: [{ agent, mcpId, off: false, entry: present }] }] }));
         const w = await mcpUpsert({ home, project: opts.project, mcpId, name, config, scope, replace: present !== undefined });
         if (w.lossy) warnings.add('Les commentaires des réglages de ' + agent + ' n’ont pas pu être gardés : le fichier a été réécrit.');
         installed.push({ agent, mcpId });

@@ -144,6 +144,7 @@ Les skills qui correspondent à vos réponses, classés par note. Chaque carte d
 - **Restaurer.** Chaque copie revient d'où elle vient. Quand quelque chose est déjà à cet endroit, rien n'est écrit.
 - **Exporter et importer.** Exportez une sauvegarde en un seul fichier `.tar.gz`. Sur une autre machine, importez-le : chaque skill est contrôlé de nouveau et rangé dans une nouvelle sauvegarde. Rien n'est encore installé.
 - **Appliquer à d'autres agents.** Copiez les skills d'une sauvegarde vers n'importe quel agent connu ou vers un agent ajouté à la main. Un skill déjà présent avec le même contenu est passé. Pour une version différente, vous choisissez « Passer » ou « Remplacer » : Remplacer sauvegarde d'abord la version présente.
+- **Copies MCP.** Avant d'écrire dans les réglages MCP d'un agent, une copie privée du fichier, clés comprises, est gardée dans `~/.skill-advisor/mcp-copies` (les 40 dernières). Pour effacer une clé retirée, supprimez ces copies à la main.
 
 | Sauvegardes | Appliquer à d'autres agents |
 |---|---|

@@ -180,7 +180,8 @@ export async function removeMcp(opts = {}) {
   const home = homeOf(opts);
   const r = await mcpRemove({
     ...opts, home,
-    keep: opts.backup ? async (t) => writeMcpBackup({ home, secrets: !!opts.secrets, origin: 'remove',
+    // Copie locale avec les vraies valeurs : restaurer rend l'entrée telle quelle, l'export les retire.
+    keep: opts.backup ? async (t) => writeMcpBackup({ home, secrets: true, origin: 'remove',
       items: [{ name: t.name, scope: t.scope, places: t.items.map((i) => ({ agent: i.agent, mcpId: i.mcpId, off: i.off, entry: i.entry })) }] }) : null,
   });
   return { removed: r.done, failed: r.failed, backups: r.backup ? [r.backup] : [] };
@@ -244,7 +245,7 @@ export async function restoreMcpItems(home, items, meta, opts = {}) {
     }
     // Copie locale (0600) de ce qui est écrasé, valeurs secrètes comprises : un retour arrière reste possible.
     backups.push(await writeMcpBackup({ home, origin: 'replace', secrets: true, items: [...merged.values()] }));
-  } else for (const x of olds) backups.push(await writeMcpBackup({ home, origin: 'replace', items: [one(x)] }));
+  } else for (const x of olds) backups.push(await writeMcpBackup({ home, origin: 'replace', secrets: true, items: [one(x)] }));
   for (const x of plan) {
     const { it, p, f } = x;
     try {
@@ -291,7 +292,7 @@ export async function applyMcpBackup(opts = {}) {
           const f = await fileFor(home, opts.project, mcpId, it.scope);
           if (f) present = await readEntry(f.file, f.format, keyPathOf(f.key), it.name).catch(() => undefined);
           if (present !== undefined && !replace) { skipped.push({ name: it.name, agent, reason: 'Un serveur de ce nom existe déjà chez cet agent.' }); continue; }
-          if (present !== undefined) backups.push(await writeMcpBackup({ home, origin: 'replace', items: [{ name: it.name, scope: it.scope, places: [{ agent, mcpId, off: false, entry: present }] }] }));
+          if (present !== undefined) backups.push(await writeMcpBackup({ home, origin: 'replace', secrets: true, items: [{ name: it.name, scope: it.scope, places: [{ agent, mcpId, off: false, entry: present }] }] }));
           const r = await mcpUpsert({ home, project: opts.project, mcpId, name: it.name, config: conv.config, scope: it.scope, replace: present !== undefined });
           if (r.lossy) warnings.add('Les commentaires de ' + path.basename(r.path) + ' (' + agentOf(mcpId) + ') n’ont pas pu être gardés : le fichier a été réécrit.');
           applied.push({ name: it.name, agent });

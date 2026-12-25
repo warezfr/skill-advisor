@@ -10,11 +10,12 @@ import { editEntry, parseStrict, writeEntry, readEntry, canon, copiesDir } from 
 const eqParsed = (format, a, b, msg) => assert.deepEqual(canon(parseStrict(format, a)), canon(parseStrict(format, b)), msg);
 
 // Retirer puis remettre l'entrée lue : le fichier analysé redevient exactement l'original.
-function roundTrip(format, text, keyPath, name) {
+// lost : l'entrée porte un commentaire, que le retrait annonce.
+function roundTrip(format, text, keyPath, name, lost = false) {
   const entry = parseStrict(format, text);
   const raw = [...keyPath, name].reduce((o, k) => o[k], entry);
   const removed = editEntry(format, text, keyPath, name, undefined);
-  assert.equal(removed.lossy, false, format + ' : retrait sans réécriture complète');
+  assert.equal(removed.lossy, lost, format + ' : commentaire perdu annoncé, sinon retrait sans perte');
   const back = editEntry(format, removed.text, keyPath, name, raw);
   assert.equal(back.lossy, false, format + ' : remise sans réécriture complète');
   eqParsed(format, back.text, text, format + ' : aller-retour exact');
@@ -42,7 +43,7 @@ test('JSON : retrait et remise exacts, autres clés intactes, clé imbriquée ho
 
 test('JSONC : commentaires et virgule finale gardés', () => {
   const text = '{\n  // réglages OpenCode\n  "$schema": "https://opencode.ai/config.json",\n  "mcp": {\n    "a": { "type": "local", "command": ["npx", "a"] }, // premier\n    "b": { "type": "remote", "url": "https://h/mcp" },\n  },\n}\n';
-  const { removed, back } = roundTrip('json', text, ['mcp'], 'a');
+  const { removed, back } = roundTrip('json', text, ['mcp'], 'a', true);
   assert.match(removed, /\/\/ réglages OpenCode/);
   assert.match(back, /\/\/ réglages OpenCode/);
 });
@@ -73,7 +74,7 @@ model = "o4"
 `;
 
 test('TOML : tables et sous-tables retirées au texte, commentaires et autres tables gardés', () => {
-  const { removed, back } = roundTrip('toml', CODEX, ['mcp_servers'], 'fetch');
+  const { removed, back } = roundTrip('toml', CODEX, ['mcp_servers'], 'fetch', true);
   assert.match(removed, /# Réglages de Codex/);
   assert.match(removed, /# profil de travail/);
   assert.ok(!/fetch|TOKEN/.test(removed), 'plus de trace de fetch');
@@ -194,4 +195,20 @@ test('fichier de réglages neuf : privé (0600) ; fichier existant : ses droits 
   await put(projet, { newMode: 0o644 }); assert.equal(await mode(projet), 0o644);
   await fs.writeFile(vieux, '{}'); await fs.chmod(vieux, 0o640);
   await put(vieux); assert.equal(await mode(vieux), 0o640);
+});
+
+test('YAML (Goose) : le commentaire de l’entrée retirée est annoncé, celui d’à côté ne compte pas', () => {
+  const t = '# garde\nextensions:\n  a:\n    cmd: npx # oui\n  b:\n    cmd: uvx\n';
+  assert.equal(editEntry('yaml', t, ['extensions'], 'a', undefined).lossy, true);
+  assert.equal(editEntry('yaml', t, ['extensions'], 'b', undefined).lossy, false);
+});
+
+test('TOML : retirer puis remettre plusieurs fois n’empile pas les lignes vides', () => {
+  let text = CODEX;
+  const raw = parseStrict('toml', CODEX).mcp_servers.fetch, sizes = [];
+  for (let i = 0; i < 3; i++) {
+    text = editEntry('toml', editEntry('toml', text, ['mcp_servers'], 'fetch', undefined).text, ['mcp_servers'], 'fetch', raw).text;
+    sizes.push(text.split('\n').length);
+  }
+  assert.deepEqual(sizes, [sizes[0], sizes[0], sizes[0]]);
 });

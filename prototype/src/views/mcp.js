@@ -212,9 +212,7 @@
     return '<div class="mc-cf cfm" role="group" aria-labelledby="mc-cf-t">' +
       '<p class="cfm-t" id="mc-cf-t">Retirer ' + SA.esc(s.name) + ' des réglages de ' + SA.pl(n, 'agent', 'agents') + ' ? Ils ne lanceront plus ce serveur.</p>' +
       '<p class="mc-cf-o">' + box('data-mc-keep', c.keep, 'Garder une sauvegarde', 'keep') + '</p>' +
-      (c.keep ? '<p class="mc-cf-o">' + box('data-mc-secrets', c.secrets, 'Inclure les valeurs secrètes', 'secrets') + '</p>' +
-        '<p class="cfm-w">' + (c.secrets ? 'La sauvegarde gardera les clés et jetons tels quels, dans un fichier lisible par vous seul.'
-          : 'Les valeurs reconnues comme secrètes seront remplacées par des variables (${NOM}). Relisez la sauvegarde avant de la partager.') + '</p>' : '') +
+      (c.keep ? '<p class="cfm-w">La copie reste sur cette machine avec ses valeurs ; l’export les retire.</p>' : '') +
       '<p class="cfm-a"><button type="button" class="btn danger" data-mc-ok="' + id + '" data-fk="ok">Retirer</button>' +
       '<button type="button" class="btn quiet" data-mc-no data-fk="no">Annuler</button></p></div>';
   }
@@ -305,6 +303,8 @@
   function result(verb, res) {
     var done = (res.done || res.removed || []).length, f = res.failed || [];
     var t = done ? verb + ' chez ' + SA.pl(done, 'agent', 'agents') + '.' : 'Rien n’a changé.';
+    var lost = (res.done || res.removed || []).filter(function (d) { return d.lossy; }).map(function (d) { return agentName(d.agent); });
+    if (lost.length) t += ' Des commentaires des réglages de ' + lost.join(', ') + ' n’ont pas pu être gardés ; le fichier d’avant est dans ~/.skill-advisor/mcp-copies.';
     return f.length ? t + ' Échec : ' + failText(f) + '.' : t;
   }
   function body(s) { return { name: s.name, scope: s.scope === 'project' ? 'project' : 'global' }; }
@@ -348,7 +348,7 @@
         (res.backup && !secrets ? ' Les valeurs reconnues comme secrètes sont remplacées par des variables : relisez avant de partager.' : '');
     });
   }
-  function askRemove(id) { var m = st(); m.menu = null; m.confirm = { id: id, keep: true, secrets: false }; refresh('ok'); }
+  function askRemove(id) { var m = st(); m.menu = null; m.confirm = { id: id, keep: true }; refresh('ok'); }
   function cancel() { var m = st(), id = m.confirm && m.confirm.id; m.confirm = null; refresh(id ? 'menu:' + id : null); }
   function confirmRemove() {
     var m = st(), c = m.confirm, s = c && find(c.id);
@@ -356,11 +356,11 @@
     m.confirm = null;
     delete m.sel[s.id];
     if (!live()) {
-      if (c.keep) demoBackup([s], c.secrets);
+      if (c.keep) demoBackup([s], true);
       SA.data.mcp.servers = servers().filter(function (x) { return x !== s; });
       return say(s.name + ' retiré.' + (c.keep ? ' Une sauvegarde est gardée.' : ''), false, 'q');
     }
-    return call('/api/mcp/remove', Object.assign(body(s), { backup: !!c.keep, secrets: !!(c.keep && c.secrets) }), function (res) {
+    return call('/api/mcp/remove', Object.assign(body(s), { backup: !!c.keep }), function (res) {
       return s.name + ' : ' + result('retiré', res) + ((res.backups || []).length ? ' Une sauvegarde est gardée.' : '');
     }, 'q');
   }
@@ -447,8 +447,7 @@
         if ((b = t.closest('[data-mc-on]'))) { setOn(b.getAttribute('data-mc-on'), true); return; }
         if ((b = t.closest('[data-mc-save]'))) { var sv = find(b.getAttribute('data-mc-save')); save(sv ? [sv] : [], false); return; }
         if ((b = t.closest('[data-mc-rm]'))) { askRemove(b.getAttribute('data-mc-rm')); return; }
-        if (t.closest('[data-mc-keep]') && m.confirm) { m.confirm.keep = !m.confirm.keep; if (!m.confirm.keep) m.confirm.secrets = false; refresh('keep'); return; }
-        if (t.closest('[data-mc-secrets]') && m.confirm) { m.confirm.secrets = !m.confirm.secrets; refresh('secrets'); return; }
+        if (t.closest('[data-mc-keep]') && m.confirm) { m.confirm.keep = !m.confirm.keep; refresh('keep'); return; }
         if (t.closest('[data-mc-ok]')) { confirmRemove(); return; }
         if (t.closest('[data-mc-no]')) { cancel(); return; }
         if (t.closest('[data-mc-bsecrets]')) { m.secrets = !m.secrets; refresh('bsecrets'); return; }
@@ -488,7 +487,7 @@
     _do: {
       visible: visible, servers: servers, setQuery: function (q) { st().q = q; }, setFilter: function (f) { st().f = f; },
       setOn: setOn, save: save, askRemove: askRemove, cancel: cancel, confirm: confirmRemove,
-      setKeep: function (v) { st().confirm.keep = !!v; }, setSecrets: function (v) { st().confirm.secrets = !!v; },
+      setKeep: function (v) { st().confirm.keep = !!v; }, 
       select: function (id) { st().sel[id] = true; }, selected: selected,
       setTab: setTab, catList: catList, setCatQuery: function (q) { st().cq = q; }, setCat: function (c) { st().cc = c; },
       openInstall: openInstall, closeInstall: closeInstall, install: install, inst: function () { return st().inst; }

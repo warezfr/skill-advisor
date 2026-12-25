@@ -230,8 +230,8 @@ export async function mcpRemove(opts = {}) {
   for (const e of t.list) {
     try {
       if (e.stash) await fs.rm(stashFile(t.home, e.mcpId, t.scope, t.project, t.name), { force: true });
-      else await writeEntry({ home: t.home, file: e.path, format: e.format, keyPath: keyPathOf(e.key), name: t.name, value: undefined });
-      done.push({ agent: e.agent, mcpId: e.mcpId });
+      const w = e.stash ? null : await writeEntry({ home: t.home, file: e.path, format: e.format, keyPath: keyPathOf(e.key), name: t.name, value: undefined });
+      done.push({ agent: e.agent, mcpId: e.mcpId, lossy: !!w?.lossy });
     } catch (err) { failed.push(failure(e, err)); }
   }
   return { done, failed, backup: kept };
