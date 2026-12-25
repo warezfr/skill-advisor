@@ -10908,7 +10908,7 @@ window.SA = window.SA || {};
       }).join('') + '</ul></section>' +
       '<section class="dt-sec"><h3 class="h2">Valeurs secrètes</h3>' +
         box('data-cfg-secrets', '1', c.secrets, '<span>Inclure les valeurs secrètes des serveurs MCP</span>') +
-        '<p class="mut sv-hint">Sans cette case, les clés et jetons deviennent des variables (${NOM}) : la sauvegarde peut circuler sans les dévoiler. Vous les redéfinirez après la restauration.</p></section>' +
+        '<p class="mut sv-hint">Sans cette case, les clés et jetons deviennent des variables (${NOM}) : relisez la sauvegarde avant de la partager. Vous redéfinirez ces variables après la restauration.</p></section>' +
       (c.err ? '<div class="note note-bad" role="alert" id="cfg-err" tabindex="-1"><p class="sub">' + esc(c.err) + '</p></div>' : '') +
       '<p class="dt-cta"><button type="button" class="btn primary" data-cfg-create-go' + (c.busy ? ' disabled' : '') + '>' + (c.busy ? 'Sauvegarde en cours…' : 'Sauvegarder') + '</button>' +
       '<button type="button" class="btn" data-cfg-close' + (c.busy ? ' disabled' : '') + '>Annuler</button></p></div>';
@@ -11933,6 +11933,8 @@ window.SA = window.SA || {};
         '<p class="sub"><strong>Toute la configuration</strong> : skills, serveurs MCP, plugins et réglages de Skill Advisor en une sauvegarde. Les plugins y sont notés pour être réinstallés par la commande de leur agent, pas copiés. Exportez-la pour retrouver votre configuration sur une autre machine.</p>' +
         '<p class="sub"><strong>Exporter</strong> crée une archive .tar.gz. <strong>Importer</strong> la lit sur une autre machine et contrôle de nouveau chaque skill.</p>' +
         '<p class="sub"><strong>Serveurs MCP</strong> : sans la case « Inclure les valeurs secrètes », les clés et jetons sont remplacés par des variables (${NOM}). Définissez-les dans votre environnement après une restauration.</p>' +
+        '<p class="sub">La copie faite avant de retirer ou de remplacer un serveur MCP reste sur cette machine avec ses valeurs ; l’export les retire.</p>' +
+        '<p class="sub">Avant d’écrire dans les réglages MCP d’un agent, une copie privée du fichier, clés comprises, est gardée dans <span class="mono">~/.skill-advisor/mcp-copies</span> (les 40 dernières). Pour effacer une clé retirée, supprimez ces copies à la main.</p>' +
       '</section>' +
     '</div>';
   }
@@ -13360,9 +13362,7 @@ window.SA = window.SA || {};
     return '<div class="mc-cf cfm" role="group" aria-labelledby="mc-cf-t">' +
       '<p class="cfm-t" id="mc-cf-t">Retirer ' + SA.esc(s.name) + ' des réglages de ' + SA.pl(n, 'agent', 'agents') + ' ? Ils ne lanceront plus ce serveur.</p>' +
       '<p class="mc-cf-o">' + box('data-mc-keep', c.keep, 'Garder une sauvegarde', 'keep') + '</p>' +
-      (c.keep ? '<p class="mc-cf-o">' + box('data-mc-secrets', c.secrets, 'Inclure les valeurs secrètes', 'secrets') + '</p>' +
-        '<p class="cfm-w">' + (c.secrets ? 'La sauvegarde gardera les clés et jetons tels quels, dans un fichier lisible par vous seul.'
-          : 'Les valeurs reconnues comme secrètes seront remplacées par des variables (${NOM}). Relisez la sauvegarde avant de la partager.') + '</p>' : '') +
+      (c.keep ? '<p class="cfm-w">La copie reste sur cette machine avec ses valeurs ; l’export les retire.</p>' : '') +
       '<p class="cfm-a"><button type="button" class="btn danger" data-mc-ok="' + id + '" data-fk="ok">Retirer</button>' +
       '<button type="button" class="btn quiet" data-mc-no data-fk="no">Annuler</button></p></div>';
   }
@@ -13453,6 +13453,8 @@ window.SA = window.SA || {};
   function result(verb, res) {
     var done = (res.done || res.removed || []).length, f = res.failed || [];
     var t = done ? verb + ' chez ' + SA.pl(done, 'agent', 'agents') + '.' : 'Rien n’a changé.';
+    var lost = (res.done || res.removed || []).filter(function (d) { return d.lossy; }).map(function (d) { return agentName(d.agent); });
+    if (lost.length) t += ' Des commentaires des réglages de ' + lost.join(', ') + ' n’ont pas pu être gardés ; le fichier d’avant est dans ~/.skill-advisor/mcp-copies.';
     return f.length ? t + ' Échec : ' + failText(f) + '.' : t;
   }
   function body(s) { return { name: s.name, scope: s.scope === 'project' ? 'project' : 'global' }; }
@@ -13496,7 +13498,7 @@ window.SA = window.SA || {};
         (res.backup && !secrets ? ' Les valeurs reconnues comme secrètes sont remplacées par des variables : relisez avant de partager.' : '');
     });
   }
-  function askRemove(id) { var m = st(); m.menu = null; m.confirm = { id: id, keep: true, secrets: false }; refresh('ok'); }
+  function askRemove(id) { var m = st(); m.menu = null; m.confirm = { id: id, keep: true }; refresh('ok'); }
   function cancel() { var m = st(), id = m.confirm && m.confirm.id; m.confirm = null; refresh(id ? 'menu:' + id : null); }
   function confirmRemove() {
     var m = st(), c = m.confirm, s = c && find(c.id);
@@ -13504,11 +13506,11 @@ window.SA = window.SA || {};
     m.confirm = null;
     delete m.sel[s.id];
     if (!live()) {
-      if (c.keep) demoBackup([s], c.secrets);
+      if (c.keep) demoBackup([s], true);
       SA.data.mcp.servers = servers().filter(function (x) { return x !== s; });
       return say(s.name + ' retiré.' + (c.keep ? ' Une sauvegarde est gardée.' : ''), false, 'q');
     }
-    return call('/api/mcp/remove', Object.assign(body(s), { backup: !!c.keep, secrets: !!(c.keep && c.secrets) }), function (res) {
+    return call('/api/mcp/remove', Object.assign(body(s), { backup: !!c.keep }), function (res) {
       return s.name + ' : ' + result('retiré', res) + ((res.backups || []).length ? ' Une sauvegarde est gardée.' : '');
     }, 'q');
   }
@@ -13595,8 +13597,7 @@ window.SA = window.SA || {};
         if ((b = t.closest('[data-mc-on]'))) { setOn(b.getAttribute('data-mc-on'), true); return; }
         if ((b = t.closest('[data-mc-save]'))) { var sv = find(b.getAttribute('data-mc-save')); save(sv ? [sv] : [], false); return; }
         if ((b = t.closest('[data-mc-rm]'))) { askRemove(b.getAttribute('data-mc-rm')); return; }
-        if (t.closest('[data-mc-keep]') && m.confirm) { m.confirm.keep = !m.confirm.keep; if (!m.confirm.keep) m.confirm.secrets = false; refresh('keep'); return; }
-        if (t.closest('[data-mc-secrets]') && m.confirm) { m.confirm.secrets = !m.confirm.secrets; refresh('secrets'); return; }
+        if (t.closest('[data-mc-keep]') && m.confirm) { m.confirm.keep = !m.confirm.keep; refresh('keep'); return; }
         if (t.closest('[data-mc-ok]')) { confirmRemove(); return; }
         if (t.closest('[data-mc-no]')) { cancel(); return; }
         if (t.closest('[data-mc-bsecrets]')) { m.secrets = !m.secrets; refresh('bsecrets'); return; }
@@ -13636,7 +13637,7 @@ window.SA = window.SA || {};
     _do: {
       visible: visible, servers: servers, setQuery: function (q) { st().q = q; }, setFilter: function (f) { st().f = f; },
       setOn: setOn, save: save, askRemove: askRemove, cancel: cancel, confirm: confirmRemove,
-      setKeep: function (v) { st().confirm.keep = !!v; }, setSecrets: function (v) { st().confirm.secrets = !!v; },
+      setKeep: function (v) { st().confirm.keep = !!v; }, 
       select: function (id) { st().sel[id] = true; }, selected: selected,
       setTab: setTab, catList: catList, setCatQuery: function (q) { st().cq = q; }, setCat: function (c) { st().cc = c; },
       openInstall: openInstall, closeInstall: closeInstall, install: install, inst: function () { return st().inst; }

@@ -67,7 +67,11 @@ test('installer chez Claude Code, Cursor et Codex : forme propre à chacun, secr
   const again = await installMcp({ home, catalogFile: file, id: 'io.github.acme/github-mcp', agents: ['cursor'], values: { GITHUB_TOKEN: 'ghp_saisi' } });
   assert.equal(again.installed.length, 0);
   assert.equal(again.skipped.length, 1, 'déjà présent : passé');
+  const old = JSON.parse(await fs.readFile(at('cursor'), 'utf8'));
+  old.mcpServers['github-mcp'].env = { GITHUB_TOKEN: 'ghp_ancienneCle0123456789abcdef' };
+  await fs.writeFile(at('cursor'), JSON.stringify(old, null, 2));
   const rep = await installMcp({ home, catalogFile: file, id: 'io.github.acme/github-mcp', agents: ['cursor'], values: { GITHUB_TOKEN: 'ghp_saisi' }, replace: true });
+  assert.ok((await fs.readFile(path.join(home, '.skill-advisor', 'backups', rep.backups[0].id, 'servers.json'), 'utf8')).includes('ghp_ancienneCle0123456789abcdef'), 'sauvegardé d’abord : la clé remplacée y est');
   assert.equal(rep.installed.length, 1);
   assert.equal(rep.backups.length, 1, 'version présente sauvegardée');
   assert.equal((await read(at('cursor'))).mcpServers['github-mcp'].env.GITHUB_TOKEN, 'ghp_saisi');

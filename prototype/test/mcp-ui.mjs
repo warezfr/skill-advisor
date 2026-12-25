@@ -93,11 +93,8 @@ T.askRemove('filesystem');
 html = render('demo/confirm');
 ok(/Retirer filesystem des réglages de 2 agents/.test(html), 'demo : confirmation, nombre d’agents');
 ok(/aria-checked="true"[^>]*data-mc-keep/.test(html), 'demo : « Garder une sauvegarde » cochée par défaut');
-ok(/aria-checked="false"[^>]*data-mc-secrets/.test(html), 'demo : « Inclure les valeurs secrètes » décochée par défaut');
-ok(/remplacées par des variables/.test(html), 'demo : explication des variables');
-ok(/reconnues comme secrètes/.test(html) && /relisez/i.test(html) && !/aucun secret/.test(html), 'demo : pas de promesse « sans secrets »');
-T.setSecrets(true);
-ok(/tels quels/.test(render('demo/confirm-secrets')), 'demo : explication quand les secrets sont gardés');
+ok(!/data-mc-secrets/.test(html), 'demo : plus de case « Inclure les valeurs secrètes » au retrait');
+ok(/La copie reste sur cette machine avec ses valeurs ; l’export les retire\./.test(html), 'demo : ce que garde la copie');
 await T.confirm();
 ok(!T.servers().some((s) => s.name === 'filesystem'), 'demo : filesystem retiré');
 ok(SA.state.backups[0].items[0].name === 'filesystem' && SA.state.backups[0].items[0].secrets === 'kept', 'demo : sauvegarde du retrait, secrets gardés');
@@ -201,14 +198,19 @@ ok(/Sauvegarde créée : « Serveurs MCP : gh »/.test(SA.state.mc.msg), 'live :
 reply = () => ({ removed: [{ agent: 'claude-code' }], failed: [{ agent: 'cursor', message: 'Fichier de réglages mal formé : Skill Advisor n’y écrit pas.' }], backups: [{ id: 'x' }] });
 T.askRemove('gh');
 await T.confirm();
-eq(calls.at(-1), { method: 'POST', p: '/api/mcp/remove', body: { name: 'gh', scope: 'global', backup: true, secrets: false } }, 'live : remove avec sauvegarde, sans secrets');
+eq(calls.at(-1), { method: 'POST', p: '/api/mcp/remove', body: { name: 'gh', scope: 'global', backup: true } }, 'live : remove avec sauvegarde');
 ok(/retiré chez 1 agent/.test(SA.state.mc.msg) && /Cursor : Fichier de réglages mal formé/.test(SA.state.mc.msg) && /sauvegarde est gardée/.test(SA.state.mc.msg), 'live : message avec l’échec par agent');
 ok(!SA.state.mc.sel.gh, 'live : ligne retirée de la sélection');
 
 T.askRemove('project:loc');
 T.setKeep(false);
 await T.confirm();
-eq(calls.at(-1).body, { name: 'loc', scope: 'project', backup: false, secrets: false }, 'live : remove sans sauvegarde');
+eq(calls.at(-1).body, { name: 'loc', scope: 'project', backup: false }, 'live : remove sans sauvegarde');
+
+reply = () => ({ removed: [{ agent: 'claude-code', lossy: true }], failed: [], backups: [] });
+T.askRemove('gh');
+await T.confirm();
+ok(/Des commentaires .* n’ont pas pu être gardés/.test(SA.state.mc.msg), 'live : commentaires perdus annoncés');
 
 reject = 'Le fichier de réglages a changé pendant l’opération. Fermez l’agent, puis réessayez.';
 await T.setOn('gh', false);
