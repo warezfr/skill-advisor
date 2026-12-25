@@ -6,6 +6,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { checkId, reserveDir } from './backups.mjs';
 import { scrub, toCanonical } from './mcp-convert.mjs';
+import { MASK, createNames, redact, redactText } from './mcp-secrets.mjs';
 import { MCP_KIND, mcpLabel, normalizeMcpMeta, pubMcp, validServerName } from './mcp-meta.mjs';
 import { agentOf, checkServerName, mcpIdsFor, mcpPaths, mcpRemove, mcpState, mcpUpsert, stashFile } from './mcp.mjs';
 import { keyPathOf, readEntry, writeEntry } from './mcp-write.mjs';
@@ -13,6 +14,49 @@ import { AGENT_RE, backupsDir, fail, homeOf, readJson, rmOpts, safeJoin, writeJs
 
 const MCP_ID_RE = /^[a-z][a-z0-9-]{0,63}$/;
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+
+// Sauvegarde marquée « vars » écrite par une version précédente : des valeurs secrètes peuvent y rester.
+// Repasse le nettoyage sur des entrées lues. Rend { items (copies, avec vars ajoutées), count : emplacements changés }.
+export function cleanItems(items, meta) {
+  const names = createNames();
+  names.reserve(items);
+  const marks = new Map(meta.items.map((i) => [i.scope + '\u0000' + i.name, i]));
+  let count = 0;
+  const out = items.map((it) => {
+    const mark = marks.get(it.scope + '\u0000' + it.name);
+    if (mark && mark.secrets === 'kept') return it;
+    const vars = new Set(mark ? mark.vars : []);
+    const places = it.places.map((p) => {
+      const s = scrub(p.entry, p.mcpId, names);
+      if (!s.vars.length) return p;
+      count++;
+      s.vars.forEach((v) => vars.add(v));
+      return { ...p, entry: s.entry };
+    });
+    return { ...it, places, vars: [...vars].sort() };
+  });
+  return { items: out, count };
+}
+
+// Copie préparée pour l'export (jamais le dossier de la sauvegarde) : nettoyée avant d'être archivée.
+// Met à jour servers.json, meta.json et la liste des variables du manifeste (meta). Rend le nombre d'emplacements changés.
+export async function cleanStagedMcp(dir, meta) {
+  const id = meta.id;
+  const b = await loadMcpAt(dir, id).catch(() => null);
+  if (!b) return 0;
+  const c = cleanItems(b.items, b.meta);
+  if (!c.count) return 0;
+  await writePrivate(path.join(dir, 'servers.json'), JSON.stringify({ version: 1, items: c.items.map((i) => ({ name: i.name, scope: i.scope, places: i.places })) }, null, 2) + '\n');
+  const vars = new Map(c.items.map((i) => [i.scope + '\u0000' + i.name, i.vars || []]));
+  const update = (m) => m.items.forEach((i) => { i.vars = vars.get(i.scope + '\u0000' + i.name) || i.vars; });
+  update(b.meta);
+  await writeJsonAtomic(path.join(dir, 'meta.json'), b.meta);
+  if (meta.kind === MCP_KIND) update(meta);
+  else if (meta.parts && meta.parts.mcp) meta.parts.mcp.vars = [...new Set(c.items.flatMap((i) => i.vars || []))].sort();
+  return c.count;
+}
+
+const STALE = 'Cette sauvegarde, faite par une version précédente, contient encore des valeurs reconnues comme secrètes : elles ont été écrites telles quelles. Un export les remplace par des variables dans l’archive.';
 
 // Lit une sauvegarde MCP : meta vérifié et entrées. Lève NOT_FOUND ou BAD_NAME.
 export async function loadMcpBackup(home, id) {
@@ -41,11 +85,14 @@ export async function loadMcpAt(dir, id) {
 export async function writeMcpBackup(opts, at = null) {
   const home = homeOf(opts);
   const keep = !!opts.secrets;
+  // Noms communs à toute la sauvegarde : deux serveurs avec chacun leur clé n'ont pas la même variable.
+  const names = createNames();
+  names.reserve(opts.items);
   const items = opts.items.map((it) => {
     const vars = new Set();
     const places = it.places.map((p) => {
       if (keep) return { ...p };
-      const s = scrub(p.entry, p.mcpId);
+      const s = scrub(p.entry, p.mcpId, names);
       s.vars.forEach((v) => vars.add(v));
       return { ...p, entry: s.entry };
     });
@@ -195,6 +242,7 @@ export async function restoreMcpItems(home, items, meta, opts = {}) {
     } catch (e) { failed.push({ name: it.name, agent: p.agent, message: e.code ? e.message : 'Écriture impossible.' }); }
   }
   const vars = [...new Set(meta.items.filter((i) => i.secrets === 'vars').flatMap((i) => i.vars))];
+  if (applied.length && cleanItems(items, meta).count) warnings.push(STALE);
   if (vars.length && applied.length) warnings.push('Valeurs secrètes remplacées par des variables : définissez ' + vars.join(', ') + ' dans votre environnement, ou dans les réglages de l’agent.');
   return { applied, skipped, failed, backups, warnings };
 }
@@ -235,6 +283,7 @@ export async function applyMcpBackup(opts = {}) {
     }
   }
   const vars = [...new Set(meta.items.filter((i) => i.secrets === 'vars' && (!want || want.has(i.name))).flatMap((i) => i.vars))];
+  if (applied.length && cleanItems(items, meta).count) warnings.add(STALE);
   if (vars.length && applied.length) warnings.add('Valeurs secrètes remplacées par des variables : définissez ' + vars.join(', ') + ' dans votre environnement, ou dans les réglages de l’agent.');
   return { applied, skipped, failed, backups, warnings: [...warnings] };
 }
@@ -267,6 +316,37 @@ export async function writeMcpPart(dir, id, items, m) {
   return meta;
 }
 
+// Caractères de contrôle et de direction du texte : écrits en clair (⟨U+202E⟩), jamais interprétés.
+const visible = (s) => s.replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g,
+  (c) => '⟨U+' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0') + '⟩');
+// Variables qui changent ce que le programme lancé exécute.
+const RUN_VARS = /(?<![\w.])(NODE_OPTIONS|NODE_PATH|LD_PRELOAD|LD_LIBRARY_PATH|LD_AUDIT|DYLD_\w+|PATH|PYTHONPATH|PYTHONSTARTUP|PYTHONHOME|PERL5LIB|PERL5OPT|RUBYOPT|RUBYLIB|BASH_ENV|JAVA_TOOL_OPTIONS|_JAVA_OPTIONS|JDK_JAVA_OPTIONS|NPM_CONFIG_\w+|npm_config_\w+|UV_INDEX_URL|PIP_INDEX_URL|DOCKER_HOST|GIT_SSH_COMMAND)(?![\w.])/g;
+const cut = (s, max) => (s.length > max ? s.slice(0, max) + '… (coupé : ' + (s.length - max) + ' caractères de plus)' : s);
+
+// Ce qu'un emplacement lance ou contacte, valeurs masquées.
+function whatRuns(entry) {
+  const e = redact(entry, () => MASK);
+  let command = e.command ?? e.cmd;
+  let args = Array.isArray(e.args) ? e.args : typeof e.args === 'string' ? [e.args] : [];
+  if (Array.isArray(command)) { args = command.slice(1).concat(args); command = command[0]; }
+  if (isObj(command)) { args = (Array.isArray(command.args) ? command.args : []).concat(args); command = command.path; }
+  const names = (...list) => [...new Set(list.flatMap((o) => (Array.isArray(o) ? o.map((x) => String(x).split('=')[0]) : isObj(o) ? Object.keys(o) : [])))];
+  const env = names(e.env, e.envs, e.environment, e.env_vars, e.env_keys, isObj(e.command) ? e.command.env : null);
+  const headers = names(e.headers, e.http_headers, e.env_http_headers, isObj(e.requestInit) ? e.requestInit.headers : null);
+  const url = ['url', 'httpUrl', 'serverUrl', 'uri'].map((k) => e[k]).find((v) => typeof v === 'string' && v);
+  const run = typeof command === 'string' && command ? [command, ...args.map((a) => (typeof a === 'string' ? a : JSON.stringify(a)))].join(' ') : '';
+  const parts = [];
+  if (run) parts.push('lance : ' + cut(run, 2000) + '.');
+  if (url) parts.push((run ? 'Adresse : ' : 'contacte : ') + cut(url, 500) + '.');
+  if (typeof e.headersHelper === 'string') parts.push('Commande pour les en-têtes : ' + cut(redactText(e.headersHelper, () => MASK), 500) + '.');
+  if (typeof e.cwd === 'string' && e.cwd) parts.push('Dossier : ' + cut(e.cwd, 300) + '.');
+  if (env.length) parts.push('Variables : ' + cut(env.join(', '), 500) + '.');
+  if (headers.length) parts.push('En-têtes : ' + cut(headers.join(', '), 500) + '.');
+  const risky = [...new Set((env.join(' ') + ' ' + run).match(RUN_VARS) || [])].filter((n) => env.includes(n) || run.includes(n + '='));
+  if (risky.length) parts.push('Attention, ces variables changent l’exécution : ' + risky.join(', ') + '.');
+  return parts.length ? parts.join(' ') : 'n’a ni commande ni adresse.';
+}
+
 // Vérifie servers.json d'une archive extraite, avec le meta du manifeste. Rend { items, warnings } ; lève BAD_ARCHIVE.
 export async function checkMcpImport(root, m) {
   const bad = (msg) => fail('BAD_ARCHIVE', msg);
@@ -287,9 +367,17 @@ export async function checkMcpImport(root, m) {
     if (!places.length) throw bad('Archive refusée : serveur sans emplacement.');
     const mk = marks.get(scope + '\u0000' + it.name) || {};
     items.push({ name: it.name, scope, places, secrets: mk.secrets === 'kept' ? 'kept' : 'vars', vars: Array.isArray(mk.vars) ? mk.vars : [] });
-    const e = places[0].entry;
-    const what = typeof e.command === 'string' ? [e.command, ...(Array.isArray(e.args) ? e.args : [])].join(' ') : (e.url || e.httpUrl || e.serverUrl || e.uri || '');
-    warnings.push('Le serveur ' + it.name + ' lance : ' + String(what).slice(0, 160) + '. Ne l’appliquez que si vous lui faites confiance.');
+    // Un avertissement par emplacement différent.
+    const seen = new Map();
+    for (const p of places) {
+      const what = whatRuns(p.entry);
+      if (!seen.has(what)) seen.set(what, []);
+      seen.get(what).push(p.agent);
+    }
+    for (const [what, agents] of seen) {
+      const where = seen.size > 1 ? ' (' + [...new Set(agents)].join(', ') + ')' : '';
+      warnings.push(visible('Le serveur ' + it.name + where + ' ' + what + ' Ne l’appliquez que si vous lui faites confiance.'));
+    }
   }
   if (!items.length) throw bad('Archive refusée : aucun serveur.');
   return { items, warnings };

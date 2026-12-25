@@ -243,6 +243,8 @@ async function sendArchive(res, id, data) {
   res.setHeader('Content-Security-Policy', API_CSP);
   res.setHeader('Content-Type', 'application/gzip');
   res.setHeader('Content-Disposition', 'attachment; filename="skill-advisor-' + id + '.tar.gz"');
+  // Serveurs MCP nettoyés à l'export (sauvegarde d'une version précédente).
+  if (data.cleaned) res.setHeader('X-Skill-Advisor-Cleaned', String(data.cleaned));
   if (isBuf) {
     res.setHeader('Content-Length', data.length);
     res.end(data);

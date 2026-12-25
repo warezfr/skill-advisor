@@ -94,7 +94,8 @@ html = render('demo/confirm');
 ok(/Retirer filesystem des réglages de 2 agents/.test(html), 'demo : confirmation, nombre d’agents');
 ok(/aria-checked="true"[^>]*data-mc-keep/.test(html), 'demo : « Garder une sauvegarde » cochée par défaut');
 ok(/aria-checked="false"[^>]*data-mc-secrets/.test(html), 'demo : « Inclure les valeurs secrètes » décochée par défaut');
-ok(/remplacés par des variables/.test(html), 'demo : explication des variables');
+ok(/remplacées par des variables/.test(html), 'demo : explication des variables');
+ok(/reconnues comme secrètes/.test(html) && /relisez/i.test(html) && !/aucun secret/.test(html), 'demo : pas de promesse « sans secrets »');
 T.setSecrets(true);
 ok(/tels quels/.test(render('demo/confirm-secrets')), 'demo : explication quand les secrets sont gardés');
 await T.confirm();
@@ -145,6 +146,16 @@ ok(/Cochez « Installer malgré l’avertissement »/.test(SA.state.mc.fail), 'i
 T.inst().force = true;
 await T.install();
 ok(T.servers().some((x) => x.name === 'risky'), 'installer : accepté avec accord');
+// Image Docker sans version fixe : montrée comme telle, et retenue sans accord.
+FIX.servers.push({ id: 'io.github.z/crw', title: 'Crw', cats: [], verdict: 'vert', vulns: [], install: { type: 'oci', id: 'ghcr.io/z/crw:latest', version: '0.44.3', env: [] }, score: { total: 10 } });
+T.openInstall('io.github.z/crw');
+html = render('demo/image-flottante');
+ok(/docker run ghcr\.io\/z\/crw:latest \(version non fixée\)/.test(html) && !/latest:0\.44\.3/.test(html), 'catalogue : image sans version fixe jamais présentée comme épinglée');
+ok(/pas de version fixe/.test(html) && /data-mc-iforce/.test(html), 'installer : accord demandé pour une image sans version fixe');
+await T.install();
+ok(!T.servers().some((x) => x.name === 'crw'), 'installer : image flottante retenue sans accord');
+FIX.servers.pop();
+T.closeInstall();
 T.setTab('mine');
 
 // Conseil : serveurs MCP classés par catégories et mots-clés de l'objectif.

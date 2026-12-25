@@ -12,8 +12,9 @@ import path from 'node:path';
 import { agentMap } from './registry.mjs';
 import { allSkillNames, checkId, collectSkills, createManualBackup, loadMetaAt, reserveDir, restoreSkillsAt, writeBackup } from './backups.mjs';
 import { CONFIG_KIND, PARTS, configLabel, normalizeConfigMeta, pubConfig } from './config-meta.mjs';
-import { checkMcpImport, fileFor, loadMcpAt, rawPlaces, restoreMcpItems, writeMcpBackup, writeMcpPart } from './mcp-backups.mjs';
+import { checkMcpImport, cleanItems, fileFor, loadMcpAt, rawPlaces, restoreMcpItems, writeMcpBackup, writeMcpPart } from './mcp-backups.mjs';
 import { mcpState } from './mcp.mjs';
+import { MASK, redact } from './mcp-secrets.mjs';
 import { PLUGIN_AGENTS, REF_RE, pluginSources, pluginState, repoOf } from './plugins.mjs';
 import { ID_RE, findBin, run } from './plugins-cli.mjs';
 import { addCustomAgent, hideAgent, readSettings, setTargets } from './settings.mjs';
@@ -407,14 +408,15 @@ export async function previewConfigBackup(opts = {}) {
     }
   }
   if (meta.parts.mcp && (await hasFile(path.join(dir, 'mcp', 'meta.json')))) {
-    const { items } = await loadMcpAt(path.join(dir, 'mcp'), meta.id);
+    const { items, meta: mcpMeta } = await loadMcpAt(path.join(dir, 'mcp'), meta.id);
+    const stale = cleanItems(items, mcpMeta).count;
     const st = await mcpState({ home });
     const det = new Set(st.detectedMcp || []);
     const list = [];
     for (const it of items) {
       const row = st.servers.find((s) => s.name === it.name && s.scope === 'global');
       for (const p of it.places) {
-        const e = p.entry;
+        const e = redact(p.entry, () => MASK); // l'écran ne reçoit aucune valeur reconnue comme secrète
         const runs = String(typeof e.command === 'string' ? [e.command, ...(Array.isArray(e.args) ? e.args : [])].join(' ') : (e.url || e.httpUrl || e.serverUrl || e.uri || ''));
         // Absent : même règle que la restauration (agent non détecté et fichier de réglages absent).
         const f = await fileFor(home, null, p.mcpId, 'global').catch(() => null);
@@ -424,7 +426,7 @@ export async function previewConfigBackup(opts = {}) {
           runs: runs.slice(0, 2000), long: runs.length > 2000, env: [...keys(e.env), ...keys(e.headers), ...keys(e.http_headers)] });
       }
     }
-    out.mcp = { items: list, secrets: meta.parts.mcp.secrets, vars: meta.parts.mcp.vars };
+    out.mcp = { items: list, secrets: meta.parts.mcp.secrets, vars: meta.parts.mcp.vars, ...(stale ? { stale } : {}) };
   }
   if (meta.parts.plugins) out.plugins = await listPlugins(home, dir, opts);
   return out;

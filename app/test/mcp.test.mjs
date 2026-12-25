@@ -151,7 +151,7 @@ test('MCP : masquage (env, en-têtes, arguments, adresse) et références de var
 
 test('MCP : identité masquée (adresse, jeton, clé=valeur)', async () => {
   const { maskIdentity } = await import('../lib/mcp-mask.mjs');
-  assert.equal(maskIdentity('https://h.example/mcp?api_key=S1&x=1'), 'https://h.example/mcp?api_key=' + encodeURIComponent(MASK) + '&x=1');
+  assert.equal(maskIdentity('https://h.example/mcp?api_key=S1&x=1'), 'https://h.example/mcp?api_key=' + MASK + '&x=1');
   assert.equal(maskIdentity('@scope/pkg'), '@scope/pkg');
   assert.equal(maskIdentity('npx srv ghp_abcdefghijklmnopqrstuvwx TOKEN=abc'), 'npx srv ' + MASK + ' TOKEN=' + MASK);
 });
