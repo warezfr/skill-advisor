@@ -188,7 +188,8 @@
       // On entry: open the first unanswered question, or none when everything is answered.
       var qi = firstOpen(list);
       var reach = reachOf(list);
-      return '<p class="eye" data-st>Étape 02 · ' + SA.esc(g.title) + '</p>' +
+      var sc = SA.scen && SA.scen();
+      return '<p class="eye" data-st>Étape 02 · ' + SA.esc(g.title) + (sc ? ' · Scénario : ' + SA.esc(sc.t) + (SA.reco.dropped(sc, SA.state.answers) ? ' · réponses modifiées' : '') : '') + '</p>' +
         SA.h('Parlez-nous de votre projet') +
         '<ul class="ledger qs-list">' +
           list.map(function (q, i) { return item(q, i, status(i, list, qi, reach)); }).join('') +

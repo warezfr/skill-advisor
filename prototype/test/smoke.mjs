@@ -281,6 +281,17 @@ for (const id of Object.keys(SA.search.details)) {
   try { bad('detail/' + id, SA.detail.html(id, 'Correspond à vos réponses : Tests.')); } catch (e) { fail('detail/' + id + ' threw: ' + e.stack); }
 }
 runs++; bad('guide html', SA.detail.guideHtml('pdf', 'Une description.', true));
+// fiches dont les audits n'ont ni risque, ni date, ni résumé (ajouts par scénario) : ni vide ni ligne creuse
+const HOLE = /<(dd|li|p|span)\b[^>]*>\s*<\/\1>|audit du\s*(<|·)|Invalid Date/;
+const thin = Object.keys(SA.search.details).filter((id) => SA.search.details[id].a.length && SA.search.details[id].a.every((x) => !x[2] && !x[3] && !x[4]));
+if (thin.length < 100) fail('expected fiches with bare audits, got ' + thin.length);
+for (const id of thin) {
+  runs++;
+  const k = SA.search.details[id];
+  const h = SA.detail.html(id) + SA.detail.guideHtml(SA.item(id)[1], k.d, !!k.d);
+  const m = h.match(HOLE);
+  if (m) fail('detail/' + id + ' has an empty field: ' + m[0]);
+}
 // a rated skill without a detail sheet must not be described as unrated, and must never be recommended
 const bare = SA.search.items.find((it) => it[6] != null && !SA.search.details[it[0]]);
 if (bare) {

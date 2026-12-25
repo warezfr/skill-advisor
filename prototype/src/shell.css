@@ -12,7 +12,7 @@
   --cta:#0B0C0E; --cta-h:#262A30; --on-cta:#FFFFFF;
   --s1:#0F3A8A; --s2:#1F5FD1; --s3:#6F9BEA; --s4:#B5CBF3; --track:#E3E5E8;
   --ok:#1A7F4E; --warn:#8A5A00; --warn-soft:#FBF1DC; --bad:#B3261E; --bad-soft:#FBE9E7;
-  --code-bg:#0B0C0E; --code-ink:#E6E8EB; --code-dim:#9AA0A9; --scrim:rgba(11,12,14,.42);
+  --code-bg:#0B0C0E; --code-ink:#E6E8EB; --code-dim:#9AA0A9; --scrim:rgba(11,12,14,.42); --scrim-soft:rgba(11,12,14,.16);
   --f-d:'Inter Tight',system-ui,sans-serif; --f-b:'IBM Plex Sans',system-ui,sans-serif; --f-m:'IBM Plex Mono',ui-monospace,Menlo,monospace;
   --ease:cubic-bezier(.16,1,.3,1); --ease-in:cubic-bezier(.55,0,.75,.2); --t1:180ms; --t2:320ms; --t3:560ms; --t4:820ms;
   --r1:6px; --r2:10px; --r3:14px;
@@ -29,7 +29,7 @@
     --cta:#EDEEF0; --cta-h:#FFFFFF; --on-cta:#0B0C0E;
     --s1:#DCEBFF; --s2:#9CC4FF; --s3:#5B8FE6; --s4:#2F58A8; --track:#22262B;
     --ok:#5BD39A; --warn:#E8B34B; --warn-soft:#2A2110; --bad:#F0705A; --bad-soft:#2E1512;
-    --code-bg:#050607; --code-ink:#E6E8EB; --code-dim:#8B919B; --scrim:rgba(0,0,0,.6);
+    --code-bg:#050607; --code-ink:#E6E8EB; --code-dim:#8B919B; --scrim:rgba(0,0,0,.6); --scrim-soft:rgba(0,0,0,.24);
   }
 }
 
@@ -42,7 +42,7 @@
   --cta:#EDEEF0; --cta-h:#FFFFFF; --on-cta:#0B0C0E;
   --s1:#DCEBFF; --s2:#9CC4FF; --s3:#5B8FE6; --s4:#2F58A8; --track:#22262B;
   --ok:#5BD39A; --warn:#E8B34B; --warn-soft:#2A2110; --bad:#F0705A; --bad-soft:#2E1512;
-  --code-bg:#050607; --code-ink:#E6E8EB; --code-dim:#8B919B; --scrim:rgba(0,0,0,.6);
+  --code-bg:#050607; --code-ink:#E6E8EB; --code-dim:#8B919B; --scrim:rgba(0,0,0,.6); --scrim-soft:rgba(0,0,0,.24);
 }
 
 /* ---------- Base ---------- */
@@ -500,6 +500,47 @@ svg { display: block; flex: none; }
 }
 .drawer-head .h2 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .drawer-close { width: 44px; padding: 0; justify-content: center; flex: none; margin-right: -8px; }
+/* Détail : voile léger (la liste et la ligne tenue restent lisibles), glissement de la durée du nom partagé. */
+.scrim.soft { background: var(--scrim-soft); }
+.drawer.is-detail { transition: transform 280ms var(--ease-in); }
+.drawer.is-detail.open { transition: transform 420ms var(--ease); }
+.dt-ghost {
+  position: fixed; left: 0; top: 0; z-index: 60; width: max-content; margin: 0;
+  overflow-wrap: anywhere; pointer-events: none; transform-origin: 0 0;
+}
+/* opacity et non visibility : le déclencheur masqué pendant le vol doit pouvoir reprendre le focus. */
+.dt-flying { opacity: 0 !important; transition: none !important; }
+
+/* En-tête du détail : « Détail du skill » laisse la place au nom quand celui du contenu sort par le haut. */
+.drawer.is-detail .drawer-head { gap: 8px; }
+.drawer.is-detail #drawer-title { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1 1 auto; }
+.dt-h-lbl, .dt-h-name { grid-area: 1 / 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt-h-lbl { transition: opacity 220ms var(--ease); }
+.dt-h-name { align-self: center; font-size: 14px; font-weight: 500; letter-spacing: 0; opacity: 0; transform: translateY(6px); transition: opacity 80ms linear, transform 80ms linear; }
+.dt-h-extra { display: flex; flex: none; align-items: center; gap: 8px; visibility: hidden; opacity: 0; transform: translateY(6px); transition: opacity 80ms linear, transform 80ms linear, visibility 0s 80ms; }
+.dt-h-score { font-size: 14px; color: var(--ink-2); }
+.drawer-head.is-folded .dt-h-lbl { opacity: 0; transition: opacity 80ms linear; }
+.drawer-head.is-folded .dt-h-name { opacity: 1; transform: none; transition: opacity 220ms var(--ease), transform 220ms var(--ease); }
+.drawer-head.is-folded .dt-h-extra { visibility: visible; opacity: 1; transform: none; transition: opacity 220ms var(--ease), transform 220ms var(--ease); }
+.dt-h-nav { display: flex; flex: none; align-items: center; gap: 4px; }
+.dt-h-step { width: 44px; padding: 0; justify-content: center; border-color: transparent; }
+.dt-h-prev .ic { transform: rotate(180deg); }
+.dt-h-step[aria-disabled="true"] { opacity: .35; cursor: default; }
+.dt-pos { min-width: 6ch; text-align: center; color: var(--ink-2); white-space: nowrap; }
+
+/* Glisser pour fermer : le défilement vertical et le zoom restent au navigateur, l'horizontale au tiroir. */
+/* Tout le volet, formulaires compris : un glissé horizontal ne doit pas devenir « page précédente » (Chrome sous Linux)
+   et faire perdre la saisie. Les blocs de code gardent leur défilement, sans le transmettre à la page. */
+.drawer, .drawer * { touch-action: pan-y pinch-zoom; }
+.drawer pre, .drawer pre * { touch-action: auto; }
+.drawer pre { overscroll-behavior-x: contain; }
+.drawer-grip { display: none; position: absolute; left: 4px; top: 50%; width: 4px; height: 36px; margin-top: -18px; border-radius: 2px; background: var(--line-2); pointer-events: none; }
+@media (pointer: coarse) { .drawer.can-drag .drawer-grip { display: block; } }
+@media (max-width: 560px) { .dt-h-extra .btn { display: none; } }
+@media (max-width: 480px) {
+  .dt-pos { position: absolute; width: 1px; height: 1px; min-width: 0; overflow: hidden; clip: rect(0 0 0 0); }
+}
+
 .drawer-body {
   flex: 1 1 auto;
   min-height: 0;
@@ -1000,6 +1041,8 @@ small, .small { font-size: 13px; }
   }
   [data-st], h1.d .w > span, .bar i, .ds-new, .ds-pop, .ds-card, .rail-dot, .ac-bar, .swap-in [data-st] { animation: none !important; }
   .view.leave { transform: none; }
+  .drawer, .drawer.open, .drawer.is-detail, .drawer.is-detail.open, .scrim, .scrim.open { transition: none !important; }
+  .dt-h-name, .dt-h-extra, .drawer-head.is-folded .dt-h-name, .drawer-head.is-folded .dt-h-extra { transform: none; }
   .ds-stack { transform: rotateX(54deg) rotateZ(-34deg); transition: none; }
   .btn:active:not(:disabled), .opt:active, .cb:active::before { transform: none; }
 }

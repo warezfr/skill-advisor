@@ -27,6 +27,8 @@
   /* saving : ids des lignes à sauvegarder pendant que le nom et la note sont demandés. saveAt : la ligne sous laquelle
      le formulaire s'ouvre (null : sélection). saveL, saveN : texte tapé, gardé ici parce que chaque rafraîchissement réécrit #gs-dyn. */
   var saving = null, saveAt = null, saveL = '', saveN = '';
+  /* what : la confirmation armée (armed) désactive (« off ») ou désinstalle (« un »). armed « all » : Tout mettre à jour. */
+  var what = 'un';
   /* rg : restauration refusée pour un motif à risque, en attente de confirmation ({ id, names }). */
   var rg = null;
   /* pv : comparaison ouverte dans le tiroir « Ce qui change » ({ id, loading, data, err }). */
@@ -59,6 +61,76 @@
     });
     return { names: out, note: left.length ? 'Laissés de côté : ' + left.join(', ') + '.' : '' };
   }
+  /* ---------- « Garder ma version » : l'empreinte de la version proposée ---------- */
+  /* Mode réel : lue dans l'aperçu, pour les seules mises à jour retenues ou déjà marquées ; relue après cinq minutes.
+     Partagée avec « Ma machine ». Deux aperçus au plus à la fois, les autres à la suite. */
+  var hashes = {}, TTL = 300000, queue = [], running = 0;
+  function proposed(r) {
+    if (!live()) return (r.diff && r.diff.to) || null;
+    var h = hashes[folder(r)];
+    return (h && h.hash) || null;
+  }
+  function mark(r) { return (r.st === 'maj' && r.reviewed && r.reviewed.update) || null; }
+  function kept(r) { var u = mark(r); return !!u && u === proposed(r); }
+  /* Pourquoi une mise à jour groupée ne prend pas cette ligne, ou ''. Empreinte inconnue : la version gardée reste. */
+  function leftOut(r) {
+    if (r.ambiguous) return 'deux skills portent ce nom de dossier';
+    var u = mark(r), h = u ? proposed(r) : null;
+    return u && (!h || h === u) ? 'version gardée' : '';
+  }
+  function askHashes(list, done) {
+    if (!live()) return;
+    list.forEach(function (r) {
+      var n = r.st === 'maj' && !proj(r) && folder(r);
+      if (!n) return;
+      var h = hashes[n];
+      if (h && h.loading) { if (h.done.indexOf(done) < 0) h.done.push(done); return; }
+      if (h && Date.now() - h.at < TTL) return;
+      hashes[n] = { loading: true, hash: h ? h.hash : null, at: 0, done: [done] };
+      queue.push(n);
+    });
+    pump();
+  }
+  function pump() {
+    while (running < 2 && queue.length) ask(queue.shift());
+  }
+  function ask(n) {
+    var me = hashes[n];
+    if (!me) return;
+    running++;
+    SA.live.call('GET', '/api/skills/preview?name=' + encodeURIComponent(n)).then(function (res) {
+      me.hash = res && /^[0-9a-f]{64}$/.test(res.hash) ? res.hash : null;
+    }).catch(function () { me.hash = null; }).then(function () {
+      running--; me.loading = false; me.at = Date.now();
+      me.done.forEach(function (f) { f(); });
+      pump();
+    });
+  }
+  /* Oublie une empreinte, ou toutes : elle sera relue. */
+  function forgetHashes(n) {
+    if (!n) { hashes = {}; queue = []; return; }
+    delete hashes[n];
+    queue = queue.filter(function (x) { return x !== n; });
+  }
+
+  /* ---------- deux lignes, un seul nom de dossier ---------- */
+  /* copies (ligne « ambiguous ») : les agents qui tiennent cette copie ; ag est rempli par nom de dossier. */
+  function agentNames(r) {
+    var all = SA.agents(), names = (r.copies || Object.keys(r.ag || {})).map(function (id) {
+      var out = id;
+      all.forEach(function (a) { if (a.id === id) out = a.name; });
+      return out;
+    });
+    return names.join(', ') || (r.on === false ? 'désactivé' : 'aucun agent');
+  }
+  /* Désactiver et désinstaller visent un nom de dossier : toutes les copies touchées sont nommées avant. */
+  function copiesNote(list) {
+    var names = list.filter(function (r) { return r.ambiguous; }).map(folder);
+    if (!names.length) return '';
+    var all = mine().filter(function (r) { return r.scope !== 'project' && names.indexOf(folder(r)) > -1; });
+    return '<p class="cfm-t">Deux skills portent ce nom de dossier. Copies touchées : ' +
+      all.map(function (r) { return '<span class="mono">' + esc(r.name) + '</span> (' + esc(agentNames(r)) + ')'; }).join(', ') + '.</p>';
+  }
   function keepBox() {
     /* Le label autour du bouton : un clic sur le texte coche aussi. */
     return '<label class="cfm-k"><button type="button" class="cb" role="checkbox" aria-checked="' + keep + '" data-gs-keep' + dis() + '>' + SA.icon('check') + '</button>' +
@@ -74,7 +146,7 @@
 
   function matches(r, f) {
     if (f === 'maj') return r.st === 'maj';
-    if (f === 'relire') return r.warn === 1 || r.warn === 2;
+    if (f === 'relire') return SA.toReview(r);
     if (f === 'off') return r.on === false;
     if (f === 'ng') return r.st === 'ng';
     return true;
@@ -83,7 +155,7 @@
     var c = { tous: 0, maj: 0, relire: 0, off: 0, ng: 0, chars: 0, auto: 0 };
     mine().forEach(function (r) {
       FILTERS.forEach(function (f) { if (matches(r, f[0])) c[f[0]]++; });
-      if (r.st === 'maj' && !risky(r)) c.auto++;
+      if (r.st === 'maj' && !risky(r) && !leftOut(r)) c.auto++;
       if (r.on !== false) c.chars += r.chars || 0;
     });
     return c;
@@ -158,13 +230,19 @@
     if (r.kind === 'manuel' && r.match && !live()) h +='<button type="button" class="gs-a gs-a-up" data-gs-adopt="' + id + '"' + dis() + '>Prendre en charge</button>';
     h += '<button type="button" class="gs-a" data-guide="' + id + '">Guide</button>';
     if (r.kind !== 'plugin') h += '<button type="button" class="gs-a" data-gs-save="' + id + '" aria-expanded="' + (saveAt === r.id && !!saving) + '" aria-label="Sauvegarder ' + esc(r.name) + '"' + dis(r) + '>Sauvegarder</button>';
-    if (r.kind !== 'plugin') h += '<button type="button" class="gs-a" data-gs-un="' + id + '" aria-expanded="' + (armed === r.id) + '" aria-label="Désinstaller ' + esc(r.name) + '"' + dis(r) + '>Désinstaller</button>';
+    if (r.kind !== 'plugin') h += '<button type="button" class="gs-a" data-gs-un="' + id + '" aria-expanded="' + (armed === r.id && what === 'un') + '" aria-label="Désinstaller ' + esc(r.name) + '"' + dis(r) + '>Désinstaller</button>';
     return h;
   }
   function confirmHTML(r) {
     var id = esc(r.id);
+    if (what === 'off') {
+      return '<div class="cfm gs-cf" role="group" aria-label="Désactiver ' + esc(r.name) + '">' +
+        '<p class="cfm-t">Désactiver <span class="mono">' + esc(r.name) + '</span> ?</p>' + copiesNote([r]) +
+        '<p class="cfm-a"><button type="button" class="btn primary" data-gs-off-ok="' + id + '"' + dis() + '>Désactiver</button>' +
+        '<button type="button" class="btn quiet" data-gs-un-no="' + id + '"' + dis() + '>Annuler</button></p></div>';
+    }
     return '<div class="cfm gs-cf" role="group" aria-label="Désinstaller ' + esc(r.name) + '">' +
-      '<p class="cfm-t">Désinstaller <span class="mono">' + esc(r.name) + '</span> ? Skill Advisor le retire de tous les agents.</p>' + keepBox() +
+      '<p class="cfm-t">Désinstaller <span class="mono">' + esc(r.name) + '</span> ? Skill Advisor le retire de tous les agents.</p>' + copiesNote([r]) + keepBox() +
       '<p class="cfm-a"><button type="button" class="btn danger" data-gs-un-ok="' + id + '"' + dis() + '>Confirmer</button>' +
       '<button type="button" class="btn quiet" data-gs-un-no="' + id + '"' + dis() + '>Annuler</button></p></div>';
   }
@@ -236,9 +314,14 @@
         SA.pl(hid, 'skill sélectionné est masqué', 'skills sélectionnés sont masqués') + ' par le filtre. Les actions ne les touchent pas.</p>' +
         '<button type="button" class="btn quiet" data-gs-bulk="clear">Tout désélectionner</button></div>';
     }
+    if (armed === 'bulk' && what === 'off') {
+      return '<div class="gs-bulk cfm" role="group" aria-label="Désactiver la sélection"><p class="gs-bulk-n cfm-t">Désactiver ' + SA.pl(n, 'skill', 'skills') +
+        ' : <span class="mono">' + esc(namesOf(sel)) + '</span> ?</p>' + copiesNote(sel) +
+        '<p class="cfm-a"><button type="button" class="btn primary" data-gs-bulk="off-ok"' + dis() + '>Désactiver</button><button type="button" class="btn quiet" data-gs-bulk="off-no"' + dis() + '>Annuler</button></p></div>';
+    }
     if (armed === 'bulk') {
       return '<div class="gs-bulk cfm" role="group" aria-label="Désinstaller la sélection"><p class="gs-bulk-n cfm-t">Désinstaller ' + SA.pl(n, 'skill', 'skills') +
-        ' : <span class="mono">' + esc(namesOf(sel)) + '</span> ?</p>' + keepBox() +
+        ' : <span class="mono">' + esc(namesOf(sel)) + '</span> ?</p>' + copiesNote(sel) + keepBox() +
         '<p class="cfm-a"><button type="button" class="btn danger" data-gs-bulk="un-ok"' + dis() + '>Confirmer</button><button type="button" class="btn quiet" data-gs-bulk="un-no"' + dis() + '>Annuler</button></p></div>';
     }
     var maj = sel.filter(function (r) { return r.st === 'maj'; }).length;
@@ -250,6 +333,15 @@
       '<button type="button" class="btn" data-gs-bulk="save"' + dis() + '>Sauvegarder</button>' +
       '<button type="button" class="btn" data-gs-bulk="un"' + dis() + '>Désinstaller</button>' +
       '<button type="button" class="btn quiet" data-gs-bulk="clear">Tout désélectionner</button></div>';
+  }
+  /* « Tout mettre à jour » demande confirmation quand il laisse des lignes de côté, et dit combien. */
+  function allSet() { return mine().filter(function (r) { return r.st === 'maj' && !risky(r) && !leftOut(r); }); }
+  function allLeft() { return mine().filter(function (r) { return r.st === 'maj' && !risky(r) && leftOut(r); }); }
+  function allHTML() {
+    if (armed !== 'all') return '';
+    return '<div class="gs-bulk cfm" role="group" aria-label="Tout mettre à jour"><p class="gs-bulk-n cfm-t">Mettre à jour ' + SA.pl(allSet().length, 'skill', 'skills') +
+      ' : <span class="mono">' + esc(namesOf(allSet())) + '</span> ? ' + SA.pl(allLeft().length, 'skill est laissé', 'skills sont laissés') + ' de côté : version gardée, ou deux skills portent ce nom de dossier.</p>' +
+      '<p class="cfm-a"><button type="button" class="btn primary" data-gs-all-ok' + dis() + '>Mettre à jour</button><button type="button" class="btn quiet" data-gs-all-no' + dis() + '>Annuler</button></p></div>';
   }
   /* Nom et note demandés avant une sauvegarde à la demande. */
   function saveHTML() {
@@ -285,6 +377,7 @@
   /* État qui ne correspond plus à ce qui est affiché : une confirmation ne reste jamais armée hors de vue. */
   function prune(list) {
     if (armed === 'bulk') { if (!selected().length) armed = null; }
+    else if (armed === 'all') { if (!allSet().length || !allLeft().length) armed = null; }
     else if (armed && !(g().view !== 'grille' && list.some(function (r) { return r.id === armed; }))) armed = null;
     if (saving && !saving.map(find).filter(Boolean).length) { saving = null; saveAt = null; }
     var b = SA.state.backups || [];
@@ -297,7 +390,7 @@
     return (busy ? '<p class="gs-msg" tabindex="-1">' + esc(busy) + '</p>' : msg ? '<p class="gs-msg" tabindex="-1">' + esc(msg) + '</p>' : '') +
       (err ? '<div class="note note-bad gs-err" role="alert" tabindex="-1"><p class="note-t">L’opération n’a pas abouti</p><p class="sub">' + esc(err) + '</p></div>' : '') +
       (SA.offline() ? '<div class="note note-warn"><p class="note-t">Hors ligne</p><p class="sub">Recherche de mises à jour suspendue : l’état affiché est le dernier connu. Activer, désactiver et désinstaller restent possibles.</p></div>' : '') +
-      (saving && !saveInRow(list) ? saveHTML() : bulkHTML()) +
+      allHTML() + (saving && !saveInRow(list) ? saveHTML() : bulkHTML()) +
       (s.view === 'grille'
         ? '<p class="gs-gapbar"><button type="button" class="sw" role="switch" aria-checked="' + !!s.gapsOnly + '" data-gs-gaps aria-labelledby="gs-gap-l"></button><span id="gs-gap-l">Écarts seulement</span><span class="mut">' + SA.pl(gapN, 'skill n’est pas', 'skills ne sont pas') + ' au même état dans tous les agents</span></p>'
         : '') +
@@ -405,6 +498,7 @@
     lock(all, !!busy);
     all.querySelector('.kbd').textContent = c.auto;
     paintChk();
+    askMarked();
     var say = wrap.querySelector('#gs-live'), txt = busy || msg;
     if (say && say.textContent !== txt) say.textContent = txt;
     /* Un geste qui remplace son propre bouton dit où le focus doit aller : jamais perdu, jamais sur « Confirmer ». */
@@ -419,6 +513,8 @@
     }
     SA.sync();
   }
+
+  function askMarked() { askHashes(mine().filter(mark), refresh); }
 
   /* ---------- gestes ---------- */
   function applyUpdate(r) {
@@ -441,6 +537,23 @@
   }
   function join() { return [].slice.call(arguments).filter(Boolean).join(' '); }
   function after() { if (SA.viewId() === 'gestion') refresh(); else SA.repaint(); }
+  /* Geste lancé depuis un autre écran (« Ma machine ») : le résultat lui est rendu au lieu de s'afficher dans « Mes skills ».
+     sink : appelant en cours, lu au départ du geste ; le verrou « busy » reste commun. */
+  var sink = null;
+  /* fn : un geste d'ici (setOn, updateMany, uninstall, send). paint : redessin chez l'appelant.
+     Rend null si une autre opération est en cours, sinon la promesse de { msg, err, res, code, names }. */
+  function external(fn, paint) {
+    if (busy) return null;
+    var r = { msg: '', err: '', res: null, code: '', names: null }, was = [msg, err], p;
+    msg = ''; err = '';
+    sink = { r: r, paint: paint || function () {} };
+    try { p = fn(); } finally {
+      sink = null;
+      if (!p) { r.msg = r.msg || msg; r.err = r.err || err; }
+      msg = was[0]; err = was[1];
+    }
+    return Promise.resolve(p).then(function () { return r; });
+  }
   /* Fin d'un appel, réussi ou non : le verrou est toujours rendu. back : le bouton qui a servi, s'il existe encore ; sinon le message. */
   function finish(back) {
     busy = '';
@@ -521,19 +634,30 @@
      note : lignes écartées du lot, dites dans le message. back : où rendre le focus après l'appel. */
   function send(label, path, body, done, note, back) {
     if (busy) return null;
+    var s = sink, paint = s ? s.paint : after;
     busy = label; err = ''; msg = '';
-    after();
+    paint();
     return SA.live.call('POST', path, body).then(function (res) {
       var out = done(res || {}) || [];
+      if (s) s.r.res = res || {};
       msg = join(out[0], note); err = out[1] || '';
     }).catch(function (e) {
       msg = note || ''; err = errText(e);
-    }).then(function () { finish(back); });
+      if (s) { s.r.code = (e && e.code) || ''; s.r.names = (e && e.names) || null; }
+    }).then(function () {
+      if (!s) { finish(back); return; }
+      s.r.msg = msg; s.r.err = err;
+      msg = ''; err = ''; busy = '';
+      /* « Mes skills » ouvert entre-temps : ses boutons sont rendus. */
+      if (SA.viewId() === 'gestion') refresh();
+    });
   }
   /* Rien à envoyer : seulement dire pourquoi. */
   function skipped(note) {
     if (!note || busy) return null;
-    msg = note; err = ''; focusNext = '.gs-msg';
+    msg = note; err = '';
+    if (sink) return null;
+    focusNext = '.gs-msg';
     after();
     return null;
   }
@@ -549,12 +673,18 @@
       failText(res.failed)
     ];
   }
-  function setOn(list, on, back) {
+  /* agents (facultatif) : seuls ceux-là sont visés. */
+  function setOn(list, on, back, agents) {
     list = list.filter(function (r) { return r.kind !== 'plugin'; });
     if (!list.length) return null;
+    if (!live()) {
+      list.forEach(function (r) { r.on = on; });
+      msg = SA.pl(list.length, 'skill', 'skills') + (on ? (list.length > 1 ? ' activés.' : ' activé.') : (list.length > 1 ? ' désactivés.' : ' désactivé.'));
+      return null;
+    }
     var p = pick(list);
     if (!p.names.length) return skipped(p.note);
-    return send(on ? 'Activation en cours…' : 'Désactivation en cours…', on ? '/api/skills/enable' : '/api/skills/disable', { names: p.names }, function (res) {
+    return send(on ? 'Activation en cours…' : 'Désactivation en cours…', on ? '/api/skills/enable' : '/api/skills/disable', agents ? { names: p.names, agents: agents } : { names: p.names }, function (res) {
       var d = (res.done || []).length;
       return [d ? SA.pl(d, 'skill', 'skills') + (on ? (d > 1 ? ' activés.' : ' activé.') : (d > 1 ? ' désactivés.' : ' désactivé.')) : '', failText(res.failed)];
     }, p.note, back);
@@ -591,6 +721,8 @@
     var b = (SA.state.backups || [])[i];
     if (!b || busy) return null;
     var nb = SA.normBackup(b), body = { id: b.id };
+    /* Faite avant un remplacement (« Aligner ») : la copie revient par-dessus le lien posé à sa place. */
+    if (nb.origin === 'replace' && nb.kind === 'skill') body.over = 'link';
     if (force) body.force = SA.backup.forceNames(nb, rg && rg.id === String(b.id) ? rg.names : null);
     rg = null;
     busy = 'Restauration en cours…'; err = ''; msg = '';
@@ -606,13 +738,14 @@
     }).then(function () { finish(rg ? '[data-gs-rg-no]' : ''); });
   }
 
-  function updateMany(list) {
+  /* note : lignes laissées de côté par l'appelant, dites avec le résultat. */
+  function updateMany(list, note) {
     if (live()) {
       var todo = list.filter(function (r) { return r.st === 'maj'; });
-      if (!todo.length) return null;
+      if (!todo.length) return skipped(note);
       var p = pick(todo);
-      if (!p.names.length) return skipped(p.note);
-      return send('Mise à jour en cours…', '/api/skills/update', { names: p.names }, updatedMsg, p.note);
+      if (!p.names.length) return skipped(join(p.note, note));
+      return send('Mise à jour en cours…', '/api/skills/update', { names: p.names }, updatedMsg, join(p.note, note));
     }
     var done = 0;
     list.forEach(function (r) {
@@ -620,9 +753,9 @@
       applyUpdate(r); done++;
     });
     /* Versions à risque restées en attente, envoyées ou non : l'utilisateur sait où décider. */
-    var wait = mine().filter(function (r) { return r.st === 'maj' && risky(r); }).map(function (r) { return r.name; });
+    var wait = mine().filter(function (r) { return r.st === 'maj' && risky(r) && !leftOut(r); }).map(function (r) { return r.name; });
     msg = ((done || !wait.length ? SA.pl(done, 'skill mis à jour', 'skills mis à jour') + '. ' : '') +
-      (wait.length ? wait.join(', ') + (wait.length > 1 ? ' demandent' : ' demande') + ' votre lecture : la nouvelle version ajoute un motif à risque. Ouvrez « Ce qui change » pour décider.' : '')).trim();
+      (wait.length ? wait.join(', ') + (wait.length > 1 ? ' demandent' : ' demande') + ' votre lecture : la nouvelle version ajoute un motif à risque. Ouvrez « Ce qui change » pour décider.' : '') + ' ' + (note || '')).trim();
   }
   function goneMsg(n, kept) {
     if (!kept) return SA.pl(n, 'skill désinstallé', 'skills désinstallés') + ', sans sauvegarde.';
@@ -649,6 +782,19 @@
     var n = Object.keys(gone).length;
     msg = goneMsg(n, keepBackup ? n : 0);
     return null;
+  }
+
+  /* Mise à jour groupée : la sélection ou « Tout mettre à jour », sans les lignes laissées de côté, nommées. */
+  function updateGroup(list) {
+    var go = [], left = [];
+    list.forEach(function (r) {
+      if (r.st !== 'maj') return;
+      var why = leftOut(r);
+      if (why) left.push(r.name + ' (' + why + ')'); else go.push(r);
+    });
+    var note = left.length ? 'Laissés de côté : ' + left.join(', ') + '.' : '';
+    if (!go.length && !live()) return skipped(note);
+    return updateMany(go, note);
   }
 
   /* ---------- « Ce qui change » ---------- */
@@ -851,6 +997,8 @@
     }
     else if (has('data-gs-on')) {
       v = find(t.getAttribute('data-gs-on'));
+      /* Nom de dossier partagé : la désactivation est confirmée, avec les copies touchées. */
+      if (live() && v && v.ambiguous && v.on !== false) { armed = v.id; what = 'off'; saving = null; saveAt = null; focusNext = '[data-gs-un-no]'; refresh(); return; }
       /* Le focus reste sur l'interrupteur, pendant et après l'appel. */
       if (live()) { if (v) setOn([v], v.on === false, ['data-gs-on', v.id]); return; }
       if (v) v.on = v.on === false; msg = '';
@@ -863,27 +1011,39 @@
     else if (has('data-gs-keep')) { keep = !keep; focusNext = '[data-gs-keep]'; }
     else if (has('data-gs-un')) {
       v = t.getAttribute('data-gs-un');
-      if (armed === v) { armed = null; focusNext = ['data-gs-un', v]; }
-      else { armed = v; saving = null; saveAt = null; keep = true; focusNext = '[data-gs-un-no]'; }
+      if (armed === v && what === 'un') { armed = null; focusNext = ['data-gs-un', v]; }
+      else { armed = v; what = 'un'; saving = null; saveAt = null; keep = true; focusNext = '[data-gs-un-no]'; }
     }
-    else if (has('data-gs-un-no')) { focusNext = ['data-gs-un', armed]; armed = null; }
+    else if (has('data-gs-un-no')) { focusNext = [what === 'off' ? 'data-gs-on' : 'data-gs-un', armed]; armed = null; }
+    else if (has('data-gs-off-ok')) {
+      v = find(t.getAttribute('data-gs-off-ok')); armed = null; focusNext = '.gs-msg';
+      if (v) { setOn([v], false); return; }
+    }
     else if (has('data-gs-un-ok')) {
       v = find(t.getAttribute('data-gs-un-ok')); armed = null; focusNext = '.gs-msg';
       if (v) uninstall([v], keep);
       if (v && live()) return;
     }
     else if (has('data-gs-check')) { checkNow(); return; }
-    else if (has('data-gs-all')) { updateMany(mine().filter(function (r) { return !risky(r); })); if (live() && busy) return; }
+    else if (has('data-gs-all')) {
+      if (allLeft().length) { armed = 'all'; saving = null; saveAt = null; focusNext = '[data-gs-all-no]'; }
+      else { updateMany(allSet()); if (live() && busy) return; }
+    }
+    else if (has('data-gs-all-ok')) { armed = null; focusNext = '.gs-msg'; updateMany(allSet()); if (live() && busy) return; }
+    else if (has('data-gs-all-no')) { armed = null; focusNext = '#gs-all'; }
     else if (has('data-gs-bulk')) {
       v = t.getAttribute('data-gs-bulk');
       var sel = selected();
-      if (live() && (v === 'maj' || v === 'off' || v === 'on' || v === 'un-ok')) {
+      if (live() && v === 'off' && sel.some(function (r) { return r.ambiguous; })) { armed = 'bulk'; what = 'off'; saving = null; saveAt = null; focusNext = '[data-gs-bulk="off-no"]'; }
+      else if (v === 'off-ok') { armed = null; focusNext = '.gs-msg'; setOn(sel, false); if (busy) return; }
+      else if (v === 'off-no') { armed = null; focusNext = '[data-gs-bulk="off"]'; }
+      else if (live() && (v === 'maj' || v === 'off' || v === 'on' || v === 'un-ok')) {
         if (v === 'un-ok') { armed = null; focusNext = '.gs-msg'; uninstall(sel, keep); }
-        else if (v === 'maj') updateMany(sel);
+        else if (v === 'maj') updateGroup(sel);
         else setOn(sel, v === 'on');
         if (busy) return;
       }
-      else if (v === 'maj') updateMany(sel);
+      else if (v === 'maj') updateGroup(sel);
       else if (v === 'off' || v === 'on') { sel.forEach(function (r) { if (r.kind !== 'plugin') r.on = v === 'on'; }); msg = SA.pl(sel.filter(function (r) { return r.kind !== 'plugin'; }).length, 'skill', 'skills') + (v === 'on' ? ' activés.' : ' désactivés.'); }
       else if (v === 'save') {
         saving = sel.filter(function (r) { return r.kind !== 'plugin'; }).map(function (r) { return r.id; });
@@ -891,7 +1051,7 @@
         if (!saving.length) saving = null;
         else { armed = null; saveL = ''; saveN = ''; focusNext = '#gs-save-l'; }
       }
-      else if (v === 'un') { armed = 'bulk'; saving = null; saveAt = null; keep = true; focusNext = '[data-gs-bulk="un-no"]'; }
+      else if (v === 'un') { armed = 'bulk'; what = 'un'; saving = null; saveAt = null; keep = true; focusNext = '[data-gs-bulk="un-no"]'; }
       else if (v === 'un-no') { armed = null; focusNext = '[data-gs-bulk="un"]'; }
       else if (v === 'un-ok') { armed = null; uninstall(sel, keep); focusNext = '.gs-msg'; }
       else if (v === 'clear') { s.sel = {}; armed = null; focusNext = '#gs-q'; }
@@ -942,8 +1102,9 @@
       return;
     }
     if (t.id === 'gs-q' || t.id === 'gs-sort' || /^(input|textarea|select)$/i.test(String(t.localName || t.tagName || ''))) return;
-    if (armed === 'bulk') { armed = null; focusNext = '[data-gs-bulk="un"]'; }
-    else if (armed) { focusNext = ['data-gs-un', armed]; armed = null; }
+    if (armed === 'bulk') { armed = null; focusNext = what === 'off' ? '[data-gs-bulk="off"]' : '[data-gs-bulk="un"]'; }
+    else if (armed === 'all') { armed = null; focusNext = '#gs-all'; }
+    else if (armed) { focusNext = [what === 'off' ? 'data-gs-on' : 'data-gs-un', armed]; armed = null; }
     else if (saving) cancelSave();
     else if (rg) { rg = null; focusNext = '[data-gs-restore]'; }
     else return;
@@ -966,6 +1127,7 @@
     bindDoc();
     wrap.addEventListener('click', onClick);
     wrap.addEventListener('keydown', onKey);
+    askMarked();
     /* Première visite de la page en mode réel : la recherche des mises à jour part d'elle-même. */
     if (live() && !checked && mine().some(function (r) { return r.st !== 'ng'; })) setTimeout(autoCheck, 300);
     wrap.addEventListener('input', function (e) {
@@ -986,6 +1148,9 @@
   }
 
   SA.views.gestion = {
+    /* Gestes partagés avec « Ma machine » : mêmes appels, mêmes messages, un seul verrou. */
+    api: { external: external, send: send, setOn: setOn, updateMany: updateMany, uninstall: uninstall, folder: folder, isHeld: isHeld, errText: errText,
+      proposed: proposed, kept: kept, leftOut: leftOut, askHashes: askHashes, forgetHashes: forgetHashes },
     wide: true,
     render: render,
     mount: mount,

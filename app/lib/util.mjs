@@ -1,5 +1,6 @@
 // Outils communs du socle machine : erreurs, validation, chemins, JSON, droits des fichiers.
 import crypto from 'node:crypto';
+import { constants as FLAGS } from 'node:fs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -254,28 +255,150 @@ export async function isSkillEntry(p) {
   return !!(md && md.isFile());
 }
 
+// Entrées lues derrière des liens vers des dossiers, au plus (remplaçable par les tests) : des liens en cascade
+// démultiplient le parcours. Les dossiers sans lien n'ont pas de plafond ici.
+export const treeLimits = { linked: 5000 };
+
 // Empreinte du contenu d'un dossier, vu comme copyTree le copie : liens internes suivis, liens externes et boucles ignorés.
 export async function treeHash(dir) {
   const h = crypto.createHash('sha256');
   const root = await fs.realpath(dir);
-  const walk = async (d, rel, stack) => {
+  let linked = 0;
+  const walk = async (d, rel, stack, via) => {
     const list = (await fs.readdir(d, { withFileTypes: true })).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     for (const e of list) {
+      if (via && ++linked > treeLimits.linked) throw fail('BAD_INPUT', 'Ce skill contient trop d’entrées derrière des liens : il ne peut pas être comparé.');
       let p = path.join(d, e.name), st = null;
       if (e.isSymbolicLink()) {
         p = await fs.realpath(p).catch(() => null);
         st = p && within(p, root) ? await statOrNull(p) : null;
         if (!st || (st.isDirectory() && stack.includes(p))) continue;
       }
-      if (st ? st.isDirectory() : e.isDirectory()) { h.update('d\0' + rel + e.name + '\0'); await walk(p, rel + e.name + '/', [...stack, p]); } else if (st ? st.isFile() : e.isFile()) {
+      if (st ? st.isDirectory() : e.isDirectory()) { h.update('d\0' + rel + e.name + '\0'); await walk(p, rel + e.name + '/', [...stack, p], via || e.isSymbolicLink()); } else if (st ? st.isFile() : e.isFile()) {
         const data = await fs.readFile(p);
         h.update('f\0' + rel + e.name + '\0' + data.length + '\0');
         h.update(data);
       }
     }
   };
-  await walk(root, '', [root]);
+  await walk(root, '', [root], false);
   return h.digest('hex');
+}
+
+// Plafonds de l'empreinte « relu » (remplaçables par les tests).
+export const reviewLimits = { size: 50 * 1048576, entries: 5000 };
+// Lectures complètes faites par reviewScan (observé par les tests du cache).
+export const reviewStats = { reads: 0 };
+
+// Empreinte « relu » d'un dossier : { hash, outward }, ou null (limite dépassée, erreur de lecture).
+// La racine est résolue si c'est un lien ; aucun lien intérieur n'est suivi, il compte par son nom et sa cible.
+// Fichiers : chemin, contenu lu par morceaux, bit exécutable (sauf sous Windows). Fichiers spéciaux : nom et type, jamais ouverts.
+// outward : un lien sort du dossier, sa cible peut donc changer sans que l'empreinte change.
+export async function reviewScan(dir) {
+  try {
+    reviewStats.reads++;
+    const root = await fs.realpath(dir);
+    const h = crypto.createHash('sha256');
+    // Chaque champ porte sa longueur : deux contenus différents ne donnent jamais la même suite d'octets.
+    const field = (v) => { const b = Buffer.from(v); h.update(b.length + '\0'); h.update(b); };
+    const chunk = Buffer.alloc(64 * 1024);
+    let size = 0, entries = 0, outward = false;
+    const file = async (p, rel, l) => {
+      const f = await fs.open(p, FLAGS.O_RDONLY | (FLAGS.O_NOFOLLOW || 0) | (FLAGS.O_NONBLOCK || 0));
+      try {
+        if (!(await f.stat()).isFile() || (size += l.size) > reviewLimits.size) throw new Error('refus');
+        field('f'); field(rel); field(process.platform !== 'win32' && l.mode & 0o111 ? 'x' : '-');
+        h.update(l.size + '\0');
+        let read = 0;
+        for (;;) {
+          const { bytesRead } = await f.read(chunk, 0, chunk.length, null);
+          if (!bytesRead) break;
+          if ((read += bytesRead) > l.size) throw new Error('fichier changé');
+          h.update(chunk.subarray(0, bytesRead));
+        }
+        if (read !== l.size) throw new Error('fichier changé');
+      } finally { await f.close(); }
+    };
+    const walk = async (d, rel) => {
+      for (const name of (await fs.readdir(d)).sort()) {
+        if (++entries > reviewLimits.entries) throw new Error('trop d’entrées');
+        const p = path.join(d, name), r = rel + name;
+        const l = await fs.lstat(p);
+        if (l.isSymbolicLink()) {
+          const target = await fs.readlink(p);
+          // Cible résolue ; lien cassé : la cible telle qu'elle est écrite.
+          const real = await fs.realpath(p).catch(() => path.resolve(d, target));
+          if (!within(real, root)) outward = true;
+          field('l'); field(r); field(target);
+        } else if (l.isDirectory()) { field('d'); field(r); await walk(p, r + '/'); }
+        else if (l.isFile()) await file(p, r, l);
+        else { field('o'); field(r); field(l.isFIFO() ? 'fifo' : l.isSocket() ? 'socket' : l.isBlockDevice() ? 'bloc' : l.isCharacterDevice() ? 'caractère' : 'autre'); }
+      }
+    };
+    await walk(root, '');
+    return { hash: h.digest('hex'), outward };
+  } catch {
+    return null;
+  }
+}
+// Résultats de reviewScan gardés en mémoire, par dossier. La clé vient d'un parcours lstat (chemin, type, taille,
+// mtime, ctime, mode, cible des liens) : le contenu n'est relu que si elle change.
+const scans = new Map();
+const SCANS_MAX = 1000;
+
+// Clé d'un dossier, ou null : plafonds dépassés ou dossier illisible.
+async function scanKey(root) {
+  const h = crypto.createHash('sha256').update(reviewLimits.size + ' ' + reviewLimits.entries);
+  let entries = 0, size = 0;
+  const walk = async (d, rel) => {
+    for (const name of (await fs.readdir(d)).sort()) {
+      if (++entries > reviewLimits.entries) throw new Error('trop d’entrées');
+      const p = path.join(d, name), r = rel + name;
+      const l = await fs.lstat(p, { bigint: true });
+      h.update([r, l.mode, l.size, l.mtimeNs, l.ctimeNs, l.ino].join('\0') + '\0');
+      if (l.isSymbolicLink()) {
+        const target = await fs.readlink(p);
+        // Un lien peut sortir du dossier sans changer lui-même : la réponse fait partie de la clé.
+        const real = await fs.realpath(p).catch(() => path.resolve(d, target));
+        h.update(target + '\0' + within(real, root) + '\0');
+      } else if (l.isDirectory()) await walk(p, r + '/');
+      else if (l.isFile() && (size += Number(l.size)) > reviewLimits.size) throw new Error('trop gros');
+    }
+  };
+  try { await walk(root, ''); } catch { return null; }
+  return h.digest('hex');
+}
+
+// reviewScan avec cache, pour l'état (lu souvent). Les échecs ne sont pas gardés.
+export async function cachedReviewScan(dir) {
+  const root = await fs.realpath(dir).catch(() => null);
+  if (!root) return null;
+  const key = await scanKey(root);
+  if (key === null) return null;
+  const hit = scans.get(root);
+  if (hit && hit.key === key) return hit.result;
+  const result = await reviewScan(root);
+  scans.delete(root);
+  if (result) {
+    scans.set(root, { key, result });
+    if (scans.size > SCANS_MAX) scans.delete(scans.keys().next().value);
+  }
+  return result;
+}
+
+// Empreinte qui peut porter une marque « relu » : null aussi quand un lien sort du dossier.
+export async function reviewHash(dir) {
+  const r = await reviewScan(dir);
+  return r && !r.outward ? r.hash : null;
+}
+
+// Lien posé pour un skill : sa cible finit par skills/<nom> ou universal/<nom>. Les autres liens d'un dossier
+// d'agent (outils, bibliothèques) ne sont jamais touchés.
+export async function skillLink(at, name) {
+  const target = await fs.readlink(at).catch(() => null);
+  if (target === null) return false;
+  const parts = target.replace(/\\/g, '/').replace(/\/+$/, '').split('/');
+  return parts.at(-1) === name && ['skills', 'universal'].includes(parts.at(-2));
 }
 
 // Vérification statique d'un dossier de skill, ou null si elle échoue.

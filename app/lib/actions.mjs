@@ -1,11 +1,12 @@
 // Actions sur la machine : installer, désinstaller, mettre à jour, vérifier, désactiver, réactiver.
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { cli, mapError, parseOutdated, session } from './worker.mjs';
 import { agentMap, listAgents } from './registry.mjs';
 import { backupKind, createBackup, loadMeta, writeLockEntry } from './backups.mjs';
 import { checkFile } from './inventory.mjs';
-import { AGENT_RE, NAME_RE, checkAgentId, checkName, checkSource, copyLink, copyTree, disabledDir, fail, fsMessage, homeOf, isSkillEntry, isTrackedSource, keyIn, linkDir, lockKeyFor, lockOf, lockSkills, lstatOrNull, mkdirp, readJson, renameRetry, retryBusy, rmOpts, safeJoin, scanOf, sharedDir, statOrNull, tmpDir, treeHash, within, writeJsonAtomic, folderOf } from './util.mjs';
+import { AGENT_RE, COPY_LIMIT, NAME_RE, checkAgentId, checkName, checkSource, copyLink, copyTree, disabledDir, fail, fsMessage, homeOf, isSkillEntry, isTrackedSource, keyIn, linkDir, lockKeyFor, lockOf, lockSkills, lstatOrNull, mkdirp, readJson, renameRetry, retryBusy, reviewHash, rmOpts, safeJoin, scanOf, sharedDir, statOrNull, tmpDir, treeHash, within, writeJsonAtomic, folderOf } from './util.mjs';
 
 // Règle du nom de dossier et clé du verrou : dans util.mjs (sans import circulaire avec backups.mjs), reprises ici.
 export { folderOf, lockKey, lockOf } from './util.mjs';
@@ -760,25 +761,6 @@ export async function update(opts = {}) {
 
 // --- Ce qui change ---
 
-// Fichiers d'un dossier, chemins relatifs avec des / : contenu lu (liens internes suivis, comme treeHash).
-async function filesOf(dir) {
-  const out = new Map();
-  const root = await fs.realpath(dir);
-  const walk = async (d, rel, stack) => {
-    for (const e of await fs.readdir(d, { withFileTypes: true })) {
-      let p = path.join(d, e.name), st = null;
-      if (e.isSymbolicLink()) {
-        p = await fs.realpath(p).catch(() => null);
-        st = p && (p === root || p.startsWith(root + path.sep)) ? await statOrNull(p) : null;
-        if (!st || (st.isDirectory() && stack.includes(p))) continue;
-      }
-      const isDir = st ? st.isDirectory() : e.isDirectory();
-      if (isDir) { if (e.name !== '.git') await walk(p, rel + e.name + '/', [...stack, p]); } else if (st ? st.isFile() : e.isFile()) out.set(rel + e.name, await fs.readFile(p));
-    }
-  };
-  await walk(root, '', [root]);
-  return out;
-}
 // Lignes ajoutées et retirées (comptées sans ordre : un aperçu, pas un diff exact).
 function lineCounts(a, b) {
   const split = (buf) => (buf ? buf.toString('utf8').replace(/\r\n/g, '\n').split('\n') : []);
@@ -789,6 +771,95 @@ function lineCounts(a, b) {
   let removed = 0;
   for (const n of old.values()) removed += n;
   return { added, removed };
+}
+
+// Plafonds de la comparaison (remplaçables par les tests).
+export const previewLimits = { entries: 5000, size: COPY_LIMIT };
+const TOO_MUCH = 'Ce skill contient trop de fichiers, de liens ou de données pour être comparé.';
+
+// Contenu d'un dossier pour la comparaison, chemins relatifs avec des /.
+// entries : fichier { data, exec }, lien { link, data?, broken?, outside? }, { special }, { git: empreinte }.
+// Les liens internes sont suivis (le paquet installe leur contenu) ; un lien sortant ou en boucle ne l'est pas.
+async function describe(dir) {
+  const entries = new Map(), dirs = new Set();
+  const root = await fs.realpath(dir);
+  let count = 0, size = 0;
+  const next = () => { if (++count > previewLimits.entries) throw fail('BAD_INPUT', TOO_MUCH); };
+  const read = async (p) => {
+    if ((size += (await fs.stat(p)).size) > previewLimits.size) throw fail('BAD_INPUT', TOO_MUCH);
+    return fs.readFile(p);
+  };
+  const exec = (mode) => process.platform !== 'win32' && !!(mode & 0o111);
+  const sorted = async (d) => (await fs.readdir(d)).sort();
+  // .git/ : une seule entrée, avec une empreinte de tout son contenu. Aucun lien suivi.
+  const gitHash = async (top) => {
+    const h = crypto.createHash('sha256');
+    const walk = async (d, rel) => {
+      for (const name of await sorted(d)) {
+        next();
+        const p = path.join(d, name), l = await fs.lstat(p);
+        h.update(rel + name + '\0' + (l.mode & 0o170111) + '\0');
+        if (l.isSymbolicLink()) h.update(await fs.readlink(p) + '\0');
+        else if (l.isDirectory()) await walk(p, rel + name + '/');
+        else if (l.isFile()) { const data = await read(p); h.update(data.length + '\0'); h.update(data); }
+      }
+    };
+    await walk(top, '');
+    return h.digest('hex');
+  };
+  const walk = async (d, rel, stack) => {
+    for (const name of await sorted(d)) {
+      next();
+      const p = path.join(d, name), r = rel + name, l = await fs.lstat(p);
+      if (l.isSymbolicLink()) {
+        const link = await fs.readlink(p);
+        const real = await fs.realpath(p).catch(() => null);
+        const st = real && within(real, root) ? await statOrNull(real) : null;
+        if (!st) entries.set(r, { link, broken: !real, outside: !!real });
+        else if (st.isDirectory()) {
+          entries.set(r, { link });
+          if (name !== '.git' && !stack.includes(real)) await walk(real, r + '/', [...stack, real]);
+        } else entries.set(r, st.isFile() ? { link, data: await read(real) } : { link, special: true });
+      } else if (l.isDirectory()) {
+        if (name === '.git') entries.set(r + '/', { git: await gitHash(p) });
+        else { dirs.add(r); await walk(p, r + '/', [...stack, p]); }
+      } else if (l.isFile()) entries.set(r, { data: await read(p), exec: exec(l.mode) });
+      else entries.set(r, { special: true });
+    }
+  };
+  await walk(root, '', [root]);
+  return { entries, dirs };
+}
+
+// Libellés de ce qui ne se voit pas dans les lignes : lien, bit exécutable, fichier spécial, .git/.
+function notes(x, y, was, is) {
+  const out = [];
+  const shown = (t) => t.replace(/[\u0000-\u001f\u007f]/g, '?').slice(0, 120);
+  if (x?.link !== y?.link) {
+    if (y?.link !== undefined) out.push((y.broken ? 'lien cassé vers ' : y.outside ? 'lien hors du skill vers ' : was ? 'devient un lien vers ' : 'lien vers ') + shown(y.link));
+    else out.push(is ? 'n’est plus un lien' : 'lien vers ' + shown(x.link));
+  }
+  if (x?.exec !== undefined && y?.exec !== undefined) { if (x.exec !== y.exec) out.push(y.exec ? 'devient exécutable' : 'n’est plus exécutable'); }
+  else if (!was && y?.exec) out.push('exécutable');
+  if (!!x?.special !== !!y?.special) out.push('fichier spécial');
+  if (x?.git || y?.git) out.push('dossier caché de git');
+  return out;
+}
+
+// Différences entre deux versions d'un dossier : [{ path, status, added, removed }]. path porte le libellé entre parenthèses.
+export async function diffDirs(before, after) {
+  const a = await describe(before), b = await describe(after);
+  const files = [];
+  for (const p of [...new Set([...a.entries.keys(), ...b.entries.keys()])].sort()) {
+    const x = a.entries.get(p), y = b.entries.get(p);
+    const was = !!x || a.dirs.has(p), is = !!y || b.dirs.has(p);
+    const same = x && y && x.link === y.link && x.exec === y.exec && !!x.special === !!y.special && x.git === y.git
+      && (x.data && y.data ? x.data.equals(y.data) : !x.data && !y.data);
+    if (same) continue;
+    const label = notes(x, y, was, is);
+    files.push({ path: p + (label.length ? ' (' + label.join(', ') + ')' : ''), status: !was ? 'added' : !is ? 'removed' : 'changed', ...lineCounts(x?.data, y?.data) });
+  }
+  return files;
 }
 
 // Aperçu d'une mise à jour : nouvelle version résolue dans un dossier de travail, comparée au contenu installé.
@@ -811,16 +882,13 @@ export async function preview(opts = {}) {
   try {
     const st = src.staged[0];
     if (!st || st.error) throw stageError(lk.key, lk.entry.source, (st && st.error) || {});
-    const [a, b] = await Promise.all([filesOf(current), filesOf(st.path)]);
-    const files = [];
-    for (const p of [...new Set([...a.keys(), ...b.keys()])].sort()) {
-      const x = a.get(p), y = b.get(p);
-      if (x && y && x.equals(y)) continue;
-      files.push({ path: p, status: !x ? 'added' : !y ? 'removed' : 'changed', ...lineCounts(x, y) });
-    }
+    const files = await diffDirs(current, st.path);
     const scan = checkStaged(st.path);
     const old = scanOf(current);
-    return { name, files, scan: { verdict: scan.verdict, findings: scan.findings }, scanOld: { verdict: old ? old.verdict : null }, same: files.length === 0 };
+    // Empreinte de la nouvelle version, calculée avant le retrait du dossier de travail (« Garder ma version »).
+    // null quand un lien sort du dossier ou que le contenu dépasse les plafonds : la version n'est pas marquable.
+    const hash = await reviewHash(st.path);
+    return { hash, name, files, scan: { verdict: scan.verdict, findings: scan.findings }, scanOld: { verdict: old ? old.verdict : null }, same: files.length === 0 };
   } finally {
     await closeSource(src);
   }
@@ -943,7 +1011,7 @@ const hiddenNear = (at, tag) => path.join(path.dirname(at), '.sa-' + tag + '-' +
 
 // Efface l'ancienne entrée écartée par swapIn : deux essais. Encore là : déplacée sous ~/.skill-advisor/tmp
 // (balayé au démarrage), sinon laissée en place ; dans les deux cas, ctx.warnings le dit.
-async function dropOld(old, name, ctx = {}) {
+export async function dropOld(old, name, ctx = {}) {
   for (let i = 0; i < 2; i++) {
     try { await io.drop(old); return; } catch { if (i === 0) await new Promise((r) => setTimeout(r, 150)); }
   }
@@ -963,7 +1031,7 @@ async function dropOld(old, name, ctx = {}) {
 // Pose une entrée neuve à la place de at : préparée sous un nom caché voisin, puis renommée.
 // L'ancienne entrée est écartée, puis effacée ; elle revient si le renommage échoue. Jamais de skill à moitié écrit.
 // ctx = { home, warnings } : où ranger l'ancienne entrée si elle résiste, et où le dire.
-async function swapIn(at, make, ctx = {}) {
+export async function swapIn(at, make, ctx = {}) {
   await fs.mkdir(path.dirname(at), { recursive: true });
   const tmp = hiddenNear(at, 'apply');
   const old = (await lstatOrNull(at)) ? hiddenNear(at, 'old') : null;

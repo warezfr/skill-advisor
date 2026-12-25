@@ -949,5 +949,35 @@ function clickEv(target) { return Object.assign(keyEv(''), { target }); }
   ok(/déjà présents|Déjà installé/.test(C.drawerHTML()), 'demo config : tout est déjà là');
 }
 
+/* ======================================================= « Aligner » : la sauvegarde replace se restaure par-dessus le lien */
+{
+  const rep = (id, extra) => ({ id, label: id, note: '', origin: 'replace', at: '2026-11-13T09:00:00.000Z', size: 10,
+    items: [{ name: 'alpha', src: null, agents: ['claude-code'], verdict: 'vert' }], name: 'alpha', agents: ['claude-code'], ...extra });
+  for (const screen of ['Mes skills', 'Sauvegardes']) {
+    const w = await liveWin();
+    const id = '20261225-090000-alpha';
+    w.srv.state.backups = [rep(id), ...w.srv.state.backups];
+    await w.SA.live.refresh();
+    const posts = () => w.srv.log.filter((c) => c.url === '/api/backups/restore').map((c) => c.body);
+    const rouge = { status: 409, body: { error: 'ROUGE', message: 'Motif à risque.', names: ['alpha'] } };
+    w.srv.failNext = null;
+    let first, yes;
+    if (screen === 'Mes skills') {
+      w.SA.state.route = 'gestion';
+      const g = mountGestion(w.SA);
+      first = () => g.click({ 'data-gs-restore': '0' });
+      yes = () => g.click({ 'data-gs-rg-ok': '' });
+    } else {
+      first = async () => { await w.V._do.restore(id); };
+      yes = async () => { await w.V._do.confirmRestore(); };
+    }
+    await tick(20);
+    w.srv.failNext = rouge;
+    await first();
+    await yes();
+    eq(posts(), [{ id, over: 'link' }, { id, over: 'link', force: ['alpha'] }], screen + ' : over « link » pour une sauvegarde replace, gardé avec force');
+  }
+}
+
 console.log(`${checks} checks, ${fails} failure(s)`);
 process.exit(fails ? 1 : 0);

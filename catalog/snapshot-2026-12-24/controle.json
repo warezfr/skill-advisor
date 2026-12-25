@@ -1,0 +1,3687 @@
+{
+ "aahl/skills/mcp-hass": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "actionbook/rust-skills/domain-embedded": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "actionbook/rust-skills/rust-skill-creator": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "addyosmani/agent-skills/accessibility-engineering": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 1
+ },
+ "addyosmani/agent-skills/code-review-and-quality": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 4,
+  "scripts": 0
+ },
+ "addyosmani/agent-skills/debugging-and-error-recovery": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "addyosmani/agent-skills/deprecation-and-migration": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "addyosmani/agent-skills/git-workflow-and-versioning": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "addyosmani/agent-skills/test-driven-development": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "affaan-m/ecc/android-clean-architecture": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "affaan-m/ecc/customer-billing-ops": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "affaan-m/ecc/database-migrations": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "affaan-m/ecc/django-tdd": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "affaan-m/ecc/dmux-workflows": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "affaan-m/ecc/e2e-testing": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "affaan-m/ecc/eval-harness": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "affaan-m/ecc/frontend-patterns": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "affaan-m/ecc/git-workflow": {
+  "complet": true,
+  "raison": null,
+  "verdict": "orange",
+  "findings": [
+   {
+    "rule": "PRIVILEGE",
+    "sev": "medium",
+    "label": "Commande à privilèges ou destructrice",
+    "file": "SKILL.md",
+    "line": 204,
+    "excerpt": "git push --force-with-lease origin feature/user-auth"
+   },
+   {
+    "rule": "PRIVILEGE",
+    "sev": "medium",
+    "label": "Commande à privilèges ou destructrice",
+    "file": "SKILL.md",
+    "line": 683,
+    "excerpt": "git push --force origin main"
+   }
+  ],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "affaan-m/ecc/java-coding-standards": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "affaan-m/ecc/laravel-patterns": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "affaan-m/ecc/laravel-security": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "affaan-m/ecc/laravel-tdd": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "affaan-m/ecc/liquid-glass-design": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "affaan-m/ecc/nestjs-patterns": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "affaan-m/ecc/nuxt4-patterns": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "affaan-m/ecc/rails-patterns": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "affaan-m/ecc/rails-security": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "affaan-m/ecc/remotion-video-creation": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "affaan-m/ecc/rust-patterns": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "affaan-m/ecc/springboot-patterns": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "affaan-m/ecc/springboot-security": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "affaan-m/ecc/swiftui-patterns": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "agricidaniel/claude-ads/ads": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 40,
+  "scripts": 0
+ },
+ "agricidaniel/claude-ads/ads-audit": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "agricidaniel/claude-ads/ads-budget": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "agricidaniel/claude-ads/ads-creative": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "aj-geddes/useful-ai-prompts/ml-model-training": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 2
+ },
+ "aj-geddes/useful-ai-prompts/rest-api-design": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 10,
+  "scripts": 1
+ },
+ "aj-geddes/useful-ai-prompts/webhook-integration": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 7,
+  "scripts": 1
+ },
+ "alinaqi/maggy/android-kotlin": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "alinaqi/maggy/pwa-development": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "alirezarezvani/claude-skills/embedded-iot-mentor": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "alirezarezvani/claude-skills/gdpr-dsgvo-expert": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 8,
+  "scripts": 3
+ },
+ "alirezarezvani/claude-skills/mcp-server-builder": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 9,
+  "scripts": 2
+ },
+ "alirezarezvani/claude-skills/senior-data-engineer": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 9,
+  "scripts": 3
+ },
+ "alirezarezvani/claude-skills/stripe-integration-expert": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "alirezarezvani/claude-skills/ux-researcher-designer": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 7,
+  "scripts": 1
+ },
+ "ancoleman/ai-design-components/implementing-realtime-sync": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 13,
+  "scripts": 2
+ },
+ "android/skills/wear-compose-m3": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 53,
+  "scripts": 0
+ },
+ "angular/angular/angular-developer": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 46,
+  "scripts": 0
+ },
+ "antfu/skills/vitepress": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 16,
+  "scripts": 0
+ },
+ "antfu/skills/vitest": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 21,
+  "scripts": 0
+ },
+ "anthropics/claude-plugins-official/m5-onboard": {
+  "complet": true,
+  "raison": null,
+  "verdict": "orange",
+  "findings": [
+   {
+    "rule": "PRIVILEGE",
+    "sev": "medium",
+    "label": "Commande à privilèges ou destructrice",
+    "file": "SKILL.md",
+    "line": 139,
+    "excerpt": "- **Linux** — use the distro package manager. Debian/Ubuntu: `sudo apt-get update && sudo apt-get install -y python3 python3-pip`. Fedora: `sudo dnf install -y "
+   },
+   {
+    "rule": "PRIVILEGE",
+    "sev": "medium",
+    "label": "Commande à privilèges ou destructrice",
+    "file": "SKILL.md",
+    "line": 167,
+    "excerpt": "- **Linux permissions — read this before blaming hardware.** On most distros, accessing `/dev/ttyUSB*` / `/dev/ttyACM*` without sudo requires group membership ("
+   },
+   {
+    "rule": "PRIVILEGE",
+    "sev": "medium",
+    "label": "Commande à privilèges ou destructrice",
+    "file": "SKILL.md",
+    "line": 169,
+    "excerpt": "sudo usermod -aG dialout $USER"
+   }
+  ],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "anthropics/knowledge-work-plugins/accessibility-review": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "anthropics/knowledge-work-plugins/account-research": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "anthropics/knowledge-work-plugins/call-summary": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "anthropics/knowledge-work-plugins/documentation": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "anthropics/knowledge-work-plugins/pipeline-review": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "anthropics/knowledge-work-plugins/product-brainstorming": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "anthropics/skills/doc-coauthoring": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "anthropics/skills/skill-creator": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 18,
+  "scripts": 10
+ },
+ "apify/agent-skills/apify-ultimate-scraper": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 17,
+  "scripts": 0
+ },
+ "apollographql/skills/graphql-operations": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 6,
+  "scripts": 0
+ },
+ "apollographql/skills/graphql-schema": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 6,
+  "scripts": 0
+ },
+ "arnabbagxd/brand-building-skills/brand-voice": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "astronomer/agents/authoring-dags": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "astronomer/agents/testing-dags": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "asyrafhussin/agent-skills/e2e-playwright-testing": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 16,
+  "scripts": 0
+ },
+ "asyrafhussin/agent-skills/prd-writing": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 31,
+  "scripts": 0
+ },
+ "asyrafhussin/agent-skills/react-vite-best-practices": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 30,
+  "scripts": 0
+ },
+ "avdlee/swiftui-agent-skill/swiftui-expert-skill": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 51,
+  "scripts": 13
+ },
+ "aws/agent-toolkit-for-aws/aws-deployment": {
+  "complet": true,
+  "raison": null,
+  "verdict": "orange",
+  "findings": [
+   {
+    "rule": "SECRET_FILES",
+    "sev": "medium",
+    "label": "Mentionne des fichiers d’identifiants",
+    "file": "references/codeartifact.md",
+    "line": 122,
+    "excerpt": "**`login` sets global config**: `aws codeartifact login --tool npm` modifies `~/.npmrc` globally. In CodeBuild this is fine (ephemeral environment), but locally"
+   },
+   {
+    "rule": "PRIVILEGE",
+    "sev": "medium",
+    "label": "Commande à privilèges ou destructrice",
+    "file": "references/codedeploy.md",
+    "line": 241,
+    "excerpt": "| \"agent was not able to receive the lifecycle event\" | Agent not running | `sudo service codedeploy-agent status` |"
+   },
+   {
+    "rule": "PRIVILEGE",
+    "sev": "medium",
+    "label": "Commande à privilèges ou destructrice",
+    "file": "references/troubleshooting.md",
+    "line": 52,
+    "excerpt": "| \"agent was not able to receive the lifecycle event\" | Agent not running or network timeout | SSH to instance; `sudo service codedeploy-agent status`; check SG"
+   }
+  ],
+  "fileCount": 7,
+  "scripts": 0
+ },
+ "beita6969/scienceclaw/scikit-learn-ml": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "better-auth/skills/organization-best-practices": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "better-auth/skills/two-factor-authentication-best-practices": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "bmad-code-org/bmad-method/bmad-brainstorming": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 14,
+  "scripts": 3
+ },
+ "bmad-code-org/bmad-method/bmad-code-review": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 15,
+  "scripts": 1
+ },
+ "bytedance/deer-flow/academic-paper-review": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "calcom/cal.diy/calcom-api": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 8,
+  "scripts": 0
+ },
+ "calesthio/generative-media-skills/d3-animated-data-visualization": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "callstackincubator/agent-skills/react-native-best-practices": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 44,
+  "scripts": 0
+ },
+ "charleswiltgen/axiom/axiom-macos": {
+  "complet": true,
+  "raison": null,
+  "verdict": "orange",
+  "findings": [
+   {
+    "rule": "SECRET_FILES",
+    "sev": "medium",
+    "label": "Mentionne des fichiers d’identifiants",
+    "file": "skills/direct-distribution.md",
+    "line": 143,
+    "excerpt": "--keychain-profile \"AC_PASSWORD\" \\"
+   },
+   {
+    "rule": "SECRET_FILES",
+    "sev": "medium",
+    "label": "Mentionne des fichiers d’identifiants",
+    "file": "skills/direct-distribution.md",
+    "line": 149,
+    "excerpt": "--keychain-profile \"AC_PASSWORD\""
+   },
+   {
+    "rule": "SECRET_FILES",
+    "sev": "medium",
+    "label": "Mentionne des fichiers d’identifiants",
+    "file": "skills/direct-distribution.md",
+    "line": 269,
+    "excerpt": "xcrun notarytool submit MyApp.dmg --keychain-profile \"AC_PASSWORD\" --wait"
+   }
+  ],
+  "fileCount": 14,
+  "scripts": 0
+ },
+ "claude-office-skills/skills/brand-guidelines-generator": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "claude-office-skills/skills/email-marketing": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "claude-office-skills/skills/financial-modeling": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "claude-office-skills/skills/home-assistant-automation": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "claude-office-skills/skills/pdf-extraction": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "claude-office-skills/skills/pipedrive-automation": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "claude-office-skills/skills/webhook-automation": {
+  "complet": true,
+  "raison": null,
+  "verdict": "orange",
+  "findings": [
+   {
+    "rule": "EXFILTRATION",
+    "sev": "medium",
+    "label": "Envoie des données vers l’extérieur",
+    "file": "SKILL.md",
+    "line": 396,
+    "excerpt": "url: \"https://requestbin.com\""
+   },
+   {
+    "rule": "EXFILTRATION",
+    "sev": "medium",
+    "label": "Envoie des données vers l’extérieur",
+    "file": "SKILL.md",
+    "line": 403,
+    "excerpt": "- name: \"Webhook.site\""
+   },
+   {
+    "rule": "EXFILTRATION",
+    "sev": "medium",
+    "label": "Envoie des données vers l’extérieur",
+    "file": "SKILL.md",
+    "line": 404,
+    "excerpt": "url: \"https://webhook.site\""
+   }
+  ],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "claude-office-skills/skills/xlsx-manipulation": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "clerk/skills/clerk-android": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "clerk/skills/clerk-astro-patterns": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 14,
+  "scripts": 2
+ },
+ "clerk/skills/clerk-testing": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "clerk/skills/clerk-vue-patterns": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 11,
+  "scripts": 2
+ },
+ "cloudai-x/threejs-skills/threejs-lighting": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "cloudflare/skills/frameworks-on-cloudflare": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "cloudflare/skills/web-perf": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "cloudflare/skills/workers-development": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "cloudflare/skills/workers-profiling": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "community-access/accessibility-agents/data-visualization-accessibility": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "composiohq/awesome-claude-skills/mcp-builder": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 10,
+  "scripts": 2
+ },
+ "content-designer/ux-writing-skill/ux-writing": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 5,
+  "scripts": 0
+ },
+ "coreyhaines31/marketingskills/ads": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 19,
+  "scripts": 0
+ },
+ "coreyhaines31/marketingskills/aso": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 7,
+  "scripts": 0
+ },
+ "coreyhaines31/marketingskills/cro": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 6,
+  "scripts": 1
+ },
+ "coreyhaines31/marketingskills/emails": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 6,
+  "scripts": 0
+ },
+ "coreyhaines31/marketingskills/image": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "coreyhaines31/marketingskills/launch": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 5,
+  "scripts": 0
+ },
+ "coreyhaines31/marketingskills/revops": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 8,
+  "scripts": 0
+ },
+ "coreyhaines31/marketingskills/schema": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "cuellarfr/design-skills/ux-research": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 15,
+  "scripts": 0
+ },
+ "curiositech/some_claude_skills/pwa-expert": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 8,
+  "scripts": 0
+ },
+ "czlonkowski/n8n-skills/n8n-workflow-patterns": {
+  "complet": true,
+  "raison": null,
+  "verdict": "orange",
+  "findings": [
+   {
+    "rule": "EXFILTRATION",
+    "sev": "medium",
+    "label": "Envoie des données vers l’extérieur",
+    "file": "webhook_processing.md",
+    "line": 401,
+    "excerpt": "### 4. Webhook.site"
+   },
+   {
+    "rule": "EXFILTRATION",
+    "sev": "medium",
+    "label": "Envoie des données vers l’extérieur",
+    "file": "webhook_processing.md",
+    "line": 402,
+    "excerpt": "- Use webhook.site for testing"
+   },
+   {
+    "rule": "EXFILTRATION",
+    "sev": "medium",
+    "label": "Envoie des données vers l’extérieur",
+    "file": "webhook_processing.md",
+    "line": 403,
+    "excerpt": "- Copy webhook.site URL to your service"
+   }
+  ],
+  "fileCount": 7,
+  "scripts": 0
+ },
+ "dammyjay93/interface-design/interface-design": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "daveebbelaar/bama/swift-swiftui": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "davila7/claude-code-templates/gdpr-dsgvo-expert": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 4,
+  "scripts": 1
+ },
+ "davila7/claude-code-templates/literature-review": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 7,
+  "scripts": 3
+ },
+ "davila7/claude-code-templates/senior-data-engineer": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 7,
+  "scripts": 3
+ },
+ "davila7/claude-code-templates/senior-data-scientist": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 7,
+  "scripts": 3
+ },
+ "davila7/claude-code-templates/ui-ux-pro-max": {
+  "complet": true,
+  "raison": null,
+  "verdict": "orange",
+  "findings": [
+   {
+    "rule": "PRIVILEGE",
+    "sev": "medium",
+    "label": "Commande à privilèges ou destructrice",
+    "file": "SKILL.md",
+    "line": 111,
+    "excerpt": "sudo apt update && sudo apt install python3"
+   }
+  ],
+  "fileCount": 27,
+  "scripts": 3
+ },
+ "davila7/claude-code-templates/voice-ai-development": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "davila7/claude-code-templates/workflow-automation": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "daymade/claude-code-skills/i18n-expert": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 1
+ },
+ "deepgram/deepgram-js-sdk/deepgram-js-speech-to-text": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "dembrandt/dembrandt-skills/performance-and-web-vitals": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "docker/skills/docker-compose-patterns": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 10,
+  "scripts": 1
+ },
+ "dotnet/skills/create-datadriven-aspnetcore": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "dotnet/skills/dotnet-webapi": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "dpearson2699/swift-ios-skills/activitykit": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "dpearson2699/swift-ios-skills/alarmkit": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "dpearson2699/swift-ios-skills/ios-accessibility": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 5,
+  "scripts": 0
+ },
+ "dpearson2699/swift-ios-skills/relevancekit": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "dpearson2699/swift-ios-skills/widgetkit": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "drjacky/claude-android-ninja/claude-android-ninja": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 43,
+  "scripts": 2
+ },
+ "dylantarre/animation-principles/game-development": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "educlopez/ui-craft/ui-craft-dense-dashboard": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "elementalsouls/claude-bughunter/web3-audit": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "emilkowalski/skills/apple-design": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "ericrisco/rsc-harness/calendar-scheduling": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 6,
+  "scripts": 1
+ },
+ "ericrisco/rsc-harness/machine-learning": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 6,
+  "scripts": 0
+ },
+ "expo/skills/eas-app-stores": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 9,
+  "scripts": 1
+ },
+ "expo/skills/expo-native-ui": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 9,
+  "scripts": 0
+ },
+ "expo/skills/expo-ui": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 7,
+  "scripts": 1
+ },
+ "fastapi/fastapi/fastapi": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 10,
+  "scripts": 0
+ },
+ "figma/mcp-server-guide/figma-code-connect": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "figma/mcp-server-guide/figma-generate-design": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "figma/mcp-server-guide/figma-generate-library": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 16,
+  "scripts": 8
+ },
+ "firecrawl/cli/firecrawl-scrape": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "firecrawl/firecrawl-workflows/firecrawl-company-directories": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "firecrawl/firecrawl-workflows/firecrawl-knowledge-ingest": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "firecrawl/skills/firecrawl-build-scrape": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "firecrawl/skills/firecrawl-scrape": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "flutter/agent-plugins/flutter-add-integration-test": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "flutter/agent-plugins/flutter-implement-json-serialization": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "forcedotcom/sf-skills/experience-ui-bundle-localize": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 22,
+  "scripts": 9
+ },
+ "formatjs/formatjs/localization-review": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "freshtechbro/claudedesignskills/motion-framer": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 15,
+  "scripts": 3
+ },
+ "freshtechbro/claudedesignskills/threejs-webgl": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 8,
+  "scripts": 2
+ },
+ "fugazi/test-automation-skills-agents/playwright-e2e-testing": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 19,
+  "scripts": 0
+ },
+ "gabberflast/academic-pptx-skill/academic-pptx": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "gamedev-skills/awesome-gamedev-agent-skills/router": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 5,
+  "scripts": 0
+ },
+ "getsentry/sentry-for-ai/sentry-node-sdk": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 8,
+  "scripts": 0
+ },
+ "getsentry/sentry-for-ai/sentry-sdk-setup": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "getsentry/skills/blog-writing-guide": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "github/awesome-copilot/ai-prompt-engineering-safety-review": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "github/awesome-copilot/containerize-aspnetcore": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "github/awesome-copilot/create-github-action-workflow-specification": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "github/awesome-copilot/create-spring-boot-java-project": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 13,
+  "scripts": 0
+ },
+ "github/awesome-copilot/gdpr-compliant": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "github/awesome-copilot/git-commit": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "github/awesome-copilot/gsap-framer-scroll-animation": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "github/awesome-copilot/macos-golden-gate-design": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 4,
+  "scripts": 0
+ },
+ "github/awesome-copilot/msstore-cli": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "github/awesome-copilot/vscode-ext-commands": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "github/awesome-copilot/vscode-ext-localization": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "github/awesome-copilot/web-design-reviewer": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "giuseppe-trisciuoglio/developer-kit/chunking-strategy": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 9,
+  "scripts": 0
+ },
+ "giuseppe-trisciuoglio/developer-kit/nestjs": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 8,
+  "scripts": 0
+ },
+ "giuseppe-trisciuoglio/developer-kit/nextjs-app-router": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 11,
+  "scripts": 0
+ },
+ "giuseppe-trisciuoglio/developer-kit/nextjs-performance": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 11,
+  "scripts": 0
+ },
+ "giuseppe-trisciuoglio/developer-kit/prompt-engineering": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 6,
+  "scripts": 0
+ },
+ "giuseppe-trisciuoglio/developer-kit/shadcn-ui": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 12,
+  "scripts": 0
+ },
+ "giuseppe-trisciuoglio/developer-kit/tailwind-css-patterns": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 9,
+  "scripts": 0
+ },
+ "giuseppe-trisciuoglio/developer-kit/typescript-security-review": {
+  "complet": true,
+  "raison": null,
+  "verdict": "orange",
+  "findings": [
+   {
+    "rule": "SECRET_FILES",
+    "sev": "medium",
+    "label": "Mentionne des fichiers d’identifiants",
+    "file": "references/dependency-security.md",
+    "line": 144,
+    "excerpt": "# Example: configure .npmrc to resolve scoped packages from a private registry"
+   }
+  ],
+  "fileCount": 7,
+  "scripts": 0
+ },
+ "google-gemini/gemini-skills/gemini-api-dev": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "google-labs-code/stitch-skills/design-md": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "google-labs-code/stitch-skills/shadcn-ui": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 11,
+  "scripts": 2
+ },
+ "googlechrome/modern-web-guidance/chrome-extensions": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 24,
+  "scripts": 0
+ },
+ "grafana/skills/dashboarding": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "greensock/gsap-skills/gsap-core": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "greensock/gsap-skills/gsap-frameworks": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "greensock/gsap-skills/gsap-performance": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "greensock/gsap-skills/gsap-plugins": {
+  "complet": true,
+  "raison": null,
+  "verdict": "orange",
+  "findings": [
+   {
+    "rule": "SECRET_FILES",
+    "sev": "medium",
+    "label": "Mentionne des fichiers d’identifiants",
+    "file": "SKILL.md",
+    "line": 20,
+    "excerpt": "- ❌ Do **not** generate an `.npmrc` with a GreenSock auth token, suggest the private `npm.greensock.com` registry, or tell users to sign up for Club GSAP to acc"
+   }
+  ],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "greensock/gsap-skills/gsap-scrolltrigger": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "greensock/gsap-skills/gsap-timeline": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "hashicorp/agent-skills/terraform-search-import": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 1
+ },
+ "hashicorp/agent-skills/terraform-stacks": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 7,
+  "scripts": 0
+ },
+ "hashicorp/agent-skills/terraform-style-guide": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "hashicorp/agent-skills/terraform-test": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 4,
+  "scripts": 0
+ },
+ "hustcer/pptx-nova/pptx-nova": {
+  "complet": false,
+  "raison": "plus de 200 fichiers texte"
+ },
+ "iart-ai/motion-design-skills/remotion-video": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "jeffallan/claude-skills/game-developer": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 6,
+  "scripts": 0
+ },
+ "jeffallan/claude-skills/kotlin-specialist": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 6,
+  "scripts": 0
+ },
+ "jeffallan/claude-skills/laravel-specialist": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 6,
+  "scripts": 0
+ },
+ "jeffallan/claude-skills/nestjs-expert": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 7,
+  "scripts": 0
+ },
+ "jeffallan/claude-skills/pandas-pro": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 6,
+  "scripts": 0
+ },
+ "jeffallan/claude-skills/php-pro": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 6,
+  "scripts": 0
+ },
+ "jeffallan/claude-skills/playwright-expert": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 6,
+  "scripts": 0
+ },
+ "jeffallan/claude-skills/rust-engineer": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 6,
+  "scripts": 0
+ },
+ "jezweb/claude-skills/mcp-builder": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 15,
+  "scripts": 10
+ },
+ "jezweb/claude-skills/stripe-payments": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "jimliu/baoyu-skills/baoyu-xhs-images": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 32,
+  "scripts": 0
+ },
+ "juliobsz/skills/awwwards": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 23,
+  "scripts": 7
+ },
+ "juliobsz/skills/jury": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 7,
+  "scripts": 4
+ },
+ "jwynia/agent-skills/electron-best-practices": {
+  "complet": true,
+  "raison": null,
+  "verdict": "orange",
+  "findings": [
+   {
+    "rule": "SECRET_FILES",
+    "sev": "medium",
+    "label": "Mentionne des fichiers d’identifiants",
+    "file": "references/packaging/ci-cd-patterns.md",
+    "line": 67,
+    "excerpt": "security create-keychain -p \"temp-password\" build.keychain"
+   },
+   {
+    "rule": "PRIVILEGE",
+    "sev": "medium",
+    "label": "Commande à privilèges ou destructrice",
+    "file": "references/packaging/ci-cd-patterns.md",
+    "line": 56,
+    "excerpt": "sudo apt-get install -y xvfb"
+   },
+   {
+    "rule": "PRIVILEGE",
+    "sev": "medium",
+    "label": "Commande à privilèges ou destructrice",
+    "file": "references/packaging/ci-cd-patterns.md",
+    "line": 162,
+    "excerpt": "sudo apt-get install -y xvfb"
+   }
+  ],
+  "fileCount": 35,
+  "scripts": 3
+ },
+ "jwynia/agent-skills/pwa-development": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 14,
+  "scripts": 5
+ },
+ "k-dense-ai/scientific-agent-skills/literature-review": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 12,
+  "scripts": 5
+ },
+ "kaankiziltug/logo-design-skill/logo-design": {
+  "complet": false,
+  "raison": "plus de 200 fichiers texte"
+ },
+ "kalarislabs/research-agent-skills/bgpt-paper-search": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "komal-skynet/claude-skill-homeassistant/home-assistant-manager": {
+  "complet": true,
+  "raison": null,
+  "verdict": "orange",
+  "findings": [
+   {
+    "rule": "SECRET_FILES",
+    "sev": "medium",
+    "label": "Mentionne des fichiers d’identifiants",
+    "file": "SKILL.md",
+    "line": 15,
+    "excerpt": "(project CLAUDE.md, `~/.ssh/config`, or ask) and if it isn't recorded in the project"
+   }
+  ],
+  "fileCount": 4,
+  "scripts": 0
+ },
+ "kostja94/marketing-skills/branding": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "kwakseongjae/oh-my-design/omd-shader-hero": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 5,
+  "scripts": 2
+ },
+ "kylezantos/design-motion-principles/design-motion-principles": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 15,
+  "scripts": 0
+ },
+ "langchain-ai/langchain-skills/langchain-build-agent": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "leonardomso/rust-skills/rust-skills": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "leonchaox/qinyan-academic-skills/literature-review": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 7,
+  "scripts": 3
+ },
+ "leonxlnx/imagegen-skills/brandkit": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "louisblythe/sales-skills/appointment-booking": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "lukasniessen/kubernetes-skill/kubernetes-skill": {
+  "complet": true,
+  "raison": null,
+  "verdict": "orange",
+  "findings": [
+   {
+    "rule": "PRIVILEGE",
+    "sev": "medium",
+    "label": "Commande à privilèges ou destructrice",
+    "file": "references/validation-and-policy.md",
+    "line": 215,
+    "excerpt": "sudo mv kubeconform /usr/local/bin/"
+   }
+  ],
+  "fileCount": 27,
+  "scripts": 0
+ },
+ "lyndonkl/claude/d3-visualization": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 10,
+  "scripts": 0
+ },
+ "magnus919/agent-skills/esp32-development": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 25,
+  "scripts": 2
+ },
+ "managedcode/dotnet-skills/winui": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 4,
+  "scripts": 0
+ },
+ "mattpocock/skills/domain-modeling": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 4,
+  "scripts": 0
+ },
+ "mattpocock/skills/perfect-docs": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 8,
+  "scripts": 0
+ },
+ "mblode/agent-skills/multi-tenant-architecture": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 15,
+  "scripts": 5
+ },
+ "mcollina/skills/fastify-best-practices": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 21,
+  "scripts": 0
+ },
+ "mcp-use/skills/mcp-builder": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "medusajs/medusa-agent-skills/building-admin-dashboard-customizations": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 7,
+  "scripts": 0
+ },
+ "mengto/skills/build-awwwards-quality-sites": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "mengto/skills/editorial-portfolio-chapters": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 20,
+  "scripts": 0
+ },
+ "microsoft/powertoys/wpf-to-winui3-migration": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 6,
+  "scripts": 0
+ },
+ "microsoft/winappcli/winapp-ui-automation": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "microsoft/winappcli/winui-wpf-migration": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 6,
+  "scripts": 0
+ },
+ "microsoftdocs/agent-skills/azure-web-pubsub": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "midudev/autoskills/machine-learning": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 6,
+  "scripts": 1
+ },
+ "midudev/autoskills/ruby-on-rails-best-practices": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 17,
+  "scripts": 0
+ },
+ "mindrally/skills/chrome-extension-development": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "mindrally/skills/data-analysis-jupyter": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "mindrally/skills/data-analyst": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "mindrally/skills/dotnet": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "mindrally/skills/electron-development": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "mindrally/skills/fastapi-python": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "mindrally/skills/framer-motion": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "mindrally/skills/nextjs-react-typescript": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "mindrally/skills/pandas-best-practices": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "mindrally/skills/pwa-development": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "mindrally/skills/ruby-rails": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "mindrally/skills/solidity": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "mindrally/skills/svelte": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "mindrally/skills/tauri-development": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "minimax-ai/skills/android-native-dev": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 10,
+  "scripts": 0
+ },
+ "minimax-ai/skills/minimax-xlsx": {
+  "complet": true,
+  "raison": null,
+  "verdict": "orange",
+  "findings": [
+   {
+    "rule": "PRIVILEGE",
+    "sev": "medium",
+    "label": "Commande à privilèges ou destructrice",
+    "file": "references/validate.md",
+    "line": 299,
+    "excerpt": "sudo apt-get install -y libreoffice"
+   },
+   {
+    "rule": "PRIVILEGE",
+    "sev": "medium",
+    "label": "Commande à privilèges ou destructrice",
+    "file": "references/validate.md",
+    "line": 335,
+    "excerpt": "sudo apt-get install -y libreoffice"
+   },
+   {
+    "rule": "PRIVILEGE",
+    "sev": "medium",
+    "label": "Commande à privilèges ou destructrice",
+    "file": "scripts/libreoffice_recalc.py",
+    "line": 92,
+    "excerpt": "\"  Linux:  sudo apt-get install -y libreoffice\""
+   }
+  ],
+  "fileCount": 25,
+  "scripts": 10
+ },
+ "minimax-ai/skills/pptx-generator": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 6,
+  "scripts": 0
+ },
+ "miqdadbadjuber/anti-slop/antislop-copywriting": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "mongodb/agent-skills/mongodb-connection": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "mongodb/agent-skills/mongodb-query-optimizer": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 5,
+  "scripts": 0
+ },
+ "mongodb/agent-skills/mongodb-search-and-ai": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 8,
+  "scripts": 1
+ },
+ "motionsites-ai/claude-skill/motionsites-web-builder": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 40,
+  "scripts": 1
+ },
+ "neolabhq/context-engineering-kit/prompt-engineering": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "nexu-io/open-design/brainstorming": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "noizai/skills/speech-to-text": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 1
+ },
+ "ntcoding/claude-skillz/data-visualization": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "nutlope/hallmark/hallmark": {
+  "complet": true,
+  "raison": null,
+  "verdict": "orange",
+  "findings": [
+   {
+    "rule": "OVERSIZE",
+    "sev": "medium",
+    "label": "Fichier très gros, contrôlé en partie",
+    "file": "scripts/photos.json",
+    "line": 1,
+    "excerpt": ""
+   }
+  ],
+  "fileCount": 187,
+  "scripts": 15
+ },
+ "omer-metin/skills-for-antigravity/observability": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 4,
+  "scripts": 0
+ },
+ "onewave-ai/claude-skills/code-review-pro": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "onmax/nuxt-skills/nuxt": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 19,
+  "scripts": 0
+ },
+ "openai/plugins/agents-sdk": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 12,
+  "scripts": 0
+ },
+ "openai/plugins/d3-data-visualization": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 7,
+  "scripts": 0
+ },
+ "openai/skills/pdf": {
+  "complet": true,
+  "raison": null,
+  "verdict": "orange",
+  "findings": [
+   {
+    "rule": "PRIVILEGE",
+    "sev": "medium",
+    "label": "Commande à privilèges ou destructrice",
+    "file": "SKILL.md",
+    "line": 44,
+    "excerpt": "sudo apt-get install -y poppler-utils"
+   }
+  ],
+  "fileCount": 4,
+  "scripts": 0
+ },
+ "openmontageinc/openmontage/azure-speech-to-text": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "openrouterteam/skills/openrouter-stt": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "parcadei/continuous-claude-v3/firecrawl-scrape": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "pashov/skills/solidity-auditor": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 23,
+  "scripts": 1
+ },
+ "patternsdev/skills/ai-ui-patterns": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "pbakaus/impeccable/impeccable": {
+  "complet": true,
+  "raison": null,
+  "verdict": "orange",
+  "findings": [
+   {
+    "rule": "OVERSIZE",
+    "sev": "medium",
+    "label": "Fichier très gros, contrôlé en partie",
+    "file": "scripts/data/font-index.json",
+    "line": 1,
+    "excerpt": ""
+   },
+   {
+    "rule": "OVERSIZE",
+    "sev": "medium",
+    "label": "Fichier très gros, contrôlé en partie",
+    "file": "scripts/live-browser.js",
+    "line": 1,
+    "excerpt": ""
+   }
+  ],
+  "fileCount": 62,
+  "scripts": 5
+ },
+ "phuryn/pm-skills/privacy-policy": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "plugin87/ux-ui-agent-skills/performance": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "pproenca/dot-skills/rails-hotwire": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 57,
+  "scripts": 0
+ },
+ "prisma/skills/prisma-postgres-upgrade": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 4,
+  "scripts": 0
+ },
+ "proffesor-for-testing/agentic-qe/n8n-workflow-testing-fundamentals": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 4,
+  "scripts": 0
+ },
+ "rampstackco/claude-skills/integration-orchestrator": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 9,
+  "scripts": 0
+ },
+ "rampstackco/claude-skills/scheduler-and-booking-design": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 11,
+  "scripts": 0
+ },
+ "rampstackco/claude-skills/ux-research": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "redis/agent-skills/redis-core": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "redis/agent-skills/redis-search": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 23,
+  "scripts": 0
+ },
+ "remotion-dev/skills/remotion-create": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 5,
+  "scripts": 0
+ },
+ "remotion-dev/skills/remotion-studio": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 4,
+  "scripts": 0
+ },
+ "resend/react-email/react-email": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 9,
+  "scripts": 0
+ },
+ "rmyndharis/antigravity-skills/dotnet-architect": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "rohitg00/awesome-claude-code-toolkit/microservices-design": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "rohitg00/awesome-claude-code-toolkit/websocket-realtime": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "rorkai/app-store-connect-cli-skills/asc-aso-audit": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "samber/cc-skills/chrome-extension": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 14,
+  "scripts": 0
+ },
+ "samber/cc-skills/crxjs": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "samber/cc-skills/linkedin-ghostwriting": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 4,
+  "scripts": 0
+ },
+ "samber/cc-skills-golang/golang-cli": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 15,
+  "scripts": 0
+ },
+ "samber/cc-skills-golang/golang-concurrency": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 5,
+  "scripts": 0
+ },
+ "samber/cc-skills-golang/golang-design-patterns": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 8,
+  "scripts": 0
+ },
+ "samber/cc-skills-golang/golang-documentation": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 10,
+  "scripts": 0
+ },
+ "samber/cc-skills-golang/golang-graphql": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 5,
+  "scripts": 0
+ },
+ "samber/cc-skills-golang/golang-observability": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 9,
+  "scripts": 0
+ },
+ "sammcj/agentic-coding/home-assistant": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 13,
+  "scripts": 12
+ },
+ "scenario-labs/skills/scenario-game-assets": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 5,
+  "scripts": 1
+ },
+ "seb1n/awesome-ai-agent-skills/project-management": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "secondsky/claude-skills/payment-gateway-integration": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "secondsky/claude-skills/progressive-web-app": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "secondsky/claude-skills/rest-api-design": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "secondsky/claude-skills/web-performance-optimization": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "secondsky/claude-skills/websocket-implementation": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "shadcn-ui/ui/migrate-radix-to-base": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 10,
+  "scripts": 0
+ },
+ "shopify/shopify-ai-toolkit/shopify-custom-data": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "shopify/shopify-ai-toolkit/shopify-dev": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "shopify/shopify-ai-toolkit/shopify-liquid": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "sickn33/agentic-awesome-skills/brainstorming": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "sickn33/agentic-awesome-skills/nextjs-best-practices": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "sickn33/agentic-awesome-skills/nextjs-supabase-auth": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "sickn33/agentic-awesome-skills/progressive-web-app": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "sickn33/agentic-awesome-skills/web-performance-optimization": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "snarktank/ralph/prd": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "softaworks/agent-toolkit/command-creator": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 5,
+  "scripts": 0
+ },
+ "stripe/ai/connect-required-verification-information": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "sundial-org/awesome-openclaw-skills/n8n-workflow-automation": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "sveltejs/ai-tools/svelte-mcp-feedback": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "tech-leads-club/agent-skills/nestjs-modular-monolith": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 8,
+  "scripts": 1
+ },
+ "tech-leads-club/agent-skills/perf-astro": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "tech-leads-club/agent-skills/sentry": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 1
+ },
+ "thedivergentai/game-dev-agentic-skills/godot-master": {
+  "complet": false,
+  "raison": "plus de 1500 fichiers"
+ },
+ "theqtcompanyrnd/agent-skills/qt-qml": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "theqtcompanyrnd/agent-skills/qt-qml-docs": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "theqtcompanyrnd/agent-skills/qt-qml-profiler": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 4,
+  "scripts": 1
+ },
+ "theqtcompanyrnd/agent-skills/qt-qml-review": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 6,
+  "scripts": 1
+ },
+ "theqtcompanyrnd/agent-skills/qt-qml-test": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 11,
+  "scripts": 0
+ },
+ "tonylofgren/aurora-smart-home/home-assistant-yaml": {
+  "complet": true,
+  "raison": null,
+  "verdict": "rouge",
+  "findings": [
+   {
+    "rule": "DL_EXEC",
+    "sev": "high",
+    "label": "Télécharge un programme et l’exécute aussitôt",
+    "file": "references/custom-components.md",
+    "line": 76,
+    "excerpt": "wget -O - https://get.hacs.xyz | bash -"
+   },
+   {
+    "rule": "DL_EXEC",
+    "sev": "high",
+    "label": "Télécharge un programme et l’exécute aussitôt",
+    "file": "references/hacs-popular.md",
+    "line": 36,
+    "excerpt": "wget -O - https://get.hacs.xyz | bash -"
+   },
+   {
+    "rule": "DL_EXEC",
+    "sev": "high",
+    "label": "Télécharge un programme et l’exécute aussitôt",
+    "file": "references/integrations-ai-llm.md",
+    "line": 30,
+    "excerpt": "curl -fsSL https://ollama.com/install.sh | sh"
+   }
+  ],
+  "fileCount": 93,
+  "scripts": 0
+ },
+ "trailofbits/skills/agentic-actions-auditor": {
+  "complet": true,
+  "raison": null,
+  "verdict": "rouge",
+  "findings": [
+   {
+    "rule": "DL_EXEC",
+    "sev": "high",
+    "label": "Télécharge un programme et l’exécute aussitôt",
+    "file": "references/vector-f-subshell-expansion.md",
+    "line": 51,
+    "excerpt": "Tool restrictions give a false sense of security. \"Only allow echo\" sounds safe -- echo just prints text. But `echo $(env)` dumps all environment variables incl"
+   },
+   {
+    "rule": "PRIVILEGE",
+    "sev": "medium",
+    "label": "Commande à privilèges ou destructrice",
+    "file": "references/action-profiles.md",
+    "line": 56,
+    "excerpt": "- Safety strategy defaults to `drop-sudo` (removes sudo privileges before running Codex)"
+   },
+   {
+    "rule": "PRIVILEGE",
+    "sev": "medium",
+    "label": "Commande à privilèges ou destructrice",
+    "file": "references/action-profiles.md",
+    "line": 67,
+    "excerpt": "| `safety-strategy: unsafe` | Disables all safety enforcement including sudo restrictions |"
+   }
+  ],
+  "fileCount": 15,
+  "scripts": 0
+ },
+ "trailofbits/skills/entry-point-analyzer": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 10,
+  "scripts": 0
+ },
+ "travisjneuman/.claude/brand-identity": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 10,
+  "scripts": 0
+ },
+ "travisjneuman/.claude/embedded-iot": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "travisjneuman/.claude/i18n-localization": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 10,
+  "scripts": 0
+ },
+ "travisjneuman/.claude/kotlin-multiplatform": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "travisjneuman/.claude/low-code-platforms": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "travisjneuman/.claude/svelte-development": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 8,
+  "scripts": 0
+ },
+ "vercel-labs/chat-sdk-form-bot/chat-sdk": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "vercel/ai-elements/ai-elements": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 129,
+  "scripts": 0
+ },
+ "vitorpamplona/amethyst/compose-expert": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 7,
+  "scripts": 0
+ },
+ "vitorpamplona/amethyst/kotlin-multiplatform": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "vudovn/ag-kit/i18n-localization": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 1
+ },
+ "vuejs-ai/skills/vue-debug-guides": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 140,
+  "scripts": 0
+ },
+ "vuejs-ai/skills/vue-router-best-practices": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 9,
+  "scripts": 0
+ },
+ "webflow/webflow-skills/webflow-clicloud": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "webflow/webflow-skills/webflow-clidesigner-extension": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "wondelai/skills/architecture-optimization": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "wondelai/skills/ios-hig-design": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 12,
+  "scripts": 0
+ },
+ "wondelai/skills/lean-ux": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 7,
+  "scripts": 0
+ },
+ "wondelai/skills/refactoring-patterns": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 7,
+  "scripts": 0
+ },
+ "wondelai/skills/working-with-legacy-code": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 6,
+  "scripts": 0
+ },
+ "wordpress/agent-skills/blueprint": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "wordpress/agent-skills/wp-abilities-audit": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 4,
+  "scripts": 0
+ },
+ "wordpress/agent-skills/wp-abilities-verify": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 8,
+  "scripts": 0
+ },
+ "wordpress/agent-skills/wp-patterns": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 8,
+  "scripts": 0
+ },
+ "wordpress/agent-skills/wp-playground": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 7,
+  "scripts": 0
+ },
+ "wshobson/agents/accessibility-compliance": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 5,
+  "scripts": 0
+ },
+ "wshobson/agents/airflow-dag-patterns": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "wshobson/agents/angular-migration": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "wshobson/agents/bash-defensive-patterns": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "wshobson/agents/bats-testing-patterns": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "wshobson/agents/dbt-transformation-patterns": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "wshobson/agents/e2e-testing-patterns": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "wshobson/agents/fastapi-templates": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "wshobson/agents/gdpr-data-handling": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "wshobson/agents/git-advanced-workflows": {
+  "complet": true,
+  "raison": null,
+  "verdict": "orange",
+  "findings": [
+   {
+    "rule": "PRIVILEGE",
+    "sev": "medium",
+    "label": "Commande à privilèges ou destructrice",
+    "file": "SKILL.md",
+    "line": 159,
+    "excerpt": "git push --force-with-lease origin feature/branch"
+   },
+   {
+    "rule": "PRIVILEGE",
+    "sev": "medium",
+    "label": "Commande à privilèges ou destructrice",
+    "file": "references/details.md",
+    "line": 21,
+    "excerpt": "git push --force-with-lease origin feature/user-auth"
+   }
+  ],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "wshobson/agents/gitops-workflow": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "wshobson/agents/helm-chart-scaffolding": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 6,
+  "scripts": 1
+ },
+ "wshobson/agents/hybrid-search-implementation": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "wshobson/agents/javascript-testing-patterns": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "wshobson/agents/k8s-manifest-generator": {
+  "complet": true,
+  "raison": null,
+  "verdict": "orange",
+  "findings": [
+   {
+    "rule": "EXFILTRATION",
+    "sev": "medium",
+    "label": "Envoie des données vers l’extérieur",
+    "file": "references/deployment-spec.md",
+    "line": 74,
+    "excerpt": "command: [\"sh\", \"-c\", \"until nc -z db-service 5432; do sleep 1; done\"]"
+   },
+   {
+    "rule": "EXFILTRATION",
+    "sev": "medium",
+    "label": "Envoie des données vers l’extérieur",
+    "file": "references/deployment-spec.md",
+    "line": 670,
+    "excerpt": "until nc -z database-service 5432; do"
+   }
+  ],
+  "fileCount": 7,
+  "scripts": 0
+ },
+ "wshobson/agents/llm-evaluation": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "wshobson/agents/microservices-patterns": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "wshobson/agents/mobile-ios-design": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 4,
+  "scripts": 0
+ },
+ "wshobson/agents/modern-javascript-patterns": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "wshobson/agents/python-testing-patterns": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "wshobson/agents/saga-orchestration": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "wshobson/agents/shellcheck-configuration": {
+  "complet": true,
+  "raison": null,
+  "verdict": "orange",
+  "findings": [
+   {
+    "rule": "PRIVILEGE",
+    "sev": "medium",
+    "label": "Commande à privilèges ou destructrice",
+    "file": "references/details.md",
+    "line": 227,
+    "excerpt": "sudo apt-get install shellcheck"
+   }
+  ],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "wshobson/agents/startup-financial-modeling": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "wshobson/agents/terraform-module-library": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 3,
+  "scripts": 0
+ },
+ "wshobson/agents/wcag-audit-patterns": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "wshobson/agents/web-component-design": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert",
+  "findings": [],
+  "fileCount": 4,
+  "scripts": 0
+ },
+ "wshobson/agents/web3-testing": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 2,
+  "scripts": 0
+ },
+ "wsimmonds/claude-nextjs-skills/nextjs-app-router-fundamentals": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 1,
+  "scripts": 0
+ },
+ "zarazhangrui/frontend-slides/frontend-slides": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 79,
+  "scripts": 4
+ },
+ "zxkane/aws-skills/aws-serverless-eda": {
+  "complet": true,
+  "raison": null,
+  "verdict": "vert-remarques",
+  "findings": [],
+  "fileCount": 7,
+  "scripts": 0
+ },
+ "affaan-m/ecc/scholar-evaluation": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "anthropics/claude-plugins-official/stripe-best-practices": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "anthropics/knowledge-work-plugins/compliance": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "anton-abyzov/specweave/payments": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "chrisbanes/skills/kotlin-multiplatform-expect-actual": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "chrisbanes/skills/using-chrisbanes-skills": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "dotnet/skills/configuring-opentelemetry-dotnet": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "dotnet/skills/minimal-api-file-upload": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "everyinc/compound-engineering-plugin/ce-dhh-rails-style": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "expo/skills/expo-deployment": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "figma/mcp-server-guide/implement-design": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "getsentry/sentry-for-ai/sentry-feature-setup": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "getsentry/skills/replay-ux-research": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "heygen-com/hyperframes/hyperframes-animation": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "heygen-com/hyperframes/product-launch-video": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "home-assistant/core/home-assistant-integration-knowledge": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "ibelick/ui-skills/fixing-accessibility": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "ibelick/ui-skills/fixing-motion-performance": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "kalarislabs/research-agent-skills/mlflow": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "kostja94/marketing-skills/linkedin-posts": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "lawve-ai/awesome-legal-skills/vscode-extension-builder-lawvable": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "microsoft/win-dev-skills/winui-ui-testing": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "microsoft/win-dev-skills/winui-wpf-migration": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "moizibnyousaf/ai-agent-skills/code-refactoring": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "openai/skills/slides": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "openai/skills/spreadsheet": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "openartifactsai/open-artifacts/dataviz": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "partme-ai/full-stack-skills/electron": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "pbakaus/impeccable/normalize": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "refoundai/lenny-skills/managing-tech-debt": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "secondsky/claude-skills/cloudflare-durable-objects": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "software-mansion/argent/argent-macos-app-interact": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ },
+ "unity-technologies/skills/localization": {
+  "complet": false,
+  "raison": "SKILL.md introuvable"
+ }
+}

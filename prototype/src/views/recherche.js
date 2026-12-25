@@ -117,7 +117,7 @@
     render: function () {
       var f = st(), d = db(), ready = SA.state.dbReady, L = ready ? listing() : null;
       return '<p class="eye" data-st>Recherche</p>' +
-        SA.h1('Chercher parmi les ' + SA.nb(d.items.length) + ' skills les plus installés') +
+        SA.h1('Chercher parmi ' + SA.nb(d.items.length) + ' skills') +
         '<p class="sr-sub sub" data-st>Sur ' + SA.nb(d.total) + ' skills recensés par skills.sh. ' + esc(baseLine()) + '.</p>' +
         (SA.offline() ? '<div class="note note-warn" role="status" data-st><p class="note-t">Hors ligne</p><p class="sub">Pas de réseau. La recherche continue dans la base déjà chargée.</p></div>' : '') +
         '<div class="sr-qbox" data-st><label class="vh" for="sr-q">Nom, source, technologie ou description</label>' +
@@ -134,7 +134,7 @@
           '<button type="button" class="lnk" id="sr-resetbtn" data-sr-reset' + (active(f) ? '' : ' hidden') + '>Effacer les filtres</button></p>' +
         '<ul class="ledger sr-list" id="sr-list" data-st>' + (ready ? L.html : skeleton()) + '</ul>' +
         '<p class="sr-morebox"><button type="button" class="btn" id="sr-more"' + (ready && L.more ? '' : ' hidden') + '>Afficher ' + PAGE + ' de plus</button></p>' +
-        '<p class="sr-foot mut">Les ' + SA.nb(d.items.length) + ' skills les plus installés se cherchent ici ; ' + SA.nb(Object.keys(d.details).length) + ' sont notés et contrôlés, et leur description est cherchée aussi. Installations et audits : skills.sh. Étoiles : GitHub. Un avertissement n’empêche pas l’installation : il est affiché et vous décidez.</p>';
+        '<p class="sr-foot mut">' + SA.nb(d.items.length) + ' skills se cherchent ici : les plus installés de skills.sh, plus ceux retenus par scénario. ' + SA.nb(Object.keys(d.details).length) + ' sont notés et contrôlés, et leur description est cherchée aussi. Installations et audits : skills.sh. Étoiles : GitHub. Un avertissement n’empêche pas l’installation : il est affiché et vous décidez.</p>';
     },
 
     mount: function (root) {

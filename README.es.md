@@ -98,13 +98,13 @@ Todas las capturas muestran la aplicación real en una máquina de prueba con cu
 
 ### 1. Mi máquina
 
-"Ma machine" (Mi máquina) cuenta sus skills y agentes, las actualizaciones, las skills que revisar y el contexto que cuestan. La lista de abajo indica qué requiere primero su atención.
+"Ma machine" (Mi máquina) cuenta sus skills y agentes, las actualizaciones, las skills que revisar y el contexto que cuestan. La lista de abajo indica qué requiere primero su atención. Cada punto propone acciones, como desactivar, desinstalar, reparar un enlace o conservar su versión.
 
 ![Mi máquina](docs/assets/screenshots/01-ma-machine.png)
 
 ### 2. Consejo: un objetivo y unas preguntas
 
-"Conseil" (Consejo) ofrece 17 objetivos: un sitio web, una aplicación, análisis de datos, un backend, pruebas, seguridad, documentos y más. Después hace unas preguntas cortas sobre su proyecto. El panel de la derecha guarda sus respuestas.
+"Conseil" (Consejo) ofrece 17 objetivos: un sitio web, una aplicación, análisis de datos, un backend, pruebas, seguridad, documentos y más. Después hace unas preguntas cortas sobre su proyecto. El panel de la derecha guarda sus respuestas. También puede buscar entre 112 escenarios, como una landing page o una aplicación para macOS.
 
 | Objetivo | Preguntas |
 |---|---|
@@ -157,7 +157,7 @@ Skill Advisor conoce 78 agentes y encuentra los que están instalados en su máq
 
 ### 8. Búsqueda, en claro u oscuro
 
-"Recherche" (Búsqueda) busca entre las 1551 skills más instaladas, con filtros por tipo de proyecto, instalaciones y avisos. La pantalla muestra la fecha y la fuente de la base: "Base du 12/11/2026 · copie fournie" indica la copia incluida con la aplicación. El botón con forma de luna cambia al tema oscuro.
+"Recherche" (Búsqueda) busca entre 1862 skills, con filtros por tipo de proyecto, instalaciones y avisos. La pantalla muestra la fecha y la fuente de la base: "Base du 24/12/2026 · copie fournie" indica la copia incluida con la aplicación. El botón con forma de luna cambia al tema oscuro.
 
 | Búsqueda | Tema oscuro |
 |---|---|
@@ -198,9 +198,9 @@ Las 11 reglas buscan: comandos que descargan y ejecutan, código oculto, inyecci
 
 ## El catálogo
 
-- 242 skills puntuadas, en 16 tipos de proyecto, alimentan el consejo. Cada una tiene una puntuación, un número de instalaciones, las estrellas de su repositorio y sus avisos. Un aviso nunca quita una skill de la lista: se muestra, y usted decide.
-- La búsqueda cubre las 1551 skills más instaladas de las 92 899 que enumera skills.sh.
-- La base es una copia del 12 de noviembre de 2026, incluida con la aplicación.
+- 618 skills puntuadas, en 16 tipos de proyecto, alimentan el consejo. Cada una tiene una puntuación, un número de instalaciones, las estrellas de su repositorio y sus avisos. Un aviso nunca quita una skill de la lista: se muestra, y usted decide.
+- La búsqueda cubre 1862 de las 92 899 skills que enumera skills.sh: las más instaladas, más las elegidas para los escenarios.
+- La base es una copia del 24 de diciembre de 2026, incluida con la aplicación.
 - Léalo aquí: [catalog/CATALOGUE.md](catalog/CATALOGUE.md) (en francés). Datos en bruto: [catalog/catalog.json](catalog/catalog.json).
 
 ## Sistemas probados

@@ -148,7 +148,7 @@ The bottom of the menu says "En local · 127.0.0.1" (Local) and the date of the 
 > [!WARNING]
 > Step 5.4 writes to your real agent folders.
 
-**5.1 Choose a goal.** Click "Conseil" (Advice) in the left menu. Choose one of the 17 goals, for example "Créer un site" (Create a website).
+**5.1 Choose a goal.** Click "Conseil" (Advice) in the left menu. Choose one of the 17 goals, for example "Créer un site" (Create a website). You can also search a scenario at the top of the page, such as a landing page: it goes straight to step 5.3.
 
 ![Choose a goal](../assets/screenshots/02-objectif.png)
 
@@ -241,7 +241,7 @@ A skill with a risky pattern is applied only when you tick "Appliquer malgré l'
 
 ## Step 9 · Search the base
 
-"Recherche" (Search) looks among the 1,551 most installed skills of the 92,899 listed by skills.sh, with filters by project type, installs and warnings. The title bar shows the date and the source of the base: "Base du 12/11/2026 · copie fournie" means the copy shipped with Skill Advisor. "Ajouter" (Add) puts a skill in your selection, ready for step 5.4.
+"Recherche" (Search) looks among 1,862 of the 92,899 skills listed by skills.sh, with filters by project type, installs and warnings. The title bar shows the date and the source of the base: "Base du 24/12/2026 · copie fournie" means the copy shipped with Skill Advisor. "Ajouter" (Add) puts a skill in your selection, ready for step 5.4.
 
 ![Search](../assets/screenshots/10-recherche.png)
 

@@ -1,5 +1,54 @@
 /* Skill Advisor · wizard-a (objectif, questions, agents) · owner B
-   Only ob-, qs-, ag- classes. Tokens only. Rows bleed 8px left so their text sits on the headline's edge. */
+   Only ob-, qs-, ag-, sc- classes. Tokens only. Rows bleed 8px left so their text sits on the headline's edge. */
+
+/* ---------- recherche de scénario et « Tous les scénarios » (objectif) ---------- */
+#view:focus { outline: none; }
+.sc-box { margin-top: 20px; }
+.sc-box .sr-q { padding-right: 12px; }
+.sc-count { margin: 8px 0 0; min-height: 18px; font-size: 12.5px; }
+.sc-list { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-top: 4px; }
+.sc-opt, .sc-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  scroll-margin: 80px 0 120px;
+  transition: background-color var(--t1) var(--ease);
+}
+.sc-main { display: grid; flex: 1 1 220px; min-width: 0; }
+.sc-t { font-family: var(--f-d); font-weight: 600; font-size: 15px; line-height: 20px; letter-spacing: -0.01em; }
+.sc-d { font-size: 12.5px; line-height: 18px; color: var(--ink-2); }
+.sc-side { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 12.5px; }
+.sc-few { white-space: nowrap; }
+.sc-opt[aria-selected="true"] { background: var(--bg-3); box-shadow: inset 2px 0 0 var(--ink); }
+.sc-row[aria-current="true"] { background: var(--bg-2); }
+@media (hover: hover) {
+  .sc-opt:hover, .sc-row:hover { background: var(--bg-2); }
+  .sc-opt[aria-selected="true"]:hover { background: var(--bg-3); }
+}
+.sc-none { margin-top: 4px; padding: 16px 0; border-top: 1px solid var(--line); }
+.sc-none p { margin: 0 0 8px; }
+.sc-none .btn { max-width: 100%; white-space: normal; text-align: left; }
+.sc-all { margin-top: 32px; }
+.sc-h { margin: 0 0 10px; font-family: var(--f-d); font-weight: 600; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+.sc-fams { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.sc-fam summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 8px; cursor: pointer; list-style: none; }
+.sc-fam summary::-webkit-details-marker { display: none; }
+.sc-chev { display: grid; place-items: center; color: var(--ink-3); transition: transform var(--t1) var(--ease); }
+.sc-fam[open] .sc-chev { transform: rotate(90deg); }
+.sc-fam-t { flex: 1; font-weight: 500; }
+.sc-rows { margin: 0; padding: 0 0 8px 22px; list-style: none; }
+.sc-rows > li + li { border-top: 1px solid var(--line); }
+@media (prefers-reduced-motion: reduce) { .sc-opt, .sc-row, .sc-chev { transition: none; } }
 
 /* ---------- objectif ---------- */
 /* Une seule grille pour les 17 objectifs, en groupes sous des titres courts. Le premier groupe est sur fond teinté. */

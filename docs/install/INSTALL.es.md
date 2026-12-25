@@ -148,7 +148,7 @@ La parte de abajo del menú indica "En local · 127.0.0.1" y la fecha de la base
 > [!WARNING]
 > El paso 5.4 escribe en las carpetas reales de sus agentes.
 
-**5.1 Elegir un objetivo.** Haga clic en "Conseil" (Consejo) en el menú de la izquierda. Elija uno de los 17 objetivos, por ejemplo "Créer un site" (Crear un sitio web).
+**5.1 Elegir un objetivo.** Haga clic en "Conseil" (Consejo) en el menú de la izquierda. Elija uno de los 17 objetivos, por ejemplo "Créer un site" (Crear un sitio web). También puede buscar un escenario en la parte superior de la página, como una landing page: lleva directamente al paso 5.3.
 
 ![Elegir un objetivo](../assets/screenshots/02-objectif.png)
 
@@ -241,7 +241,7 @@ Una skill con un patrón de riesgo solo se aplica si usted marca "Appliquer malg
 
 ## Paso 9 · Buscar en la base
 
-"Recherche" (Búsqueda) busca entre las 1551 skills más instaladas de las 92 899 que enumera skills.sh, con filtros por tipo de proyecto, instalaciones y avisos. La barra de título muestra la fecha y la fuente de la base: "Base du 12/11/2026 · copie fournie" indica la copia incluida con Skill Advisor. "Ajouter" (Añadir) pone una skill en su selección, lista para el paso 5.4.
+"Recherche" (Búsqueda) busca entre 1862 de las 92 899 skills que enumera skills.sh, con filtros por tipo de proyecto, instalaciones y avisos. La barra de título muestra la fecha y la fuente de la base: "Base du 24/12/2026 · copie fournie" indica la copia incluida con Skill Advisor. "Ajouter" (Añadir) pone una skill en su selección, lista para el paso 5.4.
 
 ![Búsqueda](../assets/screenshots/10-recherche.png)
 

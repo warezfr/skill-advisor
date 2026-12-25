@@ -146,11 +146,18 @@
   function goodSearch(x) {
     return !!x && typeof x === 'object' && Array.isArray(x.items) && Array.isArray(x.cats) && !!x.details && typeof x.details === 'object';
   }
+  /* Instant d'une date de base (« 2026-12-24T… »), ou NaN si elle est absente ou illisible. */
+  function when(at) { return typeof at === 'string' && /^\d{4}-\d{2}-\d{2}/.test(at) ? Date.parse(at) : NaN; }
+  /* Une base en ligne n'est prise que si elle est aussi récente que la copie embarquée, ou plus récente. */
+  function fresher(x) {
+    var mine = when(embedded && embedded.generatedAt);
+    return !goodSearch(embedded) || isNaN(mine) || when(x.generatedAt) >= mine;
+  }
   /* Base en ligne, quand le serveur en a une : elle remplace la copie embarquée avant SA.start().
-     Tout échec garde la copie embarquée. */
+     Tout échec, ou une base plus ancienne ou sans date lisible, garde la copie embarquée. */
   function catalog() {
     return call('GET', '/api/search-data').then(function (d) {
-      if (d && goodSearch(d.search)) {
+      if (d && goodSearch(d.search) && fresher(d.search)) {
         SA.search = d.search;
         online = { source: d.source === 'online' ? 'online' : 'bundled', generatedAt: d.generatedAt || d.search.generatedAt || '' };
         describe();

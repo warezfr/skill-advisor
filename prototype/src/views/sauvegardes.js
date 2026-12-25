@@ -188,6 +188,8 @@
     }
     if (live()) {
       var body = { id: b.id };
+      /* Faite avant un remplacement (« Aligner ») : la copie revient par-dessus le lien posé à sa place. */
+      if (b.origin === 'replace') body.over = 'link';
       if (force) body.force = forceNames(b, said);
       return run('Restauration en cours…', function () {
         return SA.live.call('POST', '/api/backups/restore', body).catch(function (e) {

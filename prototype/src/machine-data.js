@@ -94,7 +94,7 @@
       }
     },
     {
-      id: 'exemple/fondations-app/api-contracts', name: 'api-contracts', src: 'exemple/fondations-app', st: 'ok', on: true, ag: ag({ cursor: 'ko' }), chars: 264, warn: 0,
+      id: 'exemple/fondations-app/api-contracts', name: 'api-contracts', src: 'exemple/fondations-app', st: 'ok', on: true, ag: ag({ cursor: 'ko' }), fix: { cursor: 'relink' }, chars: 264, warn: 0,
       desc: 'Décrit chaque point d’entrée d’une API avant de l’écrire : entrées, sorties, erreurs.'
     },
     {

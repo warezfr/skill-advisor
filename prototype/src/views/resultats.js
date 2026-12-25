@@ -8,11 +8,18 @@
   var timer = 0;
 
   function here() { return SA.viewId() === 'resultats'; }
-  function ranked() { return SA.reco.rank(SA.state.goal, SA.state.answers); }
+  function ranked() { return SA.reco.rank(SA.state.goal, SA.state.answers, SA.scen()); }
   function shown() { var s = SA.state; s.recoShown = s.recoShown || PAGE; return s.recoShown; }
 
   function whyText(r) {
     return r.why.length ? 'Correspond à vos réponses : ' + r.why.join(', ') + '.' : 'Bien noté dans la catégorie « ' + r.base + ' ».';
+  }
+
+  /* « Pourquoi pour vous » d'un résultat : repris quand le tiroir passe au skill voisin. */
+  function whyFor(id) {
+    var why = '';
+    ranked().some(function (r) { if (r.id === id) { why = whyText(r); return true; } return false; });
+    return why;
   }
 
   /* Pré-sélection : les trois premiers qui répondent à une réponse précise, sans avertissement élevé, ni liés à une autre option, ni à installer à la main,
@@ -20,12 +27,14 @@
      ensuite, rien n'est ajouté si la sélection n'est pas vide. Une sélection vidée exprès n'est pas remplie de nouveau. */
   function eligible(r) { return r.why.length > 0 && r.it[7] !== 2 && !(r.off && r.off.length) && !SA.mineRow(r.id) && !SA.reco.manual(r.id); }
   function ensurePreselect(list) {
-    var st = SA.state, key = st.goal + ':' + JSON.stringify(st.answers);
+    var sc = SA.scen(), st = SA.state, key = st.goal + ':' + (sc ? sc.id + ':' : '') + JSON.stringify(st.answers);
+    var kept = sc && !SA.reco.dropped(sc, st.answers) ? sc : null;
     if (st.preselected[key]) return;
     st.preselected[key] = true;
     if (SA.cart.dropAuto) SA.cart.dropAuto();
     if (SA.cart.count()) return;
-    list.filter(eligible).slice(0, 3).forEach(function (r) { (SA.cart.addAuto || SA.cart.add)(r.id); });
+    /* Avec un scénario : seuls les skills retenus pour lui sont cochés d’office, jamais leurs voisins. */
+    list.filter(eligible).filter(function (r) { return !kept || kept.picks.indexOf(r.id) > -1; }).slice(0, 3).forEach(function (r) { (SA.cart.addAuto || SA.cart.add)(r.id); });
   }
   /* Nouveau projet ou autre objectif : la présélection de l'ancien part, les choix faits à la main restent. */
   function resetAuto() {
@@ -34,7 +43,7 @@
   }
 
   function row(r) {
-    var it = r.it, id = r.id, k = SA.det(id), inst = !!SA.mineRow(id), man = !inst && SA.reco.manual(id), on = !inst && !man && SA.cart.has(id);
+    var it = r.it, id = r.id, note = Number(it[6]) || 0, k = SA.det(id), inst = !!SA.mineRow(id), man = !inst && SA.reco.manual(id), on = !inst && !man && SA.cart.has(id);
     var why = r.why.length
       ? r.why.map(function (w) { return '<span class="tag rs-chip">' + SA.esc(w) + '</span>'; }).join('')
       : '<span class="rs-base sub">Bien noté dans « ' + SA.esc(r.base) + ' »</span>';
@@ -55,7 +64,7 @@
         '<div class="rs-meta"><span class="mono"><span class="num">' + SA.short(it[3]) + '</span> <span class="mut">installations</span></span>' + SA.detail.badge(it[7], id) + '</div>' +
       '</div>' +
       '<div class="rs-score">' +
-        '<p class="rs-total"><span class="num" data-count="' + it[6] + '">' + it[6] + '</span><span class="rs-of mut">sur 100</span></p>' +
+        '<p class="rs-total"><span class="num" data-count="' + note + '">' + note + '</span><span class="rs-of mut">sur 100</span></p>' +
         (k ? SA.scoreBar(k.sc) : '') +
         '<button type="button" class="lnk rs-more" data-rs-detail="' + SA.esc(id) + '">Voir le détail</button>' +
       '</div>' +
@@ -74,6 +83,18 @@
     if (!SA.offline()) return '';
     return '<div class="note note-warn" role="status" data-st><p class="note-t">Hors ligne</p>' +
       '<p class="sub">Pas de réseau. Ces propositions viennent de la base déjà chargée : ' + SA.esc(SA.baseLabel()) + '. L’installation demandera le réseau.</p></div>';
+  }
+
+  /* Scénario choisi à l'étape 1 : son nom, le retour aux réponses, et un mot quand le sujet a peu de skills. */
+  function scenHead() {
+    var sc = SA.scen();
+    if (!sc) return '';
+    var off = SA.reco.dropped(sc, SA.state.answers);
+    var n = sc.picks.filter(function (id) { return !!SA.det(id); }).length;
+    return '<p class="rs-scen" data-st><span class="tag">Scénario : ' + SA.esc(sc.t) + (off ? ' · réponses modifiées' : '') + '</span>' +
+      '<button type="button" class="btn quiet" data-go-step="2">Modifier les réponses</button></p>' +
+      (n < 2 && !off ? '<p class="note note-warn rs-few" data-st>Nous n’avons trouvé ' + (n ? 'qu’un skill fiable' : 'aucun skill fiable') +
+        ' sur ce sujet. Les suivants sont proches, pas dédiés.</p>' : '');
   }
 
   function onClick(e) {
@@ -98,9 +119,8 @@
     if (!here()) return;
     var d = e.target.closest('[data-rs-detail]');
     if (d) {
-      var id = d.getAttribute('data-rs-detail'), why = '';
-      ranked().some(function (r) { if (r.id === id) { why = whyText(r); return true; } return false; });
-      SA.detail.open(id, why);
+      var id = d.getAttribute('data-rs-detail');
+      SA.detail.open(id, whyFor(id));
       return;
     }
     if (e.target.closest('#rs-more')) { SA.state.recoShown = shown() + PAGE; SA.repaint(); return; }
@@ -116,13 +136,13 @@
 
   /* Serveurs MCP conseillés pour le même objectif : les six premiers, avec un lien vers le catalogue MCP. */
   function mcpHTML() {
-    var st = SA.state, l = SA.reco.mcp ? SA.reco.mcp(st.goal, st.answers).slice(0, 6) : [];
+    var st = SA.state, l = SA.reco.mcp ? SA.reco.mcp(st.goal, st.answers, null, SA.scen()).slice(0, 6) : [];
     if (!l.length) return '';
     return '<section class="rs-mcp" data-st aria-labelledby="rs-mcp-t"><h2 class="h2" id="rs-mcp-t">Serveurs MCP conseillés</h2>' +
       '<p class="sub">Un serveur MCP donne à vos agents un outil de plus (une base, un service, un navigateur). Installez-le depuis l’écran Serveurs MCP.</p>' +
       '<ul class="ledger rs-list">' + l.map(function (r) {
         var e = r.e, nm = e.title || String(e.id).split('/').pop(), sc = (e.score || {}).total;
-        return '<li class="rs-mcp-i"><p class="rs-mcp-n"><span>' + SA.esc(nm) + '</span>' + (sc != null ? ' <span class="mut">' + sc + '/100</span>' : '') + '</p>' +
+        return '<li class="rs-mcp-i"><p class="rs-mcp-n"><span>' + SA.esc(nm) + '</span>' + (sc != null ? ' <span class="mut">' + SA.esc(String(sc)) + '/100</span>' : '') + '</p>' +
           (e.description ? '<p class="sub">' + SA.esc(e.description) + '</p>' : '') +
           (r.why.length ? '<p class="mut rs-why">Pour : ' + SA.esc(r.why.join(', ')) + '</p>' : '') +
           '<p><button type="button" class="btn quiet" data-mcp-open="' + SA.esc(e.id) + '">Voir dans le catalogue MCP</button></p></li>';
@@ -130,13 +150,13 @@
   }
   /* Plugins conseillés (Claude Code, Copilot CLI) : les quatre premiers, avec un lien vers le catalogue des plugins. */
   function plugHTML() {
-    var st = SA.state, l = SA.reco.plugins ? SA.reco.plugins(st.goal, st.answers).slice(0, 4) : [];
+    var st = SA.state, l = SA.reco.plugins ? SA.reco.plugins(st.goal, st.answers, null, SA.scen()).slice(0, 4) : [];
     if (!l.length) return '';
     return '<section class="rs-mcp" data-st aria-labelledby="rs-pl-t"><h2 class="h2" id="rs-pl-t">Plugins conseillés</h2>' +
       '<p class="sub">Un plugin regroupe des skills, des commandes et des serveurs MCP pour un agent. Installez-le depuis l’écran Plugins.</p>' +
       '<ul class="ledger rs-list">' + l.map(function (r) {
         var e = r.e, sc = (e.score || {}).total;
-        return '<li class="rs-mcp-i"><p class="rs-mcp-n"><span>' + SA.esc(e.title || e.name) + '</span>' + (sc != null ? ' <span class="mut">' + sc + '/100</span>' : '') + '</p>' +
+        return '<li class="rs-mcp-i"><p class="rs-mcp-n"><span>' + SA.esc(e.title || e.name) + '</span>' + (sc != null ? ' <span class="mut">' + SA.esc(String(sc)) + '/100</span>' : '') + '</p>' +
           (e.description ? '<p class="sub">' + SA.esc(e.description) + '</p>' : '') +
           '<p><button type="button" class="btn quiet" data-plug-open="' + SA.esc(e.name) + '">Voir dans le catalogue des plugins</button></p></li>';
       }).join('') + '</ul></section>';
@@ -144,6 +164,7 @@
 
   SA.views.resultats = {
     resetAuto: resetAuto,
+    whyFor: whyFor,
     render: function () {
       var st = SA.state;
       if (!st.goal || !SA.answered()) {
@@ -159,6 +180,7 @@
       var rest = list.length - n;
       return '<p class="eye" data-st>Étape 03 · Recommandations</p>' +
         SA.h(SA.pl(n, 'skill', 'skills') + ' pour votre projet') +
+        scenHead() +
         '<p class="lede" data-st>' + SA.nb(list.length) + ' skills notés correspondent. Ils sont classés d’après vos réponses, puis par note. Ouvrez un skill pour lire le détail de sa note et de ses contrôles.</p>' +
         banner() +
         '<ul class="ledger rs-list">' + list.slice(0, n).map(row).join('') + '</ul>' +

@@ -88,9 +88,18 @@
     if (chars == null) return 'non mesuré';
     return SA.nb(chars) + ' car.';
   }
-  function ctxSection(chars) {
+  /* Copie de la base sans le début du SKILL.md : le dire, sans laisser croire que le skill n’a pas été contrôlé. */
+  function absent(k) {
+    return 'Le début du fichier n’est pas inclus dans cette copie de la base.' + (k && k.v != null ? ' Ce skill a bien été contrôlé.' : '');
+  }
+  function sourceUrl(id) {
+    var it = SA.item(id), src = String((it && it[2]) || '');
+    return /^[\w.-]+\/[\w.-]+$/.test(src) ? 'https://github.com/' + src : 'https://skills.sh/' + id;
+  }
+  function ctxSection(chars, k) {
     if (chars == null) {
-      return '<section class="dt-sec"><h3 class="h2">Coût en contexte</h3><p class="sub">Non mesuré : le fichier de ce skill n’a pas été lu.</p></section>';
+      return '<section class="dt-sec"><h3 class="h2">Coût en contexte</h3><p class="sub">Non mesuré. ' +
+        (k ? 'Il se calcule sur le fichier, absent de cette copie.' : 'Le fichier de ce skill n’a pas été lu.') + '</p></section>';
     }
     var tok = Math.round(chars / 4 / 10) * 10 || 10;
     return '<section class="dt-sec"><h3 class="h2">Coût en contexte</h3>' +
@@ -104,8 +113,8 @@
   function fileSection(id, k) {
     var f = files()[id];
     if (!f) {
-      return '<section class="dt-sec"><h3 class="h2">Le fichier</h3><p class="sub">Ce fichier n’est pas dans la copie de la base : licence fermée, ou fichier introuvable. Lisez-le sur skills.sh avant d’installer.</p>' +
-        '<p><a class="lnk" href="https://skills.sh/' + esc(id) + '" target="_blank" rel="noopener">Lire le fichier sur skills.sh</a></p></section>';
+      return '<section class="dt-sec"><h3 class="h2">Le fichier</h3><p class="sub">' + absent(k) + ' Lisez-le à sa source avant d’installer.</p>' +
+        '<p><a class="lnk" href="' + esc(sourceUrl(id)) + '" target="_blank" rel="noopener">Lire le fichier à la source</a></p></section>';
     }
     /* Les lignes relevées sont retrouvées par leur texte, pas par leur numéro : le dépôt a pu changer depuis le contrôle. */
     var marks = ((k && k.fd) || []).filter(function (x) { return x[4] !== 'low' && /SKILL\.md$/i.test(x[1]); }).map(function (x) { return x[3].trim().slice(0, 60); });
@@ -177,7 +186,7 @@
         ? '<ul class="ledger dt-aud">' + k.a.map(function (a, i) { return '<li><span>' + esc(a[0]) + '</span><span class="mono">' + esc(STATUS[a[1]] || a[1]) + '</span><button type="button" class="lnk" data-rep="' + i + '" aria-label="Voir le rapport de ' + esc(a[0]) + '">Voir le rapport</button></li>'; }).join('') + '</ul>'
         : '<p class="sub">Aucun audit publié pour ce skill.</p>') + '</section>';
       h += fileSection(id, k);
-      h += ctxSection(f ? f.dl : null);
+      h += ctxSection(f ? f.dl : null, k);
     }
     h += '<p class="dt-foot"><a class="lnk" href="https://skills.sh/' + esc(id) + '" target="_blank" rel="noopener">Voir la fiche sur skills.sh</a></p></div>';
     return h;
@@ -187,7 +196,7 @@
     if (!SA.item(id)) { var r = SA.mineRow(id); if (r) openLocal(r); return; }
     curId = id;
     bind();
-    SA.openDrawer(detailHtml(id, why), 'Détail du skill', 'detail');
+    SA.openDrawer(detailHtml(id, why), 'Détail du skill', 'detail', id);
   }
 
   /* ---------- détail d'un skill présent sur la machine mais absent de la base ---------- */
@@ -214,7 +223,7 @@
         : '<p class="sub">Aucun motif connu trouvé dans les fichiers présents sur cette machine.</p>') +
       (SA.live && SA.live.on ? '' : '<p class="mut dt-note">Skill fictif de la machine d’exemple : ces constats illustrent le contrôle local.</p>') + '</section>' +
       ctxSection(row.chars) + '</div>';
-    SA.openDrawer(h, 'Détail du skill', 'detail');
+    SA.openDrawer(h, 'Détail du skill', 'detail', row.id);
   }
 
   /* ---------- guide d'usage (étape Guide et Mes skills) ---------- */

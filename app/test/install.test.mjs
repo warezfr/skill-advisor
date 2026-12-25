@@ -355,6 +355,11 @@ test('aperçu de la mise à jour : fichiers changés, verdicts, rien écrit', GI
   let p = await actions.preview({ home: h, name: 'web' });
   assert.equal(p.same, true);
   assert.deepEqual(p.files, []);
+  // Empreinte de la nouvelle version, calculée avant le retrait du dossier de travail.
+  assert.match(p.hash, /^[0-9a-f]{64}$/);
+  const first = p.hash;
+  // Même version, même empreinte : « Garder ma version » en dépend.
+  assert.equal((await actions.preview({ home: h, name: 'web' })).hash, first);
   await repo.commit({ web: { desc: 'Version 2.', body: RED, files: { 'new.md': 'x\n' } } });
   await fs.rm(path.join(repo.dir, 'skills', 'web', 'old.md'));
   await repo.commit({});
@@ -368,6 +373,8 @@ test('aperçu de la mise à jour : fichiers changés, verdicts, rien écrit', GI
   assert.equal(by['old.md'].status, 'removed');
   assert.equal(p.scan.verdict, 'rouge');
   assert.equal(p.scanOld.verdict, 'vert');
+  assert.match(p.hash, /^[0-9a-f]{64}$/);
+  assert.notEqual(p.hash, first);
   assert.match(await fs.readFile(path.join(sharedOf(h, 'web'), 'SKILL.md'), 'utf8'), /Version 1/);
   await assert.rejects(actions.preview({ home: h, name: 'inconnu' }), (e) => e.code === 'NOT_FOUND');
   await assert.rejects(actions.preview({ home: h, name: '../x' }), (e) => e.code === 'BAD_NAME');

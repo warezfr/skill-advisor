@@ -1,0 +1,112 @@
+page-web	Sites et pages	Page web simple	site	html css page;web design
+landing-page	Sites et pages	Landing page	site	landing page;conversion optimization
+site-vitrine	Sites et pages	Site vitrine d’entreprise	site	business website;frontend design
+portfolio	Sites et pages	Portfolio	site	portfolio website
+blog	Sites et pages	Blog ou magazine	site	blog;astro content
+site-doc	Sites et pages	Site de documentation	site	documentation site;docusaurus mintlify
+site-evenement	Sites et pages	Page d’événement ou de lancement	site	event page launch
+wordpress	Sites et pages	Site WordPress	ecommerce	wordpress;gutenberg block theme
+webflow-framer	Sites et pages	Site Webflow ou Framer	site	webflow;framer
+multilingue	Sites et pages	Site en plusieurs langues	site	i18n localization
+refonte	Sites et pages	Refonte d’un site existant	site	redesign website;ui audit
+front-react	Front	Front React	frontend	react best practices
+front-next	Front	Application Next.js	frontend	next.js app router
+front-vue	Front	Front Vue ou Nuxt	frontend	vue;nuxt
+front-svelte	Front	Front Svelte	frontend	svelte sveltekit
+front-angular	Front	Front Angular	frontend	angular
+front-astro	Front	Site Astro	frontend	astro
+tailwind	Front	Interface Tailwind et shadcn	frontend	tailwind css;shadcn ui
+dashboard	Front	Tableau de bord web	frontend	dashboard ui;admin panel
+animation-web	Front	Animations et défilement	ux	gsap animation;motion scroll
+pwa	Front	Application web installable (PWA)	frontend	pwa service worker
+extension-navigateur	Front	Extension de navigateur	frontend	chrome extension
+saas	Applications web	SaaS complet	app	saas starter;multi-tenant
+outil-interne	Applications web	Outil interne	app	internal tool admin
+crm	Applications web	CRM ou gestion de clients	app	crm
+reservation	Applications web	Réservation et prise de rendez-vous	app	booking calendar scheduling
+marketplace	Applications web	Place de marché	ecommerce	marketplace payments connect
+temps-reel	Applications web	Chat ou temps réel	app	websocket realtime chat
+auth	Applications web	Connexion et comptes	securite	authentication;better auth clerk
+app-ios	Mobile	Application iPhone et iPad	mobile	swiftui ios
+app-android	Mobile	Application Android	mobile	android kotlin compose
+app-react-native	Mobile	Application React Native ou Expo	mobile	react native;expo
+app-flutter	Mobile	Application Flutter	mobile	flutter
+kmp	Mobile	Kotlin Multiplatform	mobile	kotlin multiplatform
+app-store	Mobile	Publication sur les stores	mobile	app store submission;aso
+montre-widget	Mobile	Widget ou montre	mobile	widgetkit watchos
+app-macos	Ordinateur	Application macOS	desktop-jeu	macos app swiftui appkit
+app-windows	Ordinateur	Application Windows	desktop-jeu	winui wpf windows app
+app-linux	Ordinateur	Application Linux	desktop-jeu	linux desktop gtk qt
+app-electron	Ordinateur	Application Electron	desktop-jeu	electron
+app-tauri	Ordinateur	Application Tauri	desktop-jeu	tauri
+outil-cli	Ordinateur	Outil en ligne de commande	app	cli tool development;shell script
+extension-vscode	Ordinateur	Extension VS Code	app	vscode extension
+api-rest	Serveur et API	API REST	backend	api design rest
+graphql	Serveur et API	API GraphQL	backend	graphql
+back-node	Serveur et API	Serveur Node ou NestJS	backend	node backend;nestjs
+back-python	Serveur et API	Serveur Python (FastAPI, Django)	backend	fastapi;django
+back-php	Serveur et API	Serveur PHP ou Laravel	backend	laravel;symfony php
+back-java	Serveur et API	Serveur Java ou Spring	backend	spring boot java
+back-dotnet	Serveur et API	Serveur .NET	backend	dotnet aspnet core
+back-go	Serveur et API	Service Go	backend	golang
+back-rust	Serveur et API	Service Rust	backend	rust
+back-rails	Serveur et API	Application Ruby on Rails	backend	ruby on rails
+microservices	Serveur et API	Microservices et événements	backend	microservices event driven
+webhooks	Serveur et API	Intégrations et webhooks	backend	webhook integration
+base-postgres	Données	Base Postgres ou Supabase	database	postgres;supabase
+base-nosql	Données	Base MongoDB ou Redis	database	mongodb;redis
+migration-base	Données	Migration de base de données	database	database migration
+analyse-donnees	Données	Analyse de données	data	data analysis pandas
+rapport-tableur	Données	Rapport ou tableur	documents	xlsx spreadsheet;financial model
+dataviz	Données	Graphiques et visualisation	data	data visualization d3
+pipeline-data	Données	Pipeline de données (ETL)	data	etl data pipeline dbt airflow
+scraping	Données	Collecte de pages web	data	web scraping
+modele-ml	Données	Modèle d’apprentissage	data	machine learning scikit pytorch
+recherche-sci	Données	Recherche scientifique	data	scientific research literature review
+agent-ia	IA	Agent IA	ia	ai agent development;langgraph
+chatbot	IA	Chatbot ou assistant	ia	chatbot ai sdk
+rag	IA	Recherche dans vos documents (RAG)	ia	rag retrieval
+serveur-mcp	IA	Serveur MCP	ia	mcp server builder
+prompt-eval	IA	Prompts et évaluation	ia	prompt engineering;llm evaluation
+creer-skill	IA	Créer un skill	ia	skill creator
+image-video-ia	IA	Images et vidéos générées	ia	image generation;remotion video
+voix	IA	Voix et transcription	ia	speech text to speech transcription
+tests-e2e	Qualité	Tests de bout en bout	tests	playwright e2e
+tests-unitaires	Qualité	Tests unitaires et TDD	tests	test driven development;vitest jest
+revue-code	Qualité	Revue de code	tests	code review
+debogage	Qualité	Débogage	tests	debugging
+performance	Qualité	Vitesse et performance	tests	web performance core web vitals
+accessibilite	Qualité	Accessibilité	ux	accessibility wcag
+refactoring	Qualité	Refonte de code existant	methode	refactoring legacy code
+audit-securite	Qualité	Audit de sécurité	securite	security audit owasp
+rgpd	Qualité	Conformité et RGPD	securite	gdpr compliance privacy
+docker	Mise en ligne	Docker et conteneurs	devops	docker
+kubernetes	Mise en ligne	Kubernetes	devops	kubernetes helm
+ci-cd	Mise en ligne	Intégration continue	devops	github actions ci cd
+infra-code	Mise en ligne	Infrastructure en code	devops	terraform
+cloud-aws	Mise en ligne	Cloud AWS, Azure ou GCP	devops	aws;azure;google cloud
+hebergement-edge	Mise en ligne	Vercel ou Cloudflare	devops	vercel deploy;cloudflare workers
+supervision	Mise en ligne	Surveillance et alertes	devops	observability monitoring sentry
+design-system	Design	Design system	ux	design system
+maquette-figma	Design	De Figma au code	ux	figma to code
+marque	Design	Identité de marque	ux	brand identity guidelines
+design-ux	Design	Parcours et recherche utilisateur	ux	ux research
+boutique	Vente et contenu	Boutique en ligne	ecommerce	ecommerce;shopify
+paiement	Vente et contenu	Paiement et abonnements	ecommerce	stripe subscriptions
+seo	Vente et contenu	Référencement (SEO)	marketing	seo audit
+redaction	Vente et contenu	Rédaction et articles	marketing	copywriting;content strategy
+emailing	Vente et contenu	E-mails et newsletters	marketing	email marketing;react email
+reseaux-sociaux	Vente et contenu	Réseaux sociaux	marketing	social media content
+publicite	Vente et contenu	Publicité en ligne	marketing	paid ads
+presentation	Documents	Présentation	documents	pptx presentation slides
+document-word	Documents	Document Word ou PDF	documents	docx;pdf
+jeu-2d-3d	Jeux et 3D	Jeu vidéo	desktop-jeu	game development;unity godot
+scene-3d	Jeux et 3D	Scène 3D dans le navigateur	desktop-jeu	three.js webgl
+blockchain	Domaines spécialisés	Blockchain et contrats	backend	solidity smart contract
+embarque-iot	Domaines spécialisés	Embarqué et objets connectés	backend	embedded firmware iot arduino
+domotique	Domaines spécialisés	Domotique	backend	home assistant
+automatisation	Domaines spécialisés	Automatisation de tâches	methode	workflow automation n8n
+cahier-charges	Méthode	Cahier des charges et plan	methode	prd spec planning;brainstorming
+git-equipe	Méthode	Git et travail d’équipe	methode	git workflow;pull request
+documentation	Méthode	Documentation d’un projet	methode	documentation writing
+gestion-projet	Méthode	Gestion de projet	methode	project management linear jira

@@ -151,13 +151,22 @@ export async function launch({ chrome, profile, downloads, width = 1440, height 
       },
       // Vrai clic souris au centre de l'élément (le focus suit, comme pour une personne).
       async click(sel) {
-        const c = await until(() => t.js(`(() => { const e = document.querySelector(${JSON.stringify(sel)});
+        const spot = () => t.js(`(() => { const e = document.querySelector(${JSON.stringify(sel)});
           if (!e || e.disabled) return null; e.scrollIntoView({ block: 'center', inline: 'nearest' });
           const r = e.getBoundingClientRect(); if (!r.width || !r.height) return null;
           const x = r.left + r.width / 2, y = r.top + r.height / 2, hit = document.elementFromPoint(x, y);
           /* Un autre élément au-dessus (volet, voile) : une personne ne pourrait pas cliquer. */
           if (!hit || !(hit === e || e.contains(hit) || (hit.closest && hit.closest('label') && hit.closest('label').contains(e)))) return null;
-          return { x, y }; })()`), 'élément cliquable et non recouvert ' + sel, 10000);
+          return { x, y }; })()`);
+        // Immobile entre deux mesures : pendant qu'un volet glisse, le clic tomberait à côté.
+        let last = null;
+        const c = await until(async () => {
+          const p = await spot(), same = p && last && Math.abs(p.x - last.x) < 0.5 && Math.abs(p.y - last.y) < 0.5;
+          last = p;
+          if (same) return p;
+          await sleep(40);
+          return null;
+        }, 'élément cliquable et non recouvert ' + sel, 10000);
         const base = { x: c.x, y: c.y, button: 'left', clickCount: 1 };
         await s('Input.dispatchMouseEvent', { type: 'mouseMoved', x: c.x, y: c.y });
         await s('Input.dispatchMouseEvent', { type: 'mousePressed', ...base });

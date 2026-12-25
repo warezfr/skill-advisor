@@ -60,7 +60,8 @@ export async function getCatalog({ url = process.env.CATALOG_URL, bundledPath = 
 }
 
 // --- Données de recherche de la page (SA.search), tirées du catalogue en ligne ---
-// Même forme que prototype/src/search-data.js, fabriquée comme prototype/tools/make-search-data.mjs.
+// Même forme que prototype/src/search-data.js : prototype/tools/make-search-data.mjs et
+// catalog/scripts/merge-scenarios.mjs utilisent la même conversion.
 
 const SEARCH_JS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'prototype', 'src', 'search-data.js');
 export const SEARCH_TTL = 6 * 60 * 60 * 1000;
@@ -142,9 +143,11 @@ export function toSearch(cat, idx) {
     keep.set(s.id, { id: s.id, n: s.name, s: s.source, i: s.installs, c: cat.categories.filter((c) => c.byScore.includes(s.id) || c.byInstalls.includes(s.id)).map((c) => c.id), o: s.official ? 1 : 0, t: s.score.total, w: level(s) });
   }
   // [id, nom, source, installations, [catégories], officielle, note, avertissement, rang de tendance]
+  // Une fiche qui donne « cats » fait foi pour ses catégories et ses installations ; sans « cats », l'index.
   const items = [...keep.values()].map((s) => {
     const k = cat.skills[s.id];
-    return [s.id, s.n, s.s, s.i, (s.c || []).map((c) => ci[c]).filter((x) => x != null), s.o ? 1 : 0, k ? k.score.total : (s.t ?? null), k ? level(k) : (s.w ?? null), trend[s.id] || 0];
+    const own = !!k && Array.isArray(k.cats);
+    return [s.id, s.n, s.s, own ? k.installs : s.i, ((own ? k.cats : s.c) || []).map((c) => ci[c]).filter((x) => x != null), s.o ? 1 : 0, k ? k.score.total : (s.t ?? null), k ? level(k) : (s.w ?? null), trend[s.id] || 0];
   });
   const details = {};
   for (const s of Object.values(cat.skills)) {
@@ -164,11 +167,19 @@ export function toSearch(cat, idx) {
   return search;
 }
 
-// Forme attendue par la page : chaque ligne a ses neuf champs, chaque id est une chaîne.
+// Contenu de prototype/src/search-data.js. by : le script qui l'écrit.
+export function searchFile(search, by) {
+  return '/* Copie de la base en ligne. Fichier généré par ' + by + ' : ne pas modifier à la main. */\n(function () {\n  window.SA = window.SA || {};\n  window.SA.search = ' + JSON.stringify(search) + ';\n})();\n';
+}
+
+// Forme attendue par la page : chaque ligne a ses neuf champs, chaque id est une chaîne, installations et tendance
+// sont des nombres, note et avertissement des nombres ou null. La page les écrit sans les échapper.
+const numberOrNull = (v) => v === null || Number.isFinite(v);
 function validSearch(s) {
   if (!isObj(s) || typeof s.generatedAt !== 'string' || !Number.isFinite(s.total) || !Array.isArray(s.cats) || !Array.isArray(s.items) || !s.items.length || !isObj(s.details)) return false;
   if (!s.cats.every((c) => isObj(c) && typeof c.id === 'string' && typeof c.label === 'string')) return false;
-  return s.items.every((r) => Array.isArray(r) && r.length === 9 && typeof r[0] === 'string' && typeof r[1] === 'string' && Array.isArray(r[4]));
+  return s.items.every((r) => Array.isArray(r) && r.length === 9 && typeof r[0] === 'string' && typeof r[1] === 'string' && Array.isArray(r[4])
+    && Number.isFinite(r[3]) && numberOrNull(r[6]) && numberOrNull(r[7]) && Number.isFinite(r[8]));
 }
 
 async function readCache(home, base, t) {
