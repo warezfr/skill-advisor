@@ -73,6 +73,8 @@ const PLAIN_HEADER_VALUE = /^[\w.+*/-]+( ?[;,] ?[\w.+*=/-]+| \([^)]*\)| [A-Za-z]
 
 // Valeur dont on sait qu'elle est secrète : remplacée en entier, sauf références, guillemets et schéma (Bearer).
 function hide(v, hint, put) {
+  // « $uperS3cret » : minuscules, majuscules et chiffres mêlés, plus souvent un mot de passe qu'une variable.
+  if (/^(\$[A-Za-z_]\w*|%[A-Za-z_]\w*%)$/.test(v) && mixed(v)) return put(v, hint);
   if (v === '' || onlyRefs(v)) return v;
   // Guillemets puis schéma, une seule fois chacun : pas de récursion sur « Bearer Bearer … ».
   const q = /^(["'])([\s\S]*)\1$/.exec(v);
@@ -134,7 +136,8 @@ function url(text, put) {
     if (seg.includes('=')) return pairs(seg, /(;)/, put);
     const plain = decode(seg);
     if (i > 0 && secretName(before) && plain.length >= 8 && !WORD.test(plain) && !/^[a-z]+([-_.][a-z]+)*$/.test(plain)) return hide(seg, varOf(before), put);
-    return looksSecret(plain) ? hide(seg, 'MCP_TOKEN', put) : seg;
+    // Identifiant unique dans un chemin : il donne souvent accès à lui seul (Zapier).
+    return looksSecret(plain) || UUID.test(plain) ? hide(seg, 'MCP_TOKEN', put) : seg;
   }).join('/');
   const tail = (s) => (s ? s[0] + pairs(s.slice(1), /([&;])/, put) : '');
   return head + path + tail(m[2]) + tail(m[3]);

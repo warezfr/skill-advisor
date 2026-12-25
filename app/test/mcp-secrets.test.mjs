@@ -5,7 +5,7 @@ import { configFor } from '../lib/mcp-install.mjs';
 import assert from 'node:assert/strict';
 import { scrub } from '../lib/mcp-convert.mjs';
 import { describe, maskIdentity } from '../lib/mcp-mask.mjs';
-import { createNames } from '../lib/mcp-secrets.mjs';
+import { createNames, redact } from '../lib/mcp-secrets.mjs';
 
 // Formes où un secret peut se loger. S : le secret.
 const forms = (S) => ({
@@ -351,4 +351,13 @@ test('ce qui doit toujours partir, à côté des exceptions', () => {
     assert.ok(!JSON.stringify(s).toUpperCase().includes(G.toUpperCase()), JSON.stringify(s));
     assert.ok(!JSON.stringify(describe(e)).toUpperCase().includes(G.toUpperCase()));
   }
+});
+
+test('identifiant secret d’une adresse (Zapier) et mot de passe qui commence par $ ou % : remplacés ; vraies références gardées', () => {
+  const id = '3f2b8c1a-9d4e-4f6a-b2c7-1a2b3c4d5e6f';
+  const run = (e) => JSON.stringify(redact(e, () => 'X'));
+  assert.equal(run({ url: 'https://mcp.zapier.com/api/mcp/s/' + id + '/mcp' }), '{"url":"https://mcp.zapier.com/api/mcp/s/X/mcp"}');
+  assert.ok(!run({ command: 'npx', args: ['-y', 'mcp-remote', 'https://h.example/s/' + id] }).includes(id));
+  for (const pass of ['$uperS3cretPassw0rd', '%Sup3rSecret%']) assert.ok(!run({ env: { DB_PASSWORD: pass } }).includes(pass), pass);
+  for (const ref of ['$DB_PASSWORD', '$dbPassword', '%DB_PASSWORD%', '${DB_PASSWORD}', '${env:DbPassword2}']) assert.equal(run({ env: { DB_PASSWORD: ref } }), JSON.stringify({ env: { DB_PASSWORD: ref } }), ref);
 });
