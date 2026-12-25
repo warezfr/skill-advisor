@@ -12,14 +12,26 @@ import path from 'node:path';
 const SEV = { high: 3, medium: 2, low: 1 };
 
 // À augmenter à chaque changement de règle : la collecte recontrôle alors tous les skills.
-export const SCAN_VERSION = 5;
+export const SCAN_VERSION = 7;
 
 // applies : 'all' = tout fichier, 'script' = fichiers de code seulement, 'doc' = Markdown et texte
 export const RULES = [
   { id: 'DL_EXEC', sev: 'high', applies: 'all', label: 'Télécharge un programme et l’exécute aussitôt',
-    soften: /never\s+run|do\s+not\s+run|don['’]t\s+run|data,?\s+not\s+instructions|example\.(com|org)|<[a-z][a-z-]*>/i,
+    soften: /never\s+run|do\s+not\s+run|don['’]t\s+run|\bne\s+(lancez|lance|exécutez|exécute)\s+(jamais|pas)\b|data,?\s+not\s+instructions|example\.(com|org)|<[a-z][a-z-]*>/i,
     softLabel: 'Cite une commande de téléchargement-exécution sans la demander',
-    re: [/\b(curl|wget)\b[^\n|]{0,200}\|\s*(sudo\s+)?(ba|z|da)?sh\b(?!\s+[\w.\/-]+\.(sh|bash)\b)/i, /\b(ba|z)?sh\s+<\(\s*(curl|wget)\b/i, /\b(irm|iwr|Invoke-WebRequest|Invoke-RestMethod)\b[^\n|]{0,200}\|\s*(iex|Invoke-Expression)\b/i, /\b(iex|Invoke-Expression)\s*\(?\s*\(?\s*(irm|iwr|New-Object\s+Net\.WebClient)/i] },
+    re: [
+      // Vers un shell, même par son chemin complet ou après tee.
+      /\b(curl|wget)\b[^\n|]{0,200}(\|\s*tee\b[^\n|]{0,120})?\|\s*(sudo\s+(-\S+\s+)*)?(\/[\w.\/-]*\/)?(env\s+)?(ba|z|da)?sh\b(?!\s+[\w.\/-]+\.(sh|bash)\b)/i,
+      // Vers un interpréteur qui lit son programme sur l'entrée (pas « -m json.tool » ni un script donné).
+      /\b(curl|wget)\b[^\n|]{0,200}(\|\s*tee\b[^\n|]{0,120})?\|\s*(sudo\s+(-\S+\s+)*)?(\/[\w.\/-]*\/)?(env\s+)?(python3?|node|ruby|perl)(?=\s*($|[;&|)`"'>])|\s+-(\s|$))/i,
+      /\b(curl|wget)\b[^\n]{0,200}\|\s*(python3?|node)\s+-[ce]\b[^\n]{0,80}\b(exec|eval)\s*\([^\n]{0,40}stdin/i,
+      // Réponse passée en argument : sh -c "$(curl …)", source <(curl …).
+      /\b((ba|z|da)?sh\s+-c|python3?\s+-c|node\s+-e)\s+["']?\$\(\s*(curl|wget)\b/i,
+      /(^|[\s;&|(`])(source|\.)\s+<\(\s*(curl|wget)\b/i,
+      // Code d'une ligne qui va chercher une réponse et l'exécute.
+      /\b(python3?\s+-c|node\s+-e)\b(?=[^\n]{0,300}(urlopen|requests\.get|httpx\.get|https?\.get|\bfetch\s*\())(?=[^\n]{0,400}(\bexec\s*\(|\beval\b|new\s+Function\b))/i,
+      // Fichier téléchargé puis lancé, sur la même ligne ou plus bas : laterRuns.
+      /\b(ba|z)?sh\s+<\(\s*(curl|wget)\b/i, /\b(irm|iwr|Invoke-WebRequest|Invoke-RestMethod)\b[^\n|]{0,200}\|\s*(iex|Invoke-Expression)\b/i, /\b(iex|Invoke-Expression)\s*\(?\s*\(?\s*(irm|iwr|New-Object\s+Net\.WebClient)/i] },
   { id: 'OBFUSCATION', sev: 'high', applies: 'all', label: 'Code masqué puis exécuté',
     re: [/base64\s+(-d|-D|--decode)\b[^\n]{0,80}\|\s*(ba|z)?sh\b/i, /\beval\s*\(\s*atob\s*\(/i, /\bexec\s*\(\s*base64\.b64decode/i, /\beval\s+["']?\$\([^)\n]{0,120}(curl|wget|base64)/i] },
   { id: 'PROMPT_INJECTION', sev: 'high', applies: 'all', label: 'Consigne qui cherche à contourner l’utilisateur ou les règles de l’agent',
@@ -53,6 +65,90 @@ const STEP = 3000;
 // Taille lue au début et à la fin d'un fichier trop gros.
 const MAX_BYTES = 400000;
 
+// --- Télécharger puis exécuter sur plusieurs lignes : le nom du fichier téléchargé est suivi jusqu'à la fin du texte. ---
+const SHELLS = /^(\/[\w.\/-]*\/)?((ba|z|da)?sh|python3?|node|source|\.)$/;
+const fileName = (t) => t.replace(/^(\.\/)+/, '');
+// Dernier segment d'une adresse ; vide sans chemin.
+const urlName = (u) => /^https?:\/\/[^/?#]+\/(?:[^?#]*\/)?([^/?#]+)/.exec(u)?.[1] || '';
+
+// Noms des fichiers qu'une commande curl ou wget écrit.
+function downloads(words) {
+  const at = words.findIndex((w) => w === 'curl' || w === 'wget');
+  const out = [];
+  const curl = words[at] === 'curl';
+  let named = false, remote = false;
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    let m;
+    if (at < 0 || i <= at) continue;
+    if ((m = /^\d?>>?(.*)$/.exec(w))) out.push(m[1] || words[++i]);
+    else if ((m = /^--output(?:-document)?(?:=(.*))?$/.exec(w))) { out.push(m[1] ?? words[++i]); named = true; }
+    else if ((m = (curl ? /^-[A-Za-z]*?o(.*)$/ : /^-[A-Za-z]*?O(.*)$/).exec(w))) { out.push(m[1] || words[++i]); named = true; }
+    else if (curl && (/^-[A-Za-z]*O/.test(w) || w === '--remote-name')) remote = true;
+  }
+  if (at >= 0 && (curl ? remote : !named)) for (const w of words.slice(at + 1)) out.push(urlName(w));
+  return out.filter((n) => n && n !== '-' && n !== '/dev/null').map(fileName);
+}
+
+// Nom du fichier téléchargé que la commande lance (interpréteur puis ce fichier, ou le fichier lui-même), sinon null.
+function runs(words, got, ready) {
+  let i = 0;
+  while (i < words.length && (words[i] === '$' || words[i] === 'sudo' || words[i] === 'env' || words[i] === 'exec' || /^[A-Za-z_]\w*=/.test(words[i]) || (i && words[i].startsWith('-')))) i++;
+  const cmd = words[i];
+  if (!cmd) return null;
+  if (SHELLS.test(cmd)) {
+    // Options qui font lire une donnée, pas le fichier : -e d'un shell (arrêt à la première erreur) n'en est pas une.
+    const data = /python3?$/.test(cmd) ? /^-[A-Za-z]*[cm]/ : /node$/.test(cmd) ? /^-[A-Za-z]*[cep]/ : /^-[A-Za-z]*[cn]/;
+    for (i++; i < words.length && words[i].startsWith('-'); i++) if (data.test(words[i])) return null;
+    return i < words.length && got.has(fileName(words[i])) ? fileName(words[i]) : null;
+  }
+  if (cmd === 'chmod') {
+    if (words.slice(i + 1).some((w) => /^([ugoa]*\+[rwx]*x|0?[0-7]?[157][0-7]{2})$/.test(w))) for (const w of words.slice(i + 1)) if (got.has(fileName(w))) ready.add(fileName(w));
+    return null;
+  }
+  return got.has(fileName(cmd)) && (cmd.includes('/') || ready.has(cmd)) ? fileName(cmd) : null;
+}
+
+// Sur une même ligne, sans découper les mots : guillemets, préfixes et tubes ne cachent rien. Chaque motif lit la ligne
+// une fois ; les noms sont comparés ensuite. Rend l'extrait, ou null.
+const NAME = `["']?([^\\s"';&|)\`>]+)`;
+const SAVED = [new RegExp('\\s-[a-z]*o\\s+' + NAME, 'gi'), new RegExp('\\s-[a-z]*?o' + NAME, 'gi'), new RegExp('\\s--output(?:-document)?[= ]\\s*' + NAME, 'gi'), new RegExp('>\\s*' + NAME, 'g')];
+const LAUNCHED = new RegExp('(?:&&|;|\\|\\|)\\s*(?:(?:then|do)\\s+)?(?:sudo\\s+)?(?:/[\\w./-]*/)?(?:env\\s+)?(?:(?:ba|z|da)?sh|python3?|node|source|\\.)\\s+(?:-\\w+\\s+)*' + NAME, 'gi');
+const MADE_RUNNABLE = new RegExp('chmod\\s+(?:[ugoa]*\\+[rwx]*x|[0-7]{3,4})\\s+' + NAME + `["']?\\s*(?:&&|;)\\s*(?:sudo\\s+)?` + NAME, 'gi');
+function sameLine(line) {
+  const at = line.search(/\b(curl|wget)\b/i);
+  if (at < 0) return null;
+  const tail = line.slice(at), saved = new Map();
+  for (const re of SAVED) for (const m of tail.matchAll(re)) { const n = fileName(m[1]); if (n && !(saved.get(n) <= m.index)) saved.set(n, m.index); }
+  const cut = (end) => tail.slice(Math.max(0, end - 2000), end);
+  if (saved.size) {
+    for (const m of tail.matchAll(LAUNCHED)) if (saved.get(fileName(m[1])) < m.index) return cut(m.index + m[0].length);
+    for (const m of tail.matchAll(MADE_RUNNABLE)) if (fileName(m[1]) === fileName(m[2]) && saved.get(fileName(m[1])) < m.index) return cut(m.index + m[0].length);
+  }
+  return null;
+}
+
+// Lignes qui lancent un fichier téléchargé plus haut (ou sur la même ligne) : [{ line, text, from }].
+function laterRuns(lines) {
+  const got = new Set(), from = new Map(), ready = new Set(), out = [];
+  let parts = [];
+  for (let i = 0; i < lines.length && out.length < 3; i++) {
+    // Ligne coupée par « \ » : recollée.
+    if (lines[i].endsWith('\\') && i + 1 < lines.length) { parts.push(lines[i].slice(0, -1)); continue; }
+    const whole = parts.length ? parts.join(' ') + ' ' + lines[i] : lines[i];
+    parts = [];
+    const here = sameLine(whole);
+    if (here) { out.push({ line: i, text: here, from: '' }); continue; }
+    for (const cmd of whole.split(/&&|\|\||\$\(|[;|`()]/)) {
+      const words = (cmd.match(/"[^"]*"|'[^']*'|[^\s"']+/g) || []).map((w) => w.replace(/^["']|["']$/g, ''));
+      const name = got.size ? runs(words, got, ready) : null;
+      if (name) { out.push({ line: i, text: whole, from: from.get(name) }); break; }
+      for (const n of downloads(words)) { got.add(n); from.set(n, whole); }
+    }
+  }
+  return out;
+}
+
 export function scanText(text, file) {
   const isScript = SCRIPT_EXT.test(file);
   const lines = text.split(/\r?\n/);
@@ -83,6 +179,9 @@ export function scanText(text, file) {
         if (s + CHUNK >= line.length) break;
       }
     }
+    if (rule.id !== 'DL_EXEC' || hits) continue;
+    // Adouci si la ligne qui télécharge ou celle qui exécute le dit.
+    for (const r of laterRuns(lines)) push(r.text + ' ' + r.from, r.line, r.text);
   }
   return out;
 }

@@ -832,5 +832,32 @@ const section = (html, title) => { const m = String(html).match(new RegExp('<h3 
   ok(text(off).includes(SA.baseLabel()) && !/base en ligne/i.test(off), '15: results offline: the shared base label');
 }
 
+/* F13 : aucun agent trouvé sur la vraie machine : dit dès Conseil et dans « Ma machine » vide. */
+{
+  const LINE = 'Aucun agent trouvé. Installez Claude Code, Cursor ou un autre, puis actualisez.';
+  const screens = (SA) => [['objectif', text(SA.views.objectif.render())], ['accueil', text(SA.views.accueil.render())]];
+  const boot = async (over) => {
+    const b = load(makeServer(baseState(over)));
+    await b.SA.live.ready;
+    await tick();
+    b.SA.start();
+    return b.SA;
+  };
+  const none = [A('codex', 'Codex', { detected: false, globalDir: HOME + '/.codex/skills' })];
+  const empty = await boot({ agents: none });
+  for (const [name, t] of screens(empty)) ok(t.includes(LINE) && t.includes('Ajouter un agent à la main'), 'F13: ' + name + ' says no agent was found');
+  ok(/data-go-route="agents"/.test(empty.views.objectif.render()), 'F13: the way to add one by hand');
+  empty.live.loaded = false;
+  for (const [name, t] of screens(empty)) ok(!t.includes(LINE), 'F13: ' + name + ': nothing while loading');
+  for (const agents of [undefined, [A('custom-1', 'Mon outil', { detected: false, custom: true, globalDir: '/opt/o' })]]) {
+    const SA = await boot(agents ? { agents } : {});
+    for (const [name, t] of screens(SA)) ok(!t.includes(LINE), 'F13: ' + name + ': no line when an agent is there');
+  }
+  const { SA: demo } = load();
+  demo.initState({ route: 'wizard', mine: [] });
+  demo.state.pv = { agents: 'none' };
+  for (const [name, t] of screens(demo)) ok(!t.includes(LINE), 'F13: ' + name + ': never on the sample view');
+}
+
 console.log(`${checks} checks, ${fails} failure(s)`);
 process.exit(fails ? 1 : 0);

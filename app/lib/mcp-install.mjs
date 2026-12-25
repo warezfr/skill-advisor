@@ -1,6 +1,6 @@
 // Installation d'un serveur MCP du catalogue (catalog/mcp.json) chez les agents choisis.
 // La page n'envoie qu'un identifiant du catalogue, des agents et des valeurs de variables :
-// la commande est toujours construite ici, depuis le catalogue, avec une version exacte (jamais « latest »).
+// la commande est toujours construite ici, depuis le catalogue, avec une version exacte (jamais « latest » ; une image Docker sans version fixe est retenue).
 // Valeurs des variables : celles que l'utilisateur a saisies, sinon une référence ${NOM} dans la syntaxe de l'agent.
 import fs from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -26,8 +26,16 @@ export async function mcpCatalog(opts = {}) {
 
 const VAR_RE = /^[A-Za-z_][\w-]{0,127}$/;
 const PKG_RE = /^(@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*$/i;
-const IMAGE_RE = /^[a-z0-9][\w.\-/:]*$/i;
+const IMAGE_RE = /^[a-z0-9][\w.\-/:]*(@sha256:[0-9a-f]{64})?$/i;
 const VERSION_RE = /^[\w.+-]{1,64}$/;
+
+// Image Docker sans version fixe : étiquette « latest » ou aucune étiquette, et pas d'empreinte @sha256.
+export function floatingImage(ins) {
+  if (!ins || ins.type !== 'oci' || String(ins.id).includes('@')) return false;
+  const tag = /:([\w.-]+)$/.exec(String(ins.id).split('/').pop());
+  return !tag || tag[1].toLowerCase() === 'latest';
+}
+const FLOATING = 'L’image Docker de ce serveur n’a pas de version fixe (:latest ou aucune étiquette) : Docker peut lancer un autre contenu que celui qui a été contrôlé.';
 
 // Commande d'un serveur du catalogue, pour un agent (variables dans sa syntaxe). values : { NOM: valeur saisie }.
 // Rend la forme commune d'add-mcp. Lève BAD_INPUT si l'entrée du catalogue est incohérente.
@@ -54,8 +62,8 @@ export function configFor(server, mcpId, values = {}) {
     command = 'uvx'; args = [ins.id + '@' + ins.version, ...extra];
   } else if (ins.type === 'oci') {
     if (!IMAGE_RE.test(ins.id)) throw fail('BAD_INPUT', 'Nom d’image invalide.');
-    const image = /:[\w.-]+$/.test(ins.id.split('/').pop()) ? ins.id : ins.id + ':' + ins.version;
-    command = 'docker'; args = ['run', '-i', '--rm', ...Object.keys(env).flatMap((k) => ['-e', k]), image, ...extra];
+    // L'image du catalogue telle quelle : aucune étiquette n'est ajoutée.
+    command = 'docker'; args = ['run', '-i', '--rm', ...Object.keys(env).flatMap((k) => ['-e', k]), ins.id, ...extra];
   } else {
     throw fail('BAD_INPUT', 'Type de serveur inconnu.');
   }
@@ -68,7 +76,7 @@ export function localName(server) {
 }
 
 // Installe un serveur du catalogue. opts = { id, agents: [agentId], scope, values: { NOM: valeur }, name?, replace?, force? }.
-// Un serveur au contrôle « Motif à risque » ou à faille connue est retenu (held) sauf force.
+// Un serveur au contrôle « Motif à risque », à faille connue ou à image Docker sans version fixe est retenu (held) sauf force.
 // Rend { installed: [{ agent, mcpId }], skipped, failed, held: null|{ verdict, vulns }, backups, warnings, name }.
 export async function installMcp(opts = {}) {
   const home = homeOf(opts);
@@ -83,7 +91,11 @@ export async function installMcp(opts = {}) {
     values[k] = v;
   }
   const vulns = Array.isArray(server.vulns) ? server.vulns : [];
-  if ((server.verdict === 'rouge' || vulns.length) && !opts.force) return { installed: [], skipped: [], failed: [], held: { verdict: server.verdict || null, vulns }, backups: [], warnings: [], name: localName(server) };
+  const floating = floatingImage(server.install);
+  if ((server.verdict === 'rouge' || vulns.length || floating) && !opts.force) {
+    const held = { verdict: server.verdict || null, vulns, ...(floating ? { floating, reason: FLOATING } : {}) };
+    return { installed: [], skipped: [], failed: [], held, backups: [], warnings: [], name: localName(server) };
+  }
   const name = typeof opts.name === 'string' && /^[\w.-]{1,64}$/.test(opts.name) ? opts.name : localName(server);
   const scope = opts.scope === 'project' ? 'project' : 'global';
   const st = await mcpState({ home, project: opts.project });
@@ -101,7 +113,7 @@ export async function installMcp(opts = {}) {
         const e = row && (row.ag[agentOf(mcpId)] || []).find((x) => x.mcpId === mcpId && !x.stash);
         const present = e ? await readEntry(e.path, e.format, keyPathOf(e.key), name).catch(() => undefined) : undefined;
         if (present !== undefined && !opts.replace) { skipped.push({ agent, mcpId, reason: 'Un serveur de ce nom existe déjà chez cet agent.' }); continue; }
-        if (present !== undefined) backups.push(await writeMcpBackup({ home, origin: 'replace', items: [{ name, scope, places: [{ agent, mcpId, off: false, entry: present }] }] }));
+        if (present !== undefined) backups.push(await writeMcpBackup({ home, origin: 'replace', secrets: true, items: [{ name, scope, places: [{ agent, mcpId, off: false, entry: present }] }] }));
         const w = await mcpUpsert({ home, project: opts.project, mcpId, name, config, scope, replace: present !== undefined });
         if (w.lossy) warnings.add('Les commentaires des réglages de ' + agent + ' n’ont pas pu être gardés : le fichier a été réécrit.');
         installed.push({ agent, mcpId });

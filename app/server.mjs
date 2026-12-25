@@ -11,6 +11,7 @@ import { pipeline } from 'node:stream/promises';
 import { parseArgs } from 'node:util';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openAddress } from './lib/open.mjs';
+import { isFolderName } from './lib/util.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LIMIT = 1024 * 1024;
@@ -24,6 +25,8 @@ const KEY_TTL = 2 * 60 * 1000;
 const KEY = /^[0-9a-f]{16}$/;
 
 const NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+// Dossier déjà sur le disque : désactiver, réactiver, désinstaller, restaurer, « relu ». Le lib vérifie qu'il est présent.
+const FOLDER = { test: isFolderName };
 const AGENT = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const REPO = /^[\w.-]+\/[\w.-]+$/;
 const BACKUP = /^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/;
@@ -100,7 +103,7 @@ function oneOf(body, field, values) {
 
 // Corps de « relu » : on est obligatoire ; agent pour copy seulement ; hash (empreinte affichée) requis quand on enregistre.
 function reviewedBody(b) {
-  const args = { kind: oneOf(b, 'kind', ['risk', 'copy', 'update']), name: one(b, 'name', NAME, 'BAD_NAME') };
+  const args = { kind: oneOf(b, 'kind', ['risk', 'copy', 'update']), name: one(b, 'name', FOLDER, 'BAD_NAME') };
   if (typeof b.on !== 'boolean') throw bad('BAD_INPUT', 'Le champ on doit valoir true ou false.');
   if (args.kind === 'copy') args.agent = one(b, 'agent', AGENT, 'BAD_NAME');
   if (b.on) {
@@ -169,7 +172,7 @@ function nonEmpty(v, field) {
 
 function createBody(b) {
   return {
-    names: nonEmpty(list(b, 'names', NAME, 'BAD_NAME'), 'names'),
+    names: nonEmpty(list(b, 'names', FOLDER, 'BAD_NAME'), 'names'),
     label: optText(b, 'label', 80, LABEL_BAD),
     note: optText(b, 'note', 500, NOTE_BAD)
   };
@@ -222,10 +225,10 @@ function mcpInstallBody(b) {
 // Corps de apply. Le serveur contrôle le format ; le lib refuse un agent inconnu (NOT_FOUND) avant toute écriture.
 function applyBody(b) {
   const id = one(b, 'id', BACKUP, 'BAD_NAME');
-  const names = nonEmpty(list(b, 'names', NAME, 'BAD_NAME', { optional: true }), 'names');
+  const names = nonEmpty(list(b, 'names', FOLDER, 'BAD_NAME', { optional: true }), 'names');
   const agents = nonEmpty(list(b, 'agents', AGENT, 'BAD_NAME'), 'agents');
   if (b.conflict !== 'skip' && b.conflict !== 'replace') throw bad('BAD_INPUT', 'Le champ conflict vaut skip ou replace.');
-  const force = list(b, 'force', NAME, 'BAD_NAME', { optional: true });
+  const force = list(b, 'force', FOLDER, 'BAD_NAME', { optional: true });
   if (force && names) {
     const out = force.find((n) => !names.includes(n));
     if (out !== undefined) throw bad('BAD_INPUT', 'Le skill ' + short(out) + ' est dans force mais pas dans names.');
@@ -243,6 +246,8 @@ async function sendArchive(res, id, data) {
   res.setHeader('Content-Security-Policy', API_CSP);
   res.setHeader('Content-Type', 'application/gzip');
   res.setHeader('Content-Disposition', 'attachment; filename="skill-advisor-' + id + '.tar.gz"');
+  // Serveurs MCP nettoyés à l'export (sauvegarde d'une version précédente).
+  if (data.cleaned) res.setHeader('X-Skill-Advisor-Cleaned', String(data.cleaned));
   if (isBuf) {
     res.setHeader('Content-Length', data.length);
     res.end(data);
@@ -287,8 +292,8 @@ const ROUTES = [
     const base = obj(r) ? r : {};
     return withState(lib, { ...base, installed: arr(base.installed), held: arr(base.held), conflicts: arr(base.conflicts), skipped: arr(base.skipped), failed: [...failed, ...arr(base.failed)] });
   }],
-  ['POST', '/api/skills/remove', W, async (b, lib) => withState(lib, await lib.remove({ names: list(b, 'names', NAME, 'BAD_NAME'), agents: list(b, 'agents', AGENT, 'BAD_NAME', { optional: true }), backup: flag(b, 'backup') }))],
-  ['POST', '/api/skills/update', W, async (b, lib) => withState(lib, await lib.update({ names: list(b, 'names', NAME, 'BAD_NAME', { optional: true }), force: list(b, 'force', NAME, 'BAD_NAME', { optional: true }) }))],
+  ['POST', '/api/skills/remove', W, async (b, lib) => withState(lib, await lib.remove({ names: list(b, 'names', FOLDER, 'BAD_NAME'), agents: list(b, 'agents', AGENT, 'BAD_NAME', { optional: true }), backup: flag(b, 'backup') }))],
+  ['POST', '/api/skills/update', W, async (b, lib) => withState(lib, await lib.update({ names: list(b, 'names', NAME, 'BAD_NAME', { optional: true }), force: list(b, 'force', NAME, 'BAD_NAME', { optional: true }), ...(b.backup === undefined ? {} : { backup: flag(b, 'backup') }) }))],
   // Hors de la file : une vérification lente (réseau) ne retient aucune action.
   // check.json est écrit ensuite, dans la file des écritures, et seulement si aucune écriture n'a eu lieu pendant la
   // vérification (un résultat d'avant une mise à jour ou une désinstallation serait faux). La réponse n'attend pas cette écriture.
@@ -306,10 +311,10 @@ const ROUTES = [
     if (!NAME.test(name)) throw bad('BAD_NAME', what(NAME) + short(name) + '.');
     return lib.preview({ name });
   }],
-  ['POST', '/api/skills/disable', W, async (b, lib) => withState(lib, await lib.disable({ names: list(b, 'names', NAME, 'BAD_NAME'), agents: list(b, 'agents', AGENT, 'BAD_NAME', { optional: true }) }))],
-  ['POST', '/api/skills/enable', W, async (b, lib) => withState(lib, await lib.enable({ names: list(b, 'names', NAME, 'BAD_NAME'), agents: list(b, 'agents', AGENT, 'BAD_NAME', { optional: true }) }))],
+  ['POST', '/api/skills/disable', W, async (b, lib) => withState(lib, await lib.disable({ names: list(b, 'names', FOLDER, 'BAD_NAME'), agents: list(b, 'agents', AGENT, 'BAD_NAME', { optional: true }) }))],
+  ['POST', '/api/skills/enable', W, async (b, lib) => withState(lib, await lib.enable({ names: list(b, 'names', FOLDER, 'BAD_NAME'), agents: list(b, 'agents', AGENT, 'BAD_NAME', { optional: true }) }))],
   ['POST', '/api/skills/repair', W, async (b, lib) => withState(lib, await lib.repairSkill({
-    name: one(b, 'name', NAME, 'BAD_NAME'), agent: one(b, 'agent', AGENT, 'BAD_NAME'), mode: oneOf(b, 'mode', ['relink', 'unlink', 'align']) }))],
+    name: one(b, 'name', NAME, 'BAD_NAME'), agent: one(b, 'agent', AGENT, 'BAD_NAME'), mode: oneOf(b, 'mode', ['relink', 'unlink', 'align', 'undo']) }))],
   // Le lib rend l'état qu'il a lu : pas de seconde lecture.
   ['POST', '/api/reviewed', W, async (b, lib) => {
     const r = await lib.setReviewed(reviewedBody(b));
@@ -317,12 +322,12 @@ const ROUTES = [
   }],
   ['POST', '/api/backups/restore', W, async (b, lib) => {
     const id = one(b, 'id', BACKUP, 'BAD_NAME');
-    const force = list(b, 'force', NAME, 'BAD_NAME', { optional: true });
+    const force = list(b, 'force', FOLDER, 'BAD_NAME', { optional: true });
     // over : « link » remplace le lien posé vers la copie commune (retour d'un « Aligner »).
     const over = b.over;
     if (over !== undefined && over !== 'link') throw bad('BAD_INPUT', 'Le champ over vaut link.');
-    await lib.restoreBackup({ id, ...(force ? { force } : {}), ...(over ? { over } : {}) });
-    return withState(lib);
+    const r = await lib.restoreBackup({ id, ...(force ? { force } : {}), ...(over ? { over } : {}) });
+    return withState(lib, r?.notes ? { notes: r.notes } : {});
   }],
   ['POST', '/api/backups/delete', W, async (b, lib) => { await lib.deleteBackup({ id: one(b, 'id', BACKUP, 'BAD_NAME') }); return withState(lib); }],
   ['POST', '/api/backups/create', W, async (b, lib) => withState(lib, await lib.createManualBackup(createBody(b)))],
@@ -340,7 +345,7 @@ const ROUTES = [
   // Serveurs MCP des agents.
   ['POST', '/api/mcp/disable', W, async (b, lib) => withState(lib, await lib.mcpDisable(mcpBody(b)))],
   ['POST', '/api/mcp/enable', W, async (b, lib) => withState(lib, await lib.mcpEnable(mcpBody(b)))],
-  ['POST', '/api/mcp/remove', W, async (b, lib) => withState(lib, await lib.mcpRemove({ ...mcpBody(b), backup: flag(b, 'backup'), secrets: flag(b, 'secrets') }))],
+  ['POST', '/api/mcp/remove', W, async (b, lib) => withState(lib, await lib.mcpRemove({ ...mcpBody(b), backup: flag(b, 'backup') }))],
   ['POST', '/api/mcp/backup', W, async (b, lib) => withState(lib, await lib.mcpBackup(mcpBackupBody(b)))],
   ['POST', '/api/mcp/apply', W, async (b, lib) => withState(lib, await lib.mcpApply({
     id: one(b, 'id', BACKUP, 'BAD_NAME'), names: nonEmpty(list(b, 'names', MCP_NAME, 'BAD_NAME', { optional: true }), 'names'),

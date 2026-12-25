@@ -127,14 +127,20 @@ function tomlRemove(text, prefix) {
   const lines = text.split(/\r?\n/);
   const out = [];
   let skipping = false, found = false;
+  let after = []; // commentaires séparés par une ligne vide à la fin d'une table retirée : ils annoncent la suivante
   for (const line of lines) {
     if (isHeader(line)) {
       const k = headerKeys(line);
       skipping = !!(k && startsWith(k, prefix));
+      if (!skipping) out.push(...after);
+      after = [];
       if (skipping) { found = true; continue; }
     }
     if (!skipping) out.push(line);
+    else if (!line.trim() || (after.length && /^\s*#/.test(line))) after.push(line);
+    else after = [];
   }
+  out.push(...after);
   if (!found) return null;
   // Lignes vides en double laissées par le retrait : une seule.
   return out.join(eol).replace(new RegExp('(' + eol + '){3,}', 'g'), eol + eol);
@@ -155,7 +161,11 @@ function tomlAppend(text, keys, value) {
 
 // --- Édition d'une entrée, tous formats ---
 
-// Rend { text, lossy } : le nouveau texte, et lossy = vrai quand le fichier a dû être réécrit en entier (commentaires perdus).
+// Nombre de commentaires d'un texte de réglages, les chaînes mises de côté.
+const comments = (format, text) => (String(text).replace(/"(\\.|[^"\\\n])*"|'[^'\n]*'/g, '""').match(format === 'json' ? /\/\/.*|\/\*/g : /#.*/g) || []).length;
+
+// Rend { text, lossy } : le nouveau texte, et lossy = vrai quand des commentaires sont perdus (fichier réécrit en entier,
+// ou commentaires de l'entrée retirée).
 // value undefined : retrait. Lève NOT_FOUND (retrait d'une entrée absente), EXISTS (pose sur une entrée présente sans replace).
 export function editEntry(format, text, keyPath, name, value, opts = {}) {
   const keys = [...keyPath, name];
@@ -189,7 +199,7 @@ export function editEntry(format, text, keyPath, name, value, opts = {}) {
   } else {
     throw fail('BAD_INPUT', 'Format de réglages inconnu : ' + format);
   }
-  if (out !== null && check(out)) return { text: out, lossy: false };
+  if (out !== null && check(out)) return { text: out, lossy: value === undefined && comments(format, out) < comments(format, text || '') };
   // Édition au texte impossible (forme inhabituelle) : réécriture complète, vérifiée elle aussi.
   let full;
   if (format === 'toml') full = TOML.stringify(expected);
@@ -230,8 +240,8 @@ export async function writeEntry(opts) {
   const text = bytes === null ? '' : bytes.toString('utf8');
   const { text: next, lossy } = editEntry(format, text, keyPath, name, opts.value, { replace: !!opts.replace });
   const copy = await keepCopy(home, real, bytes);
-  let mode;
-  try { mode = (await fs.stat(real)).mode & 0o777; } catch { mode = opts.newMode || 0o644; }
+  let mode; // Fichier neuf : privé, il peut contenir une clé. Un fichier de projet, partagé, passe newMode.
+  try { mode = (await fs.stat(real)).mode & 0o777; } catch { mode = opts.newMode || 0o600; }
   await mkdirp(path.dirname(real));
   const tmp = real + '.sa-' + process.pid + '-' + crypto.randomBytes(3).toString('hex') + '.tmp';
   try {

@@ -22,7 +22,38 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The preview of an update also lists files that become executable, links and files under `.git/`. It is refused past 5,000 entries; so are installs and backups whose links lead to more than 5,000 entries.
 - Restoring a skill backup that fails no longer shows a path in its message.
 - An online skill base older than the copy shipped with the application no longer replaces it in the page.
+- Copies of a skill are compared on the whole folder, not on `SKILL.md` alone. Each copy goes through the security check, and a copy too large to read is shown as not compared. Files such as `.DS_Store` are ignored.
+- Updating skills offers to keep a copy of the current version, checked by default, with « Restaurer » right after.
+- Folder names with spaces or accents can be turned off, uninstalled, backed up and imported. A name that cannot be saved is listed.
+- Uninstalling is all or nothing, also when the shared folder is emptied: every copy is set aside first, and a failure puts them all back.
+- One skill that cannot be copied no longer empties a full configuration backup: it is named, the others are saved. Two folder names that differ only by case or accents are handled.
+- A restore gives each copy its own file rights back, and a link from one agent to the copy of another.
+- « Désactiver » names the agents where the skill is still active when an older version is already put away.
+- « Corriger ce qui est sans risque » shows where each link points today and offers one « Annuler » for everything it did.
+- Links inside a skill come back as copies after a restore: this is said before the uninstall and after the restore.
+- Empty folders no longer make two copies look different, and a difference limited to `__pycache__` is described as such.
+- A failed uninstall names the folder and the cause. Links that leave the skill folder are named before the uninstall.
+- Repairing a link shows its old target and can be undone. A link to an unplugged drive is reported as such.
+- Scenario search accepts full sentences, and proposes the closest scenarios instead of an empty page. A machine without any agent is told so on the first screen.
+- A guessed typing mistake is no longer enough for a confident scenario result when another word of the sentence is unknown.
+- The copy made before an MCP server is removed or replaced keeps its real values on this machine, so restoring gives the entry back as it was. The export removes them.
+- An MCP backup without secrets keeps harmless settings (paths, ports, booleans, regions, plain addresses, pinned commits) instead of turning them into variables.
+- Turning off or removing an MCP server says when comments of the settings file were lost. « Bon à savoir » mentions the private copies kept in `~/.skill-advisor/mcp-copies`.
+- The static check recognises more ways to download a program and run it (`| python3`, `bash <(curl …)`, a downloaded file run on the same line or further down, PowerShell).
 - Lighter veil behind the skill detail; focus returns to the row last shown; the reduced-motion preference is followed without reloading.
+
+### Security
+
+- Uninstall, disable, enable and both skill backups cover the own skills folder of the agents that also read the shared one (Cursor, Gemini CLI, Codex, OpenCode…). Before, a copy there could be deleted without a backup, or stay active after « Désactiver ». If one copy cannot be backed up, nothing is deleted.
+- MCP secrets are looked for in the whole entry (arguments, addresses, headers, nested values, shell commands) with one set of rules, for the page, the backups and the settings preview. Two secrets no longer share one variable name. Base64 keys ending in `=`, identifiers in address parameters, one-time codes, licence keys and unique identifiers given as arguments are covered, except names such as `--project-id`.
+- Exporting an MCP backup made by 1.1.0 cleans the secrets that version left in it. A backup that cannot be read is no longer exported.
+- Only a backup made on demand with the values kept is exported with its secrets. Automatic copies (before a removal or a replacement) and imported backups are cleaned on export; the local file does not change.
+- Importing an MCP backup lists every command and address of each server, for each agent, warns when there are several, and names the variables of the machine that are sent to the server. The settings preview shows the same.
+- A text over 8 KB in an MCP entry is masked as a whole instead of analysed: a crafted archive could block the application for several seconds.
+- Docker images without a fixed version are held back at installation, like packages.
+- A new agent settings file is readable by its owner only, except in a project.
+- Folders the system starts programs from (`LaunchAgents`, `autostart`, `systemd`, `~/.local/bin`, `~/bin`, the Windows Start menu) are refused as agent folders, including from a restored backup.
+- The daily catalogue job builds with read-only rights; only the publishing step can write. Its actions are pinned by commit.
 
 ### Known limits
 
@@ -30,6 +61,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - 120 of the added skills carry a warning from an external audit, shown on their page; 13 can only be installed by hand.
 - skills.sh now reports 12 to 14 installs for five skills of the first set that had 125,000 to 1.4 million: their score dropped accordingly.
 - « Corriger ce qui est sans risque » only repairs links on a real machine: the new version of an update is checked when it is applied, not before.
+- No rule finds every secret: read an MCP backup again before sharing it. Forms known to be missed: a key that looks like ordinary words, `--password-env=value`, nested default values such as `${A:-${B:-value}}`, a short random value in a path, a base64 value glued to other characters in an address (`/s=value/`, `/value@v1/`), a secret in a variable with a neutral name such as `MODE`. User names and team identifiers are replaced although they are not secret.
+- Restored folders come back with ordinary rights (755); files keep theirs.
+- « Mettre à jour » and link repair do not handle the own folder of an agent that also reads the shared one.
 - A skill over 50 MB or 5,000 files can be neither marked as read nor aligned.
 - Electron and Tauri have a single retained skill each; the page says so.
 

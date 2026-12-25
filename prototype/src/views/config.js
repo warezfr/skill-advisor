@@ -57,7 +57,7 @@
       }).join('') + '</ul></section>' +
       '<section class="dt-sec"><h3 class="h2">Valeurs secrètes</h3>' +
         box('data-cfg-secrets', '1', c.secrets, '<span>Inclure les valeurs secrètes des serveurs MCP</span>') +
-        '<p class="mut sv-hint">Sans cette case, les clés et jetons deviennent des variables (${NOM}) : la sauvegarde peut circuler sans les dévoiler. Vous les redéfinirez après la restauration.</p></section>' +
+        '<p class="mut sv-hint">Sans cette case, les clés et jetons deviennent des variables (${NOM}) : relisez la sauvegarde avant de la partager. Vous redéfinirez ces variables après la restauration.</p></section>' +
       (c.err ? '<div class="note note-bad" role="alert" id="cfg-err" tabindex="-1"><p class="sub">' + esc(c.err) + '</p></div>' : '') +
       '<p class="dt-cta"><button type="button" class="btn primary" data-cfg-create-go' + (c.busy ? ' disabled' : '') + '>' + (c.busy ? 'Sauvegarde en cours…' : 'Sauvegarder') + '</button>' +
       '<button type="button" class="btn" data-cfg-close' + (c.busy ? ' disabled' : '') + '>Annuler</button></p></div>';
@@ -89,7 +89,7 @@
       var f = Array.isArray(res && res.failed) ? res.failed : [];
       c.mode = ''; SA.closeDrawer();
       if (SA.backup && SA.backup.say) SA.backup.say('Sauvegarde créée' + (b ? ' : ' + b.label + ' (' + summary(b).join(', ') + ')' : '') + '.' +
-        (f.length ? ' ' + SA.pl(f.length, 'élément n’a', 'éléments n’ont') + ' pas pu être lu : ' + f.map(function (x) { return x.name; }).join(', ') + '.' : ''));
+        (f.length ? ' ' + SA.pl(f.length, 'élément n’a', 'éléments n’ont') + ' pas pu être sauvegardé : ' + f.map(function (x) { return x.name; }).join(', ') + '.' : ''));
       return true;
     }, function (e) { c.busy = ''; c.err = errText(e); paint('cfg-err'); return false; });
   }
@@ -162,6 +162,7 @@
         custom.filter(function (x) { return x.status === 'new'; }).map(function (x) { return '<li>Agent ajouté à la main <strong>' + esc(x.name) + '</strong> : dossier <span class="mono">' + esc(x.dir) + '</span></li>'; }).join('') +
         hooks.map(function (x) { return '<li>Plugin <span class="mono">' + esc(x.name) + '</span> : hooks ' + esc(x.hooks.join(', ')) + ', des commandes lancées sans que vous les appeliez</li>'; }).join('') +
         '</ul></div>' : '') +
+      (pre.mcp && pre.mcp.stale ? '<p class="note note-warn">Cette sauvegarde, faite par une version précédente, contient encore des valeurs reconnues comme secrètes. La restauration les écrit telles quelles ; un export les remplace par des variables dans l’archive.</p>' : '') +
       (vars.length ? '<p class="mut sv-hint">Variables à définir après la restauration : <span class="mono">' + esc(vars.join(', ')) + '</span>.</p>' : '') +
       '<section class="dt-sec"><h3 class="h2" id="cfg-cf-t">Si un élément existe déjà</h3>' +
         '<div class="seg sv-seg" role="group" aria-labelledby="cfg-cf-t">' +

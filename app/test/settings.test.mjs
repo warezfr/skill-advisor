@@ -170,6 +170,8 @@ test('dossiers du système et dossiers d’identifiants : refusés sur chaque sy
   for (const d of ['/System', '/System/Library', '/Library', '/Library/Application Support/x', '/Applications', '/private/etc', '/ETC', '/library']) assert.ok(posix(d, 'darwin'), d);
   for (const d of ['.ssh', '.ssh/cles', '.gnupg', '.aws', '.config/gh', '.config', '.kube', '.docker', '.password-store', '.local/share/keyrings']) assert.ok(posix('/home/léa/' + d), d);
   assert.ok(customDirProblem({ dir: '/Users/léa/Library/Keychains', home: '/Users/léa', platform: 'darwin', env: {} }));
+  for (const d of ['.config/autostart', '.config/systemd/user', '.local/bin', 'bin']) assert.match(posix('/home/léa/' + d) || '', /lance ou charge/, d);
+  assert.match(customDirProblem({ dir: '/Users/léa/Library/LaunchAgents', home: '/Users/léa', platform: 'darwin', env: {} }) || '', /lance ou charge/);
   // Dossiers ordinaires : acceptés, même sur un autre disque ou avec espaces et accents.
   for (const d of ['/home/léa/agents/skills', '/home/léa/.mon-agent/skills', '/home/léa/.config/mon agent/skills', '/home/léa/Documents/été/skills', '/opt/agent/skills', '/srv/agents', '/mnt/disque/agent',
     '/var/folders/ab/T/x', '/tmp/x', '/home/autre/skills']) assert.equal(posix(d), null, d);

@@ -199,7 +199,7 @@
         });
       }, function (res) {
         if (res === ASK) { st().rg = b.id; return; }
-        st().msg = b.label + ' restaurée : ' + SA.pl(b.items.length, 'skill remis', 'skills remis') + ' à leur place.';
+        st().msg = [b.label + ' restaurée : ' + SA.pl(b.items.length, 'skill remis', 'skills remis') + ' à leur place.'].concat((res && res.notes) || []).join(' ');
       });
     }
     var r = restoreDemo(raws()[i]);
@@ -243,7 +243,8 @@
       a.click();
       document.body.removeChild(a);
       setTimeout(function () { U.revokeObjectURL(url); }, 4000);
-      st().msg = 'Archive téléchargée : ' + name + '. Importez-la sur une autre machine depuis cet écran.';
+      st().msg = 'Archive téléchargée : ' + name + '. Importez-la sur une autre machine depuis cet écran.' +
+        (isMcp(b) || b.kind === 'config' ? ' Les valeurs reconnues comme secrètes des serveurs MCP y sont remplacées, sauf pour une sauvegarde que vous avez faite à la demande en choisissant de les inclure. Relisez l’archive avant de la partager.' : '');
     });
   }
 
@@ -752,6 +753,8 @@
         '<p class="sub"><strong>Toute la configuration</strong> : skills, serveurs MCP, plugins et réglages de Skill Advisor en une sauvegarde. Les plugins y sont notés pour être réinstallés par la commande de leur agent, pas copiés. Exportez-la pour retrouver votre configuration sur une autre machine.</p>' +
         '<p class="sub"><strong>Exporter</strong> crée une archive .tar.gz. <strong>Importer</strong> la lit sur une autre machine et contrôle de nouveau chaque skill.</p>' +
         '<p class="sub"><strong>Serveurs MCP</strong> : sans la case « Inclure les valeurs secrètes », les clés et jetons sont remplacés par des variables (${NOM}). Définissez-les dans votre environnement après une restauration.</p>' +
+        '<p class="sub">La copie faite avant de retirer ou de remplacer un serveur MCP reste sur cette machine avec ses valeurs ; l’export les retire.</p>' +
+        '<p class="sub">Avant d’écrire dans les réglages MCP d’un agent, une copie privée du fichier, clés comprises, est gardée dans <span class="mono">~/.skill-advisor/mcp-copies</span> (les 40 dernières). Pour effacer une clé retirée, supprimez ces copies à la main.</p>' +
       '</section>' +
     '</div>';
   }

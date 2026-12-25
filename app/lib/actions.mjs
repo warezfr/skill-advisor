@@ -1,12 +1,13 @@
 // Actions sur la machine : installer, désinstaller, mettre à jour, vérifier, désactiver, réactiver.
 import crypto from 'node:crypto';
+import { constants } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { cli, mapError, parseOutdated, session } from './worker.mjs';
 import { agentMap, listAgents } from './registry.mjs';
-import { backupKind, createBackup, loadMeta, writeLockEntry } from './backups.mjs';
+import { backupKind, createBackup, deleteBackup, folderFor, loadMeta, markUpdated, placesOf, skillDirs, skillEntries, writeLockEntry } from './backups.mjs';
 import { checkFile } from './inventory.mjs';
-import { AGENT_RE, COPY_LIMIT, NAME_RE, checkAgentId, checkName, checkSource, copyLink, copyTree, disabledDir, fail, fsMessage, homeOf, isSkillEntry, isTrackedSource, keyIn, linkDir, lockKeyFor, lockOf, lockSkills, lstatOrNull, mkdirp, readJson, renameRetry, retryBusy, reviewHash, rmOpts, safeJoin, scanOf, sharedDir, statOrNull, tmpDir, treeHash, within, writeJsonAtomic, folderOf } from './util.mjs';
+import { AGENT_RE, COPY_LIMIT, NAME_RE, checkAgentId, checkName, checkSource, copyLink, copyTree, disabledDir, fail, fsMessage, homeOf, isSkillEntry, isTrackedSource, keyIn, linkDir, lockKeyFor, lockOf, lockSkills, lstatOrNull, mkdirp, readJson, renameRetry, retryBusy, reviewHash, rmOpts, checkFolder, isFolderName, presentName, safeJoin, scanOf, sharedDir, statOrNull, tmpDir, treeHash, within, writeJsonAtomic, folderOf } from './util.mjs';
 
 // Règle du nom de dossier et clé du verrou : dans util.mjs (sans import circulaire avec backups.mjs), reprises ici.
 export { folderOf, lockKey, lockOf } from './util.mjs';
@@ -14,10 +15,23 @@ export { folderOf, lockKey, lockOf } from './util.mjs';
 const UNIVERSAL = 'universal';
 // Pseudo-identifiant du dossier partagé ~/.agents/skills dans les requêtes.
 export const SHARED = 'shared';
-const names = (list) => {
+const names = (list, check = checkName) => {
   if (!Array.isArray(list)) throw fail('BAD_NAME', 'Liste de skills attendue.');
-  return [...new Set(list.map(checkName))];
+  return [...new Set(list.map(check))];
 };
+// Noms reçus, ramenés à ceux du disque. Un nom hors des règles d'installation n'est pris que s'il est présent.
+async function onDisk(home, map, list) {
+  const wanted = names(list, checkFolder);
+  const dirs = await skillDirs(home, map);
+  const found = [], missing = [];
+  for (const n of wanted) {
+    const real = await presentName(dirs, n);
+    if (real !== null) found.push(real);
+    else if (NAME_RE.test(n)) found.push(n);
+    else missing.push(failure(n, 'Skill introuvable : ' + n + '.'));
+  }
+  return { list: [...new Set(found)], missing };
+}
 const agentIds = (list) => {
   if (list === undefined || list === null) return null;
   if (!Array.isArray(list)) throw fail('BAD_NAME', 'Liste d’agents attendue.');
@@ -84,7 +98,16 @@ async function moveEntry(src, dest) {
     await fs.rm(tmp, rmOpts()).catch(() => {});
     throw e;
   }
-  await rmEntry(src);
+  // La copie est faite : un sous-dossier en lecture seule est rouvert, sinon l'original resterait à moitié effacé.
+  await reopen(src);
+  try { await rmEntry(src); } catch (e) { e.kept = dest; throw e; }
+}
+
+// Rend chaque dossier modifiable, pour l'effacer. Ne suit aucun lien.
+async function reopen(d) {
+  if (!(await lstatOrNull(d))?.isDirectory()) return;
+  await fs.chmod(d, 0o700).catch(() => {});
+  for (const x of await fs.readdir(d, { withFileTypes: true }).catch(() => [])) if (x.isDirectory()) await reopen(path.join(d, x.name));
 }
 
 // Applique tous les déplacements, ou défait ceux déjà faits. Rend l'erreur, ou null.
@@ -97,6 +120,26 @@ async function moveAll(moves) {
     for (const m of made.reverse()) await moveEntry(m.to, m.from).catch(() => {});
     return e;
   }
+}
+
+// Retire des entrées toutes ensemble : écartées dans tmp d'abord, effacées ensuite. Un échec les remet à leur place.
+let asides = 0;
+async function takeAway(home, name, entries) {
+  const id = process.pid + '-' + Date.now() + '-' + ++asides;
+  // « retrait- » n'est jamais balayé : si une entrée ne revient pas à sa place, elle reste là. « old- » l'est.
+  const aside = path.join(tmpDir(home), 'retrait-' + id), old = path.join(tmpDir(home), 'old-' + id);
+  const e = await moveAll(entries.map((x, i) => ({ from: x.at, to: path.join(aside, String(i), name) })));
+  if (e) {
+    let kept = false;
+    for (const i of entries.keys()) if (await lstatOrNull(path.join(aside, String(i), name))) kept = true;
+    if (!kept) await rmEntry(aside).catch(() => {});
+    else e.kept ||= aside;
+    throw e;
+  }
+  await fs.rename(aside, old);
+  // Effacement au mieux : un sous-dossier sans droit d'écriture est d'abord rouvert ; ce qui résiste sera balayé plus tard.
+  await reopen(old);
+  await rmEntry(old).catch(() => {});
 }
 
 async function rmEntry(p) {
@@ -367,13 +410,6 @@ async function linksTo(at, shared, sharedReal) {
   return !!sharedReal && (await fs.realpath(at).catch(() => null)) === sharedReal;
 }
 
-// Reste-t-il une entrée du skill quelque part : dossier d'un agent ou entrée désactivée ?
-async function anyEntryLeft(home, map, name) {
-  for (const a of Object.values(map)) if (!a.shared && a.dir && (await isSkillEntry(safeJoin(a.dir, name)))) return true;
-  for (const d of await disabledIds(home)) if (await isSkillEntry(safeJoin(safeJoin(disabledDir(home), d), name))) return true;
-  return false;
-}
-
 // Pseudo-agent « shared » : retire le skill du dossier partagé ~/.agents/skills, sa version désactivée,
 // et les liens des agents vers lui. Ne touche jamais la copie propre d'un agent (vrai dossier, ou lien vers autre chose).
 async function removeShared(home, map, list, backup) {
@@ -386,12 +422,14 @@ async function removeShared(home, map, list, backup) {
     const sharedIs = await isSkillEntry(shared);
     const offIs = await isSkillEntry(offAt);
     const sharedReal = sl && sl.isDirectory() ? await fs.realpath(shared).catch(() => null) : null;
+    const made = backups.length;
     // Liens vers le dossier partagé, relevés avant tout effacement.
     const links = [];
     for (const a of Object.values(map)) {
-      if (a.shared || !a.dir) continue;
-      const at = safeJoin(a.dir, name);
-      if (await linksTo(at, shared, sharedReal)) links.push({ id: a.id, at });
+      if (!folderFor(a)) continue;
+      const at = safeJoin(folderFor(a), name);
+      // Dossier d'agent qui est le dossier partagé lui-même : l'entrée n'est pas un lien, linksTo l'écarte.
+      if (await linksTo(at, shared, sharedReal)) links.push({ id: a.id, at, own: !!a.own });
     }
     if (!sharedIs && !offIs && !links.length) { failed.push(failure(name, 'Ce skill n’est pas dans le dossier partagé : ' + name + '.')); continue; }
     if (backup) {
@@ -406,10 +444,11 @@ async function removeShared(home, map, list, backup) {
       }
       if (places.length) {
         const agents = [...new Set([...(sharedIs ? detectedReaders(map) : []), ...links.map((l) => l.id)])];
+        const ownLinks = links.filter((l) => l.own).map((l) => l.id);
         const lk = await lockOf(home, name);
         const lock = lk ? lk.entry : null;
         try {
-          backups.push(await createBackup({ home, name, src: (lock && lock.source) || '', agents, places: places.map(({ real, ...p }) => p), lock }));
+          backups.push(await createBackup({ home, name, src: (lock && lock.source) || '', agents, places: places.map(({ real, ...p }) => p), ownLinks, lock }));
         } catch (e) {
           failed.push(failure(name, 'Sauvegarde impossible, rien n’a été désinstallé. ' + e.message));
           continue;
@@ -417,15 +456,15 @@ async function removeShared(home, map, list, backup) {
       }
     }
     try {
-      for (const l of links) await rmEntry(l.at);
-      if (sharedIs) await rmEntry(shared);
-      if (offIs) await rmEntry(offAt);
+      await takeAway(home, name, [...links, ...(sharedIs ? [{ at: shared }] : []), ...(offIs ? [{ at: offAt }] : [])]);
     } catch (e) {
-      failed.push(failure(name, 'Désinstallation incomplète : ' + fsMessage(e) + '.'));
+      // Tout est revenu à sa place : la sauvegarde faite juste avant ne sert à rien.
+      if (!e.kept && backups.length > made) await deleteBackup({ home, id: backups[made].id }).then(() => backups.pop(), () => {});
+      failed.push(failure(name, (e.kept ? 'Désinstallation incomplète : ' : 'Désinstallation annulée. Rien n’a été enlevé : ') + fsMessage(e) + '.' + (e.kept ? ' Des copies sont restées dans ' + e.kept + '.' : '')));
       continue;
     }
     // Une copie propre restante garde son entrée de verrou : elle reste suivie par les mises à jour.
-    if (!(await anyEntryLeft(home, map, name))) {
+    if (!(await skillEntries(home, map, name)).length) {
       const lk = await lockOf(home, name);
       if (lk) await writeLockEntry(home, lk.key, null);
       await forgetOutdated(home, [name]);
@@ -437,7 +476,11 @@ async function removeShared(home, map, list, backup) {
 
 export async function remove(opts = {}) {
   const home = homeOf(opts);
-  const list = names(opts.names);
+  const { list, missing } = await onDisk(home, await agentMap({ home }), opts.names);
+  if (missing.length) {
+    const r = list.length ? await remove({ ...opts, names: list }) : { removed: [], backups: [], failed: [] };
+    return { ...r, failed: [...missing, ...r.failed] };
+  }
   const asked = agentIds(opts.agents);
   // « shared » : le dossier partagé et les liens vers lui seulement. Les autres agents demandés suivent la règle générale.
   if (asked && asked.includes(SHARED)) {
@@ -461,25 +504,20 @@ export async function remove(opts = {}) {
   for (const name of list) {
     const shared = safeJoin(sharedDir(home), name);
     const sharedOk = !!(await statOrNull(path.join(shared, 'SKILL.md')));
-    // Agents qui ont ce skill, parmi ceux visés.
-    const holders = [], entries = [];
-    for (const id of targets) {
-      const a = map[id];
-      if (a.shared) { if (sharedOk && a.detected) holders.push(id); continue; }
-      if (!a.dir) continue;
-      const at = safeJoin(a.dir, name);
-      if (await isSkillEntry(at)) { holders.push(id); entries.push({ id, at }); }
-    }
+    // Tous les emplacements réels ; ceux des agents visés partent. Seul ce qui est listé est effacé, donc sauvegardé.
+    const all = await skillEntries(home, map, name);
+    const entries = all.filter((e) => !e.off && e.agent !== UNIVERSAL && e.agents.some((id) => targets.includes(id)));
+    // Agents dont le dossier entier est un lien vers le dossier partagé.
+    const joined = (all.find((e) => !e.off && e.agent === UNIVERSAL)?.agents || []).filter((id) => map[id]);
+    const holders = [...new Set([
+      ...targets.filter((id) => map[id].shared && sharedOk && map[id].detected),
+      ...entries.flatMap((e) => e.agents.filter((id) => targets.includes(id))),
+    ])];
     const touchesShared = !only || only.some((id) => map[id].shared);
-    const sharedBefore = touchesShared && (await isSkillEntry(shared));
+    let sharedBefore = touchesShared && (await isSkillEntry(shared));
     // Entrées désactivées visées : ~/.skill-advisor/disabled/<agent>/<nom>.
-    const off = [];
-    const offIds = only ? [...only.filter((id) => !map[id].shared), ...(touchesShared ? [UNIVERSAL] : [])] : await disabledIds(home);
-    for (const d of offIds) {
-      const at = safeJoin(safeJoin(disabledDir(home), d), name);
-      if (await isSkillEntry(at)) off.push({ id: d, at });
-    }
-    if (!holders.length && !sharedBefore && !off.length) {
+    const off = all.filter((e) => e.off && (!only || (e.agent === UNIVERSAL ? touchesShared : only.includes(e.agent))));
+    if (!holders.length && !sharedBefore && !off.length && !targets.some((id) => joined.includes(id))) {
       failed.push(failure(name, 'Skill introuvable : ' + name + '.'));
       continue;
     }
@@ -496,84 +534,78 @@ export async function remove(opts = {}) {
         continue;
       }
     }
-    // Sauvegarde, avant toute suppression, de chaque entrée qui va disparaître : dossier partagé, copies et liens
-    // des agents, entrées désactivées. Un lien garde son agent (link: true) ; une entrée désactivée garde off.
+    // La copie commune reste tant qu'un agent non visé la lit ou y est lié.
+    if (sharedBefore && only) {
+      const sharedReal = await fs.realpath(shared).catch(() => null);
+      for (const a of Object.values(map)) {
+        if (only.includes(a.id) || !(joined.includes(a.id) || a.shared ? a.detected : a.dir && (await linksTo(safeJoin(a.dir, name), shared, sharedReal)))) continue;
+        sharedBefore = false;
+        break;
+      }
+    }
+    // Copies propres et liens d'abord, dossier partagé ensuite.
+    const going = [...entries, ...off, ...(sharedBefore ? [{ agent: UNIVERSAL, off: false, at: shared }] : [])];
+    if (!going.length) {
+      const rd = only.filter((id) => map[id].shared || joined.includes(id));
+      failed.push(failure(name, rd.length
+        ? reads(map, rd) + ', encore utilisé par d’autres agents. Désinstallez ce skill pour tous ces agents.'
+        : 'Le skill ' + name + ' n’a pas été désinstallé.'));
+      continue;
+    }
+    // Dossier en lecture seule : dit avant toute écriture, avec le chemin, comme pour « Désactiver ».
+    let locked = null;
+    for (const e of going) locked ||= await fs.access(path.dirname(e.at), constants.W_OK).then(() => null, (x) => ({ code: x.code, path: e.at }));
+    if (locked) { failed.push(failure(name, 'Désinstallation annulée : ' + fsMessage(locked) + '.')); continue; }
+    const made = backups.length, seenBefore = await contents(going);
+    // Échec sans rien d'enlevé : la sauvegarde de ce skill ne sert à rien, elle est retirée.
+    const unused = async () => {
+      if (backups.length === made || (await contents(going)) !== seenBefore) return false;
+      return deleteBackup({ home, id: backups[made].id }).then(() => { backups.pop(); return true; }, () => false);
+    };
+    // Sauvegarde, avant toute suppression, de chaque entrée qui va disparaître. Si une seule copie ne peut pas être
+    // prise, rien n'est effacé.
     if (opts.backup) {
-      const places = [], seen = [];
-      const add = async (agent, isOff, at) => {
-        const l = await lstatOrNull(at);
-        if (!l) return;
-        const link = l.isSymbolicLink();
-        let target = at;
-        if (link && isOff && map[agent] && map[agent].dir) {
-          target = path.resolve(map[agent].dir, await fs.readlink(at));
-          // Cible dans le dossier partagé, lui-même désactivé : son contenu est dans disabled/universal.
-          if (!(await statOrNull(target)) && path.dirname(target) === sharedDir(home)) target = safeJoin(safeJoin(disabledDir(home), UNIVERSAL), path.basename(target));
-        }
-        const real = await fs.realpath(target).catch(() => null);
-        const md = real ? await statOrNull(path.join(real, 'SKILL.md')) : null;
-        if (!md || !md.isFile()) return;
-        // Une entrée active liée au dossier partagé sauvegardé revient comme lien : pas de place à elle.
-        // Une entrée désactivée garde toujours sa place, pour revenir désactivée.
-        if (!isOff && seen.includes(real)) return;
-        seen.push(real);
-        places.push({ agent, off: isOff, path: target, ...(link ? { link: true } : {}) });
-      };
-      if (touchesShared && sharedBefore) await add(UNIVERSAL, false, shared);
-      for (const e of entries) await add(e.id, false, e.at);
-      for (const e of off) await add(e.id, true, e.at);
-      const agents = [...new Set([...holders, ...off.map((e) => e.id).filter((id) => map[id])])];
-      if (places.length) {
-        const lk = await lockOf(home, name);
-        const lock = lk ? lk.entry : null;
-        try {
-          backups.push(await createBackup({ home, name, src: (lock && lock.source) || '', agents, places, lock }));
-        } catch (e) {
-          failed.push(failure(name, 'Sauvegarde impossible, rien n’a été désinstallé. ' + e.message));
-          continue;
-        }
-      }
-    }
-    // « Désinstallé » se juge sur le disque, pas sur la réponse du paquet.
-    let ok = false;
-    const lib = targets.filter((id) => !map[id].custom);
-    if (lib.length && (holders.length || sharedBefore)) {
-      const s = session({ home });
       try {
-        const r = await s.request('removeSkills', [[name], { scope: 'global', agents: only ? lib : undefined, cwd: home }]);
-        for (const f of r.failed) { const e = mapError(f.code, f.message); failed.push(failure(name, e.message, e.detail)); }
+        // Dossier partagé en premier : c'est la copie principale.
+        const { places, ownLinks } = await placesOf(home, map, [...going.filter((e) => e.at === shared), ...going.filter((e) => e.at !== shared)]);
+        const agents = [...new Set([...holders, ...off.map((e) => e.agent).filter((id) => map[id])])];
+        if (places.length) {
+          const lk = await lockOf(home, name);
+          const lock = lk ? lk.entry : null;
+          backups.push(await createBackup({ home, name, src: (lock && lock.source) || '', agents, places, ownLinks, lock }));
+        }
       } catch (e) {
-        failed.push(failure(name, e.message, e.detail));
+        failed.push(failure(name, 'Sauvegarde impossible, rien n’a été désinstallé. ' + e.message));
         continue;
-      } finally { await s.close(); }
-    }
-    // Agents personnalisés et liens cassés : le paquet ne les connaît pas.
-    try {
-      for (const e of entries) {
-        const l = await lstatOrNull(e.at);
-        if (!l) { ok = true; continue; }
-        if (map[e.id].custom || (l.isSymbolicLink() && !(await statOrNull(e.at)))) { await rmEntry(e.at); ok = true; }
       }
-      if (sharedBefore && !(await lstatOrNull(shared))) ok = true;
-      for (const e of off) if (await rmEntry(e.at)) ok = true;
-      if (!only && !(await lstatOrNull(shared))) {
+    }
+    try {
+      await takeAway(home, name, going);
+      // Plus aucune entrée nulle part : le skill n'est plus suivi par les mises à jour.
+      if (!(await skillEntries(home, map, name)).length) {
         const lk = await lockOf(home, name);
         if (lk) await writeLockEntry(home, lk.key, null);
       }
     } catch (e) {
-      failed.push(failure(name, 'Désinstallation incomplète : ' + fsMessage(e) + '.'));
+      // Avec ou sans sauvegarde : le message dit ce qui est vraiment sur le disque.
+      const clean = (await unused()) || (!e.kept && (await contents(going)) === seenBefore);
+      failed.push(failure(name, (clean ? 'Désinstallation annulée. Rien n’a été enlevé : ' : 'Désinstallation incomplète : ') + fsMessage(e) + '.' + (e.kept ? ' Des copies sont restées dans ' + e.kept + '.' : '')));
       continue;
     }
-    if (ok) removed.push(name);
-    else if (!failed.some((f) => f.name === name)) {
-      const rd = (only || []).filter((id) => map[id].shared);
-      failed.push(failure(name, rd.length
-        ? reads(map, rd) + ', encore utilisé par d’autres agents. Désinstallez ce skill pour tous ces agents.'
-        : 'Le skill ' + name + ' n’a pas été désinstallé.'));
-    }
+    removed.push(name);
   }
   if (removed.length && !only) await forgetOutdated(home, removed);
   return { removed, backups, failed };
+}
+
+// Image des entrées qu'une désinstallation va retirer : sert à savoir si quelque chose a été enlevé.
+async function contents(list) {
+  const out = [];
+  for (const e of list) {
+    const l = await lstatOrNull(e.at);
+    out.push(!l ? '-' : l.isSymbolicLink() ? await fs.readlink(e.at) : await treeHash(e.at).catch(() => '?'));
+  }
+  return out.join(' ');
 }
 
 // Retire tous les skills d'un agent. Un lecteur du dossier partagé ne peut pas le vider seul : erreur SHARED.
@@ -584,20 +616,23 @@ export async function removeAgentSkills(opts = {}) {
   if (id === SHARED || (map[id] && map[id].shared)) {
     const dir = sharedDir(home);
     let n = 0;
-    for (const e of await fs.readdir(dir).catch(() => [])) if (NAME_RE.test(e) && (await isSkillEntry(path.join(dir, e)))) n++;
-    if (!n) return { removed: [], backups: [], failed: [] };
+    for (const e of await fs.readdir(dir).catch(() => [])) if (isFolderName(e) && (await isSkillEntry(path.join(dir, e)))) n++;
+    // Dossier partagé vide : un lecteur peut encore avoir des skills dans son propre dossier.
+    if (!n && !map[id]?.own) return { removed: [], backups: [], failed: [] };
     // readers : lecteurs détectés du dossier partagé ; l'interface propose de désinstaller ces skills pour eux tous.
-    const rd = detectedReaders(map);
-    const who = rd.length ? ' Ses lecteurs : ' + labels(map, rd) + '.' : '';
-    const head = id === SHARED ? 'Le dossier partagé (~/.agents/skills) sert à tous les agents qui le lisent.'
-      : map[id].name + ' lit le dossier partagé (~/.agents/skills), comme d’autres agents.';
-    throw fail('SHARED', head + who + ' Désinstallez ces skills du dossier partagé pour tous ces agents.', { readers: rd });
+    if (n) {
+      const rd = detectedReaders(map);
+      const who = rd.length ? ' Ses lecteurs : ' + labels(map, rd) + '.' : '';
+      const head = id === SHARED ? 'Le dossier partagé (~/.agents/skills) sert à tous les agents qui le lisent.'
+        : map[id].name + ' lit le dossier partagé (~/.agents/skills), comme d’autres agents.';
+      throw fail('SHARED', head + who + ' Désinstallez ces skills du dossier partagé pour tous ces agents.', { readers: rd });
+    }
   }
   known(map, [id]);
-  const dir = map[id].dir;
+  const dir = folderFor(map[id]);
   const list = [];
   for (const e of dir ? await fs.readdir(dir).catch(() => []) : []) {
-    if (NAME_RE.test(e) && (await isSkillEntry(path.join(dir, e)))) list.push(e);
+    if (isFolderName(e) && (await isSkillEntry(path.join(dir, e)))) list.push(e);
   }
   if (!list.length) return { removed: [], backups: [], failed: [] };
   return remove({ home, names: list, agents: [id], backup: !!opts.backup });
@@ -676,7 +711,7 @@ export async function update(opts = {}) {
   const outFolders = new Map();
   // Le paquet installe dans le dossier folderOf(clé).
   for (const k of outdated) outFolders.set(folderOf(k), k);
-  const updated = [], held = [], failed = [], warnings = [];
+  const updated = [], held = [], failed = [], warnings = [], backups = [];
   const todo = [];
   for (const n of wanted || [...outFolders.keys()]) {
     if (todo.includes(n)) continue;
@@ -705,6 +740,25 @@ export async function update(opts = {}) {
       // Nouvelle version vérifiée avant toute écriture.
       const scan = checkStaged(st.path);
       if (scan.verdict === 'rouge' && !force.includes(name) && !force.includes(lk.key)) { held.push(name); continue; }
+      // Copie demandée : sauvegarde complète avant tout changement, sinon ce skill n'est pas mis à jour.
+      const owners = [...(before.shared ? [UNIVERSAL] : []), ...before.copies.map((c) => c.id), ...before.customCopies.map((c) => c.id)];
+      let backup = null;
+      if (opts.backup) {
+        const at = [...(before.shared ? [before.shared] : []), ...before.copies.map((c) => c.at), ...before.customCopies.map((c) => c.at)];
+        const NOT = 'Sauvegarde impossible, ce skill n’a pas été mis à jour. ';
+        try {
+          backup = await createBackup({ home, name, src: lk.entry.source || '', agents: before.links, lock: lk.entry, origin: 'replace',
+            places: at.map((p, i) => ({ agent: owners[i], off: false, path: p })) });
+          if ((await loadMeta(home, backup.id)).meta.items[0].skipped.length) {
+            await deleteBackup({ home, id: backup.id });
+            failed.push(failure(name, NOT + 'Il contient des liens vers d’autres dossiers, que la sauvegarde ne peut pas garder. Sans copie, ces liens seront remplacés.'));
+            continue;
+          }
+        } catch (e) {
+          failed.push(failure(name, NOT + e.message));
+          continue;
+        }
+      }
       // Copie fidèle de chaque vrai dossier, pour revenir en arrière.
       const reals = [...(before.shared ? [before.shared] : []), ...before.copies.map((c) => c.at), ...before.customCopies.map((c) => c.at)];
       snap = await workDir(home, 'update');
@@ -730,11 +784,12 @@ export async function update(opts = {}) {
           for (const [i, c] of reals.entries()) await putBack(path.join(snap, String(i)), c, { home, warnings });
           for (const id of before.none) { const at = safeJoin(map[id].dir, name); if (await lstatOrNull(at)) await rmEntry(at); }
           await writeLockEntry(home, lk.key, lk.entry);
+          // Tout est revenu : la sauvegarde demandée ne sert à rien.
+          if (backup) await deleteBackup({ home, id: backup.id }).then(() => { backup = null; }, () => {});
         } catch (e2) {
           // Remise en place ratée : l'ancienne version part dans les sauvegardes, sinon reste à part (jamais balayée).
-          const owners = [...(before.shared ? [UNIVERSAL] : []), ...before.copies.map((c) => c.id), ...before.customCopies.map((c) => c.id)];
           try {
-            await createBackup({ home, name, src: lk.entry.source || '', agents: [], origin: 'replace', lock: lk.entry,
+            if (!backup) await createBackup({ home, name, src: lk.entry.source || '', agents: [], origin: 'replace', lock: lk.entry,
               places: reals.map((c, i) => ({ agent: owners[i], off: false, path: path.join(snap, String(i)) })) });
             kept = ' Une sauvegarde de l’ancienne version est gardée.';
           } catch {
@@ -748,6 +803,11 @@ export async function update(opts = {}) {
         continue;
       }
       updated.push(name);
+      if (backup) {
+        // « Restaurer » remplacera seulement ce que cette mise à jour vient d'écrire.
+        await markUpdated(home, backup.id, reals.map((c, i) => ({ agent: owners[i], path: c }))).catch(() => {});
+        backups.push(backup);
+      }
     } catch (e) {
       failed.push(failure(name, e.code === 'BACKUP_FAILED' ? e.message : 'Mise à jour impossible : ' + fsMessage(e) + '.'));
     } finally {
@@ -756,7 +816,7 @@ export async function update(opts = {}) {
     }
   }
   if (updated.length) await forgetOutdated(home, updated);
-  return { updated, held, failed, ...(warnings.length ? { warnings } : {}) };
+  return { updated, held, failed, ...(opts.backup ? { backups } : {}), ...(warnings.length ? { warnings } : {}) };
 }
 
 // --- Ce qui change ---
@@ -899,33 +959,31 @@ export async function preview(opts = {}) {
 // Agents visés pour un skill : ids propres, et « universal » pour le dossier partagé.
 function slots(map, only) {
   const ids = only || Object.keys(map);
-  const own = ids.filter((id) => !map[id].shared && map[id].dir);
+  const own = ids.filter((id) => folderFor(map[id]));
   const universal = ids.some((id) => map[id].shared) || !only;
   return { own, universal };
 }
 
 export async function disable(opts = {}) {
   const home = homeOf(opts);
-  const list = names(opts.names);
   const map = await agentMap({ home });
+  const { list, missing } = await onDisk(home, map, opts.names);
   const only = expandShared(map, agentIds(opts.agents));
   if (only) known(map, only);
   const { own, universal } = slots(map, only);
-  const done = [], failed = [];
+  const done = [], failed = [...missing];
   for (const name of list) {
     const shared = safeJoin(sharedDir(home), name);
-    const moves = [];
-    // Seulement de vrais skills : un lien, ou un dossier avec SKILL.md.
-    for (const id of own) {
-      const at = safeJoin(map[id].dir, name);
-      if (await isSkillEntry(at)) moves.push({ from: at, to: safeJoin(safeJoin(disabledDir(home), id), name) });
-    }
+    // Seulement de vrais skills : un lien, ou un dossier avec SKILL.md, à chacun de ses emplacements.
+    const moves = (await skillEntries(home, map, name))
+      .filter((e) => !e.off && e.agent !== UNIVERSAL && e.agents.some((id) => own.includes(id)))
+      .map((e) => ({ from: e.at, to: safeJoin(safeJoin(disabledDir(home), e.agent), name), agent: e.agent, agents: e.agents }));
     if (universal && (await isSkillEntry(shared))) {
       // Le dossier partagé ne part pas si un agent non visé y est encore lié.
       const users = [];
       for (const a of Object.values(map)) {
-        if (!a.dir || own.includes(a.id)) continue;
-        const at = safeJoin(a.dir, name);
+        if (!folderFor(a) || own.includes(a.id)) continue;
+        const at = safeJoin(folderFor(a), name);
         const l = await lstatOrNull(at);
         if (l && l.isSymbolicLink()) {
           const real = await fs.realpath(at).catch(() => null);
@@ -938,14 +996,14 @@ export async function disable(opts = {}) {
         failed.push(failure(name, 'D’autres agents utilisent encore ce skill : ' + labels(map, users) + '. Désactivez-le aussi pour eux.'));
         continue;
       }
-      moves.push({ from: shared, to: safeJoin(safeJoin(disabledDir(home), UNIVERSAL), name) });
+      moves.push({ from: shared, to: safeJoin(safeJoin(disabledDir(home), UNIVERSAL), name), agent: UNIVERSAL, agents: [UNIVERSAL] });
     }
     if (!moves.length) { failed.push(failure(name, 'Rien à désactiver pour ' + name + '.')); continue; }
     const busy = [];
-    for (const m of moves) if (await lstatOrNull(m.to)) busy.push(m.to);
-    if (busy.length) { failed.push(failure(name, 'Ce skill est déjà désactivé pour cet agent.')); continue; }
+    for (const m of moves) if (await lstatOrNull(m.to)) busy.push(m.agent);
+    if (busy.length) { failed.push(failure(name, 'Ce skill est toujours actif pour ' + labels(map, moves.flatMap((m) => m.agents)) + ' : une ancienne version désactivée est déjà rangée pour ' + labels(map, busy) + '. Désinstallez ce skill, avec une sauvegarde, pour retirer les deux versions.')); continue; }
     const err = await moveAll(moves);
-    if (err) failed.push(failure(name, 'Désactivation annulée : ' + fsMessage(err) + '.'));
+    if (err) failed.push(failure(name, 'Désactivation annulée : ' + fsMessage(err) + '.' + (err.kept ? ' Une copie entière est dans ' + err.kept + '.' : '')));
     else done.push(name);
   }
   return { done, failed };
@@ -953,23 +1011,27 @@ export async function disable(opts = {}) {
 
 export async function enable(opts = {}) {
   const home = homeOf(opts);
-  const list = names(opts.names);
   const map = await agentMap({ home });
+  const { list, missing } = await onDisk(home, map, opts.names);
   const only = expandShared(map, agentIds(opts.agents));
   if (only) known(map, only);
-  const done = [], failed = [];
+  const done = [], failed = [...missing];
   for (const name of list) {
     const moves = [];
     // Sans liste d'agents : tous les sous-dossiers, sauf ceux d'agents disparus.
-    const ids = only ? [...new Set(only.map((id) => (map[id].shared ? UNIVERSAL : id)))]
-      : (await disabledIds(home)).filter((id) => id === UNIVERSAL || (map[id] && map[id].dir));
+    // Un lecteur du dossier partagé a aussi son dossier ; deux agents peuvent avoir le même.
+    const same = (id) => Object.keys(map).filter((x) => folderFor(map[x]) && folderFor(map[x]) === folderFor(map[id]));
+    const ids = only ? [...new Set(only.flatMap((id) => [...(map[id].shared ? [UNIVERSAL] : []), id, ...same(id)]))]
+      : (await disabledIds(home)).filter((id) => id === UNIVERSAL || folderFor(map[id]));
     // Dossier partagé d'abord, pour que les liens des agents retrouvent leur cible.
     ids.sort((a, b) => (a === UNIVERSAL ? -1 : b === UNIVERSAL ? 1 : 0));
     let bad = null;
     for (const id of ids) {
       const from = safeJoin(safeJoin(disabledDir(home), id), name);
       if (!(await lstatOrNull(from))) continue;
-      const to = safeJoin(id === UNIVERSAL ? sharedDir(home) : map[id].dir, name);
+      const to = safeJoin(id === UNIVERSAL ? sharedDir(home) : folderFor(map[id]), name);
+      // Deux rangements pour un même dossier : le premier revient, l'autre reste rangé.
+      if (moves.some((m) => m.to === to)) continue;
       if (await lstatOrNull(to)) { bad = 'Un skill nommé ' + name + ' est déjà actif pour ' + label(map, id) + '.'; break; }
       moves.push({ from, to });
     }
@@ -1062,13 +1124,14 @@ export async function applyBackup(opts = {}) {
   const agents = expandShared(map, agentIds(opts.agents));
   if (!agents || !agents.length) throw fail('BAD_INPUT', 'Choisissez au moins un agent.');
   known(map, agents);
-  const wanted = opts.names === undefined || opts.names === null ? meta.items.map((i) => i.name) : names(opts.names);
-  const force = opts.force ? names(opts.force) : [];
+  const wanted = opts.names === undefined || opts.names === null ? meta.items.map((i) => i.name) : names(opts.names, checkFolder);
+  const force = opts.force ? names(opts.force, checkFolder) : [];
   const applied = [], skipped = [], failed = [], backups = [], warnings = [];
   const skip = (name, agent, reason) => skipped.push({ name, agent, reason });
   const failAt = (name, agent, message) => failed.push({ name, agent, message });
   for (const name of wanted) {
     const it = meta.items.find((i) => i.name === name);
+    if (it && !NAME_RE.test(name)) { failAt(name, null, 'Skill Advisor ne sait pas installer un skill qui porte ce nom. Restaurez-le à sa place.'); continue; }
     if (!it) { failAt(name, null, 'Ce skill n’est pas dans la sauvegarde : ' + name + '.'); continue; }
     const src = path.join(dir, name);
     if (!(await statOrNull(path.join(src, 'SKILL.md')))) { for (const id of agents) failAt(name, id, 'La sauvegarde ne contient plus le skill ' + name + '.'); continue; }
@@ -1083,7 +1146,7 @@ export async function applyBackup(opts = {}) {
     let plan = [], writeShared = false, replaceShared = false;
     for (const id of agents) {
       const a = map[id];
-      if ((a.shared && sharedOff) || (!a.shared && (await lstatOrNull(safeJoin(safeJoin(disabledDir(home), id), name))))) {
+      if ((a.shared && sharedOff) || (await lstatOrNull(safeJoin(safeJoin(disabledDir(home), id), name)))) {
         failAt(name, id, 'Ce skill est désactivé pour ' + label(map, id) + '. Activez-le ou désinstallez-le d’abord.');
         continue;
       }

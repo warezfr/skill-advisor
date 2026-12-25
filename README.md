@@ -144,6 +144,7 @@ The skills that match your answers, ranked by score. Each card says why it fits 
 - **Restore.** Each copy goes back where it came from. When something already sits there, nothing is written.
 - **Export and import.** Export a backup as one `.tar.gz` file. On another machine, import it: every skill is checked again and stored as a new backup. Nothing is installed yet.
 - **Apply to other agents.** Copy the skills of a backup to any known agent or to an agent you added by hand. A skill that is already there with the same content is skipped. For a different version you choose "Passer" (Skip) or "Remplacer" (Replace): Replace backs up the present version first.
+- **MCP copies.** Before writing an agent's MCP settings, a private copy of the file, keys included, is kept in `~/.skill-advisor/mcp-copies` (the last 40). To erase a removed key, delete these copies by hand.
 
 | Backups | Apply to other agents |
 |---|---|

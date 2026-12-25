@@ -4,8 +4,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import * as tar from 'tar';
-import { RESERVED, VERDICTS, VERDICT_TEXT, backupKind, defaultLabel, loadMeta, normalizeMeta, placeOf, pub, stamp, validCopy } from './backups.mjs';
-import { AGENT_RE, COPY_LIMIT, MAX_ENTRIES, NAME_RE, backupsDir, copyTree, fail, fsMessage, homeOf, isTrackedSource, renameRetry, rmOpts, safeJoin, scanOf, sweepTmp, tmpDir } from './util.mjs';
+import { RESERVED, VERDICTS, VERDICT_TEXT, backupKind, defaultLabel, loadMeta, normalizeMeta, placeOf, pub, slugOf, stamp, validCopy } from './backups.mjs';
+import { AGENT_RE, COPY_LIMIT, MAX_ENTRIES, backupsDir, copyTree, fail, fsMessage, homeOf, isFolderName, isTrackedSource, renameRetry, rmOpts, safeJoin, scanOf, sweepTmp, tmpDir } from './util.mjs';
 
 export const FORMAT = 'skill-advisor/backup/1';
 export const MANIFEST = 'skill-advisor-backup.json';
@@ -36,13 +36,22 @@ export async function exportBackup(opts = {}) {
   try {
     const root = path.join(stage, 'b');
     await copyTree(dir, root, { limit: archiveLimits.size, maxEntries: archiveLimits.entries });
+    // Serveurs MCP « vars » d'une version précédente : le nettoyage repasse sur la copie exportée.
+    const cleaned = kind === 'mcp' || kind === 'config'
+      ? await (await import('./mcp-backups.mjs')).cleanStagedMcp(kind === 'mcp' ? root : path.join(root, 'mcp'), meta) : 0;
+    // Les cibles des liens sont des chemins de cette machine : elles ne partent pas avec l'archive.
+    const local = (m) => (m?.items ? { ...m, items: m.items.map(({ links, workLinks, updated, ...it }) => it) } : m);
+    for (const file of [path.join(root, 'meta.json'), path.join(root, 'skills', 'meta.json')]) {
+      const raw = await fs.readFile(file, 'utf8').then(JSON.parse, () => null);
+      if (raw?.items?.some((i) => i.links || i.workLinks || i.updated)) await fs.writeFile(file, JSON.stringify(local(raw), null, 2) + '\n');
+    }
     // Le manifeste porte meta.json sous sa forme version 2.
-    await fs.writeFile(path.join(root, MANIFEST), JSON.stringify({ format: FORMAT, meta }, null, 2) + '\n');
+    await fs.writeFile(path.join(root, MANIFEST), JSON.stringify({ format: FORMAT, meta: local(meta) }, null, 2) + '\n');
     const top = (await fs.readdir(root)).sort((a, b) => (a === MANIFEST ? -1 : b === MANIFEST ? 1 : a < b ? -1 : 1));
     const pack = tar.c({ cwd: root, gzip: true, portable: true, filter: (p, st) => st.isFile() || st.isDirectory() }, top);
     const chunks = [];
     for await (const c of pack) chunks.push(c);
-    return Buffer.concat(chunks);
+    return Object.assign(Buffer.concat(chunks), cleaned ? { cleaned } : {});
   } catch (e) {
     if (e.code === 'BACKUP_FAILED') throw fail('BACKUP_FAILED', 'La sauvegarde dépasse ' + Math.round(archiveLimits.size / 1048576) + ' Mo. Export refusé.');
     throw fail('BACKUP_FAILED', 'L’export de la sauvegarde a échoué : ' + fsMessage(e) + '.');
@@ -202,7 +211,7 @@ export async function checkSkillsMeta(root, m) {
   const items = [], seen = new Set(), warnings = [];
   for (const it of list) {
     const name = isObj(it) ? it.name : undefined;
-    if (typeof name !== 'string' || !NAME_RE.test(name) || name === '.' || name === '..' || RESERVED.has(name)) {
+    if (!isFolderName(name) || RESERVED.has(name)) {
       throw bad('Archive refusée : nom de skill invalide (' + String(name).slice(0, 80) + ').');
     }
     if (seen.has(name)) throw bad('Archive refusée : le skill ' + name + ' apparaît deux fois.');
@@ -231,6 +240,8 @@ export async function checkSkillsMeta(root, m) {
       places: places.map(placeOf),
       lock,
       skipped: Array.isArray(it.skipped) ? it.skipped.filter((s) => typeof s === 'string' && s.length <= 4096).slice(0, 1000) : [],
+      ...(Array.isArray(it.inner) ? { inner: it.inner.filter((s) => typeof s === 'string' && s.length <= 4096 && !CTRL.test(s)).slice(0, 1000) } : {}),
+      ...(Array.isArray(it.ownLinks) ? { ownLinks: it.ownLinks.filter((a) => typeof a === 'string' && AGENT_RE.test(a)).slice(0, 100) } : {}),
       copy: name,
       before: VERDICTS.includes(it.verdict) ? it.verdict : null,
     });
@@ -316,7 +327,7 @@ export async function importBackup(opts = {}) {
     await fs.mkdir(root2, { recursive: true });
     let t = Date.now();
     for (let tries = 0; ; tries++) {
-      const id = stamp(new Date(t)) + '-' + items[0].name;
+      const id = stamp(new Date(t)) + '-' + slugOf(items[0].name);
       const meta = { version: 2, id, label: man.label || defaultLabel(items.map((i) => i.name)), note: man.note, origin: 'import', at, size, items };
       const dest = safeJoin(root2, id);
       const taken = async () => !!(await fs.lstat(dest).catch(() => null));

@@ -2482,11 +2482,12 @@ tr.gs-r.was-held > :first-child::before { opacity: 0; animation: dt-unheld 600ms
 .gs-d-ok { background: var(--ink-2); }
 .gs-d-no { border: 1.5px solid var(--line-2); }
 .gs-d-div { border-radius: 2px; transform: rotate(45deg); background: var(--warn); }
+.gs-d-nc { border-radius: 2px; border: 1.5px dashed var(--warn); background: transparent; }
 .gs-d-ko { border-radius: 1px; background: var(--bad); }
 .gs-grid .gs-gc { width: 132px; text-align: left; }
 .gs-grid tbody th { font-weight: 400; }
 .gs-cell { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; font-size: 12.5px; }
-.gs-cell-div { color: var(--warn); }
+.gs-cell-div, .gs-cell-nc { color: var(--warn); }
 .gs-cell-ko { color: var(--bad); }
 .gs-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 12px 0 0; font-size: 12.5px; }
 .gs-legend span { display: inline-flex; align-items: center; gap: 8px; }
@@ -3623,10 +3624,10 @@ tr.gs-r.was-held > :first-child::before { opacity: 0; animation: dt-unheld 600ms
   /* catalogue:fin */
 
   var HAND = {
-    'page-web': ['Une page en HTML et CSS, sans framework.', 'vitrine html nsp design', '=web-design|=html', 'page web|web page|simple page|page html|une page|one page|page statique'],
+    'page-web': ['Une page en HTML et CSS, sans framework.', 'vitrine html nsp design', '=web-design|=html', 'page web|web page|simple page|page html|une page|one page|page statique|site internet|formulaire|formulaire de contact|sondage|questionnaire|quiz'],
     'landing-page': ['Une page unique pour présenter une offre et faire agir le visiteur.', 'landing nsp nsp design,contenu', '=landing|=cro|conversion', 'landing page|lp|page d’atterrissage|page de vente|page produit|one pager|squeeze page'],
-    'site-vitrine': ['Quelques pages pour présenter une entreprise, un commerce ou un artisan.', 'vitrine nsp nsp design', '=frontend-design', 'site vitrine|site d’entreprise|site de resto|site restaurant|site artisan|business website|corporate site|site pro'],
-    'portfolio': ['Montrer vos réalisations avec une mise en page soignée.', 'vitrine nsp nsp design', 'portfolio|awwwards', 'portfolio|book|cv en ligne|site personnel|personal website|showcase'],
+    'site-vitrine': ['Quelques pages pour présenter une entreprise, un commerce ou un artisan.', 'vitrine nsp nsp design', '=frontend-design', 'site vitrine|site d’entreprise|site de resto|site restaurant|site artisan|business website|corporate site|site pro|site internet|site web|site d’association'],
+    'portfolio': ['Montrer vos réalisations avec une mise en page soignée.', 'vitrine nsp nsp design', 'portfolio|awwwards', 'portfolio|book|cv en ligne|site personnel|personal website|showcase|resume builder|cv'],
     'blog': ['Publier des articles et les faire trouver.', 'blog nsp nsp contenu', '=blog', 'blog|magazine|journal en ligne|articles|media en ligne|news site'],
     'site-doc': ['Documenter un produit ou une bibliothèque, avec navigation et recherche.', 'vitrine nsp nsp contenu', 'vitepress|docusaurus|mintlify', 'site de documentation|docs site|documentation site|docusaurus|mintlify|vitepress|centre d’aide'],
     'site-evenement': ['Annoncer un lancement, une conférence ou une fête, avec inscription.', 'landing nsp nsp design,contenu', '=launch|=event', 'page evenement|event page|launch page|page de lancement|conference|mariage|coming soon|teaser'],
@@ -3648,11 +3649,11 @@ tr.gs-r.was-held > :first-child::before { opacity: 0; animation: dt-unheld 600ms
     'extension-navigateur': ['Extension pour Chrome, Firefox ou Edge.', 'nsp nsp nsp', 'chrome extension|chrome-extensions|browser extension|crxjs', 'extension chrome|chrome extension|extension firefox|browser extension|extension navigateur|addon|plugin navigateur'],
 
     'saas': ['Comptes, organisations, abonnements : un service en ligne complet.', 'nsp nsp nsp', 'saas|multi-tenant', 'saas|logiciel en ligne|abonnement|multi tenant|startup|micro saas|application web', 'backend'],
-    'outil-interne': ['Un écran de gestion pour une équipe, sans vitrine.', 'nsp nsp nsp', 'internal tool|low-code|=admin', 'outil interne|internal tool|back office|outil metier|retool|application d’entreprise', 'frontend'],
+    'outil-interne': ['Un écran de gestion pour une équipe, sans vitrine.', 'nsp nsp nsp', 'internal tool|low-code|=admin', 'outil interne|internal tool|back office|outil metier|retool|application d’entreprise|absences|conges|stocks|inventaire', 'frontend'],
     'crm': ['Suivre des clients, des ventes et des relances.', 'nsp nsp nsp', '=crm|pipedrive|hubspot', 'crm|gestion de clients|gestion commerciale|suivi des ventes|pipeline commercial|prospects|pipedrive|hubspot', 'backend'],
-    'reservation': ['Créneaux, calendrier et confirmations de rendez-vous.', 'nsp nsp nsp', 'booking|calendar|scheduling|appointment', 'reservation|prise de rendez-vous|rdv|booking|calendrier|planning|agenda|calendly', 'backend'],
+    'reservation': ['Créneaux, calendrier et confirmations de rendez-vous.', 'nsp nsp nsp', 'booking|calendar|scheduling|appointment', 'reservation|prise de rendez-vous|rdv|booking|calendrier|planning|agenda|calendly|reserver une table|planning', 'backend'],
     'marketplace': ['Plusieurs vendeurs, des paiements partagés entre eux.', 'stripe card nsp', 'marketplace|=connect', 'marketplace|place de marche|multi vendeurs|plateforme de vente|stripe connect|leboncoin'],
-    'temps-reel': ['Messagerie, présence et mises à jour en direct.', 'nsp nsp nsp', '=websocket|=realtime|=real-time', 'chat|temps reel|realtime|websocket|messagerie|notifications en direct|collaboratif', 'backend'],
+    'temps-reel': ['Messagerie, présence et mises à jour en direct.', 'nsp nsp nsp', '=websocket|=realtime|=real-time', 'chat|temps reel|realtime|websocket|messagerie|notifications en direct|collaboratif|forum|communaute', 'backend'],
     'auth': ['Inscription, connexion, sessions et double authentification.', 'auth nsp nsp', 'authentication|oauth|better-auth|clerk', 'authentification|connexion|login|comptes utilisateurs|sign in|signup|oauth|2fa|mot de passe|better auth|clerk'],
 
     'app-ios': ['Application native avec Swift et SwiftUI.', 'ios swift design', 'swiftui|=ios', 'app iphone|appli iphone|application ios|ipad|swiftui|app ios|application apple mobile'],
@@ -3684,34 +3685,34 @@ tr.gs-r.was-held > :first-child::before { opacity: 0; animation: dt-unheld 600ms
     'microservices': ['Découper en services qui communiquent par événements.', 'nsp nsp archi', 'microservices|event-driven|=saga', 'microservices|micro services|evenements|event driven|architecture distribuee|kafka|file de messages|queue'],
     'webhooks': ['Recevoir et envoyer des événements entre services.', 'nsp nsp nsp', 'webhook|webhooks', 'webhooks|integrations|connecter des services|callback|api tierce'],
 
-    'base-postgres': ['Schéma, requêtes et accès avec PostgreSQL ou Supabase.', 'postgres nsp nsp', 'postgres|postgresql|supabase', 'postgres|postgresql|supabase|base de donnees sql|neon|base postgres'],
+    'base-postgres': ['Schéma, requêtes et accès avec PostgreSQL ou Supabase.', 'postgres nsp nsp', 'postgres|postgresql|supabase', 'postgres|postgresql|supabase|base de donnees|base de donnees sql|neon|base postgres'],
     'base-nosql': ['Documents, cache et recherche avec MongoDB ou Redis.', 'mongo nsp nsp', 'mongodb|redis', 'mongodb|mongo|redis|nosql|base de documents|cache'],
-    'migration-base': ['Changer de schéma ou de base sans couper le service.', 'nsp nsp migr', 'database migration|database-migration|database migrations', 'migration de base|migrer une base|database migration|changer de schema|zero downtime'],
+    'migration-base': ['Changer de schéma ou de base sans couper le service.', 'nsp nsp migr', 'database migration|database-migration|database migrations', 'migration de base|migrer une base|database migration|changer de schema|zero downtime|sauvegarder ma base de donnees'],
     'analyse-donnees': ['Explorer et nettoyer des données avec Python.', 'csv python graph stats', 'pandas|data analysis', 'analyse de donnees|data analysis|pandas|jupyter|notebook|statistiques|data analyst|analyser un csv'],
-    'rapport-tableur': ['Classeurs Excel, modèles financiers et rapports chiffrés.', 'xlsx create nsp', 'xlsx|financial model|spreadsheet', 'excel|tableur|xlsx|rapport|modele financier|feuille de calcul|google sheets|budget'],
+    'rapport-tableur': ['Classeurs Excel, modèles financiers et rapports chiffrés.', 'xlsx create nsp', 'xlsx|financial model|spreadsheet', 'excel|tableur|xlsx|rapport|modele financier|feuille de calcul|google sheets|budget|tableau excel'],
     'dataviz': ['Choisir et dessiner des graphiques lisibles.', 'csv nsp graph viz', 'dataviz|data visualization|=d3', 'graphiques|visualisation|dataviz|charts|d3|courbes|infographie de donnees'],
     'pipeline-data': ['Extraire, transformer et charger des données, à heure fixe.', 'api nsp dash auto', '=etl|=dbt|airflow', 'etl|pipeline de donnees|data pipeline|dbt|airflow|entrepot de donnees|data engineering'],
-    'scraping': ['Récupérer le contenu de pages web de façon structurée.', 'nsp nsp nsp', 'scraping|scrape|crawl|firecrawl', 'scraping|web scraping|collecte de pages|crawler|extraire un site|aspirer un site|firecrawl|apify', 'backend'],
+    'scraping': ['Récupérer le contenu de pages web de façon structurée.', 'nsp nsp nsp', 'scraping|scrape|crawl|firecrawl', 'scraping|web scraping|collecte de pages|crawler|extraire un site|aspirer un site|firecrawl|apify|scraper|scraper un site|comparer les prix|concurrents|veille|surveiller des prix', 'backend'],
     'modele-ml': ['Entraîner et évaluer un modèle de prédiction.', 'csv python modele stats', 'machine learning|machine-learning|scikit', 'machine learning|apprentissage|modele predictif|ml|deep learning|pytorch|scikit learn|prediction'],
     'recherche-sci': ['Chercher des articles, les lire et en faire la synthèse.', 'nsp nsp nsp', 'literature review|literature-review|academic', 'recherche scientifique|revue de litterature|literature review|articles scientifiques|these|memoire|publication academique', 'documents'],
 
     'agent-ia': ['Un agent qui enchaîne des actions avec des outils.', 'agent nsp nsp', 'langchain|agent development|=agentic', 'agent ia|ai agent|agent autonome|langgraph|langchain|assistant qui agit'],
-    'chatbot': ['Une interface de conversation branchée sur un modèle.', 'app aisdk nsp', 'chatbot|chat sdk|ai-elements', 'chatbot|assistant|bot de discussion|chat ia|support client automatique'],
+    'chatbot': ['Une interface de conversation branchée sur un modèle.', 'app aisdk nsp', 'chatbot|chat sdk|ai-elements', 'chatbot|assistant|bot de discussion|chat ia|support client automatique|robot discord|bot discord|bot telegram|bot slack'],
     'rag': ['Répondre à partir de vos propres documents.', 'rag nsp nsp', '=rag|retrieval|vector', 'rag|recherche dans vos documents|recherche documentaire|embeddings|base vectorielle|semantic search|chercher dans des pdf'],
     'serveur-mcp': ['Donner un outil de plus à vos agents avec le protocole MCP.', 'mcp nsp nsp', '=mcp', 'serveur mcp|mcp|model context protocol|mcp server|outil pour claude'],
     'prompt-eval': ['Écrire des consignes et mesurer la qualité des réponses.', 'nsp nsp prompt,eval', 'prompt engineering|llm evaluation', 'prompts|prompt engineering|evaluation de modele|evals|llm evaluation|ecrire un prompt'],
     'creer-skill': ['Écrire votre propre skill ou commande pour un agent.', 'nsp nsp nsp', 'skill-creator|skill creator|command-creator', 'creer un skill|skill creator|ecrire un skill|skill claude|commande personnalisee|slash command'],
-    'image-video-ia': ['Créer des images et des vidéos, ou monter des vidéos en code.', 'nsp nsp nsp', 'remotion|image generation|video generation', 'images ia|video ia|generation d’images|remotion|montage video|generer une video|text to image'],
-    'voix': ['Transcrire la parole et faire parler une application.', 'nsp nsp nsp', '=speech-to-text|=speech to text|=transcription|=voice', 'voix|transcription|speech to text|text to speech|tts|stt|reconnaissance vocale|audio en texte|sous titres'],
+    'image-video-ia': ['Créer des images et des vidéos, ou monter des vidéos en code.', 'nsp nsp nsp', 'remotion|image generation|video generation', 'images ia|video ia|generation d’images|remotion|montage video|generer une video|text to image|video|faire une video'],
+    'voix': ['Transcrire la parole et faire parler une application.', 'nsp nsp nsp', '=speech-to-text|=speech to text|=transcription|=voice', 'voix|transcription|speech to text|text to speech|tts|stt|reconnaissance vocale|audio en texte|sous titres|podcast|sous-titres|reunions|enregistrement audio'],
 
-    'tests-e2e': ['Tester le parcours complet dans un vrai navigateur.', 'e2e web nsp', 'playwright|=e2e', 'tests e2e|tests de bout en bout|end to end|playwright|cypress|test navigateur'],
+    'tests-e2e': ['Tester le parcours complet dans un vrai navigateur.', 'e2e web nsp', 'playwright|=e2e', 'tests e2e|tests de bout en bout|end to end|playwright|cypress|test navigateur|tester mon site'],
     'tests-unitaires': ['Écrire les tests d’abord, avec Vitest, Jest ou pytest.', 'tdd nsp nsp', 'tdd|test-driven|vitest|=jest', 'tests unitaires|unit tests|tdd|test driven|vitest|jest|pytest|ecrire des tests'],
     'revue-code': ['Relire un changement avant de le fusionner.', 'review nsp nsp', 'code review|code-review', 'revue de code|code review|relire une pull request|review de pr|relecture'],
-    'debogage': ['Trouver la cause d’un bogue avant de corriger.', 'debug nsp nsp', 'debugging|=debug', 'debogage|debugging|bug|bogue|erreur|ca ne marche pas|corriger un bug|stack trace'],
-    'performance': ['Mesurer puis réduire le temps de chargement.', 'nsp web nsp', 'web performance|web-perf|core web vitals|=performance', 'performance|vitesse|optimisation|site lent|core web vitals|lighthouse|temps de chargement'],
+    'debogage': ['Trouver la cause d’un bogue avant de corriger.', 'debug nsp nsp', 'debugging|=debug', 'debogage|debugging|bug|bogue|erreur|ca ne marche pas|corriger un bug|stack trace|fix my code|reparer un bug|corriger mon code|plante|plantage|crash'],
+    'performance': ['Mesurer puis réduire le temps de chargement.', 'nsp web nsp', 'web performance|web-perf|core web vitals|=performance', 'performance|vitesse|optimisation|site lent|core web vitals|lighthouse|temps de chargement|code lent|rapide|plus rapide|accelerer|lenteur|ralentit'],
     'accessibilite': ['Rendre une interface utilisable au clavier et au lecteur d’écran.', 'a11y nsp nsp', 'accessibility|wcag|a11y', 'accessibilite|accessibility|a11y|wcag|lecteur d’ecran|rgaa|handicap'],
     'refactoring': ['Remettre au propre du code existant sans changer son comportement.', 'nsp archi', 'refactoring|refactor|legacy', 'refactoring|refonte de code|code legacy|nettoyer le code|dette technique|restructurer'],
-    'audit-securite': ['Chercher les failles d’une application avant la mise en ligne.', 'audit nsp nsp', 'security-audit|security audit|owasp|hardening', 'audit de securite|security audit|owasp|failles|vulnerabilites|pentest|securiser mon application'],
+    'audit-securite': ['Chercher les failles d’une application avant la mise en ligne.', 'audit nsp nsp', 'security-audit|security audit|owasp|hardening', 'audit de securite|security audit|owasp|failles|vulnerabilites|pentest|securiser mon application|securiser mon site|pirate|piratage|site pirate|virus|protéger mon site'],
     'rgpd': ['Données personnelles, consentement et politique de confidentialité.', 'audit nsp nsp', 'gdpr|=rgpd|privacy', 'rgpd|gdpr|conformite|donnees personnelles|vie privee|politique de confidentialite|cookies|cnil'],
 
     'docker': ['Construire des images et lancer des conteneurs.', 'nsp docker nsp', 'docker|dockerfile|docker-compose', 'docker|conteneurs|containers|dockerfile|docker compose|conteneuriser'],
@@ -3719,26 +3720,26 @@ tr.gs-r.was-held > :first-child::before { opacity: 0; animation: dt-unheld 600ms
     'ci-cd': ['Lancer les tests et livrer automatiquement à chaque changement.', 'nsp ci deploy', 'github actions|github-actions|ci/cd', 'ci cd|integration continue|deploiement continu|github actions|gitlab ci|pipeline de build'],
     'infra-code': ['Décrire l’infrastructure dans des fichiers, avec Terraform.', 'nsp nsp infra', 'terraform|bicep|infrastructure as code', 'terraform|infrastructure en code|iac|infrastructure as code|opentofu|pulumi'],
     'cloud-aws': ['Choisir et utiliser les services d’un grand fournisseur cloud.', 'nsp nsp nsp', '=aws|=azure|google-cloud', 'cloud|aws|azure|gcp|google cloud|amazon web services|heberger dans le cloud'],
-    'hebergement-edge': ['Mettre un site en ligne sur Vercel ou Cloudflare.', 'nsp serverless deploy', 'deploy-to-vercel|cloudflare|wrangler', 'hebergement|vercel|cloudflare|mettre en ligne|deployer un site|workers|edge|netlify'],
+    'hebergement-edge': ['Mettre un site en ligne sur Vercel ou Cloudflare.', 'nsp serverless deploy', 'deploy-to-vercel|cloudflare|wrangler', 'hebergement|vercel|cloudflare|mettre en ligne|site en ligne|deployer un site|workers|edge|netlify'],
     'supervision': ['Journaux, mesures et alertes pour savoir quand ça casse.', 'nsp nsp nsp', '=observability|=sentry|=monitoring', 'supervision|monitoring|surveillance|alertes|sentry|observabilite|logs|journaux|uptime'],
 
     'design-system': ['Couleurs, typographie et composants partagés par toute l’interface.', 'system css tokens', 'design-system|design system', 'design system|charte d’interface|design tokens|bibliotheque de composants|ui kit'],
     'maquette-figma': ['Passer d’une maquette Figma à du code, et retour.', 'system nsp nsp', '=figma', 'figma|maquette|de figma au code|figma to code|integrer une maquette|design to code'],
-    'marque': ['Nom, ton, couleurs et règles d’une marque.', 'nsp nsp nsp', '', 'marque|identite de marque|branding|logo|charte graphique|brand guidelines'],
+    'marque': ['Nom, ton, couleurs et règles d’une marque.', 'nsp nsp nsp', '', 'marque|identite de marque|branding|logo|charte graphique|brand guidelines|flyer|affiche|carte de visite'],
     'design-ux': ['Comprendre les utilisateurs et dessiner les parcours.', 'nsp nsp nsp', '', 'ux|parcours utilisateur|recherche utilisateur|user research|ergonomie|persona|wireframe'],
 
-    'boutique': ['Catalogue, panier et commande pour vendre en ligne.', 'shopify card shop', 'shopify|storefront', 'boutique en ligne|e-commerce|ecommerce|e commerce|shop|vendre en ligne|shopify|magasin en ligne|site marchand'],
+    'boutique': ['Catalogue, panier et commande pour vendre en ligne.', 'shopify card shop', 'shopify|storefront', 'boutique en ligne|e-commerce|ecommerce|e commerce|shop|vendre en ligne|shopify|magasin en ligne|site marchand|online store|online shop|vendre mes produits'],
     'paiement': ['Encaisser un paiement unique ou un abonnement.', 'stripe sub nsp', 'stripe|payment', 'paiement|stripe|abonnement|checkout|encaisser|carte bancaire|subscriptions|facturation'],
     'seo': ['Être trouvé sur Google et cité par les moteurs.', 'seo web audit', '=seo', 'seo|referencement|google|mots cles|etre mieux reference|search engine optimization'],
-    'redaction': ['Écrire des pages et des articles qui se lisent.', 'content nsp edit', 'copywriting|content-strategy|copy-editing', 'redaction|rediger|copywriting|articles|contenu|ecrire des textes|content writing'],
+    'redaction': ['Écrire des pages et des articles qui se lisent.', 'content nsp edit', 'copywriting|content-strategy|copy-editing', 'redaction|rediger|copywriting|articles|contenu|ecrire des textes|content writing|livre|ecrire un livre|memoire|lettre|discours|scenario de film'],
     'emailing': ['E-mails transactionnels et newsletters qui arrivent.', 'email mail nsp', '=email|=emails|react-email', 'email|emailing|e-mail|newsletter|mailing|campagne mail|react email'],
     'reseaux-sociaux': ['Préparer des publications pour les réseaux sociaux.', 'content nsp nsp', 'social media|linkedin', 'reseaux sociaux|social media|linkedin|instagram|publications|community management|tweet'],
     'publicite': ['Préparer et vérifier des campagnes payantes.', 'nsp nsp nsp', '=ads', 'publicite|pub en ligne|ads|google ads|facebook ads|meta ads|campagne payante|sea'],
 
-    'presentation': ['Créer des diapositives en PowerPoint ou en HTML.', 'pptx create nsp', 'pptx|slides|presentation', 'presentation|powerpoint|diapos|slides|pitch deck|keynote|diaporama'],
-    'document-word': ['Produire et lire des fichiers Word et PDF.', 'pdf create nsp', '=docx|=pdf', 'word|pdf|docx|document|courrier|rapport pdf|contrat|extraire un pdf'],
+    'presentation': ['Créer des diapositives en PowerPoint ou en HTML.', 'pptx create nsp', 'pptx|slides|presentation', 'presentation|powerpoint|diapos|slides|pitch deck|keynote|diaporama|cours|formation|cours en ligne|support de cours|exposé'],
+    'document-word': ['Produire et lire des fichiers Word et PDF.', 'pdf create nsp', '=docx|=pdf', 'word|pdf|docx|document|courrier|rapport pdf|contrat|contrat de location|contrat de travail|bail|extraire un pdf|facture|invoice|resumer un pdf|lettre de motivation|cv|devis|attestation'],
 
-    'jeu-2d-3d': ['Un jeu en 2D ou 3D, avec Unity, Godot ou le navigateur.', 'nsp game nsp', '=unity|=godot|game development', 'jeu|jeu video|game|unity|godot|jeu 2d|jeu 3d|game dev'],
+    'jeu-2d-3d': ['Un jeu en 2D ou 3D, avec Unity, Godot ou le navigateur.', 'nsp game nsp', '=unity|=godot|game development', 'jeu|jeu video|game|unity|godot|jeu 2d|jeu 3d|game dev|make a game'],
     'scene-3d': ['Afficher des objets en 3D dans une page avec Three.js.', 'three scene nsp', 'three.js|threejs|webgl', 'three js|threejs|webgl|scene 3d|3d dans le navigateur|modele 3d web'],
 
     'blockchain': ['Écrire et vérifier des contrats sur une chaîne.', 'nsp nsp nsp', 'solidity|web3|smart contract', 'blockchain|solidity|smart contract|web3|ethereum|crypto|nft'],
@@ -3769,9 +3770,18 @@ tr.gs-r.was-held > :first-child::before { opacity: 0; animation: dt-unheld 600ms
   list.forEach(function (s) { byId[s.id] = s; });
 
   /* ---------- recherche : titre, façons de le dire, famille, phrase, titres des objectifs ----------
-     Sans accents ni casse, mots dans n'importe quel ordre. Un mot correspond s'il est égal, s'il commence un mot, ou,
-     à défaut, à une faute près (dès 4 lettres ; deux dès 8). Les résultats avec faute ne sortent que s'il n'y en a pas d'autres. */
-  var STOP = { de: 1, des: 1, d: 1, du: 1, un: 1, une: 1, le: 1, la: 1, les: 1, l: 1, pour: 1, en: 1, mon: 1, ma: 1, mes: 1, je: 1, veux: 1, faire: 1, creer: 1, a: 1, au: 1, aux: 1, et: 1, the: 1 };
+     Sans accents ni casse, mots dans n'importe quel ordre. Les mots vides et les verbes courants ne comptent pas.
+     Un résultat n'a pas besoin de tous les mots : classement par nombre de mots reconnus, puis par leur rareté, un mot
+     du titre valant plus qu'un synonyme. Un mot présent tel quel dans les textes ne vaut que pour lui-même (pluriel
+     compris) ; les autres valent pour un début de mot, ou, à défaut, à une faute près (dès 4 lettres ; deux dès 8). */
+  var STOP = {};
+  ('a ai au aux avec ce cette comme comment dans de des du elle en est et il je j l la le les ma me mes mon ne nos notre ' +
+   'on ou par pas pour qu que qui sa se ses son sur un une vos votre d s c n y ' +
+   'faire fais fait creer cree fabriquer construire developper realiser ajouter mettre avoir reparer ecrire envoyer ' +
+   'veux voudrais souhaite aimerais besoin peux pouvoir soit ete etre plus gerer organiser ' +
+   'the an i my our your to of for with in is it how do make build create fix write send want need').split(' ').forEach(function (w) { STOP[w] = 1; });
+  /* Au-delà de ce nombre de textes, un mot est « vague » : seul, il ne désigne aucun projet. */
+  var VAGUE = 8;
 
   /* Mots d'un texte, plus la forme collée des mots composés (« e-commerce » → « ecommerce », « next.js » → « nextjs »). */
   function words(t) {
@@ -3811,54 +3821,96 @@ tr.gs-r.was-held > :first-child::before { opacity: 0; animation: dt-unheld 600ms
     return docs;
   }
 
-  /* Meilleur accord d'un mot cherché avec un document : { q: 3 égal, 2 début, 1 faute, 0 rien ; w: poids du champ }. */
-  function match(token, d) {
+  function stem(w) { return w.length > 3 ? w.replace(/[sx]$/, '') : w; }
+
+  /* Accord d'un mot cherché avec un document : { q: 3 égal, 2 début, 1 faute, 0 rien ; w: poids du champ }.
+     kind : la seule sorte d'accord admise pour ce mot. */
+  function match(token, d, kind) {
     var best = 0, weight = 0;
     var max = token.length >= 8 ? 2 : token.length >= 4 ? 1 : 0;
     d.words.forEach(function (field) {
       field[0].forEach(function (w) {
-        var q = w === token ? 3 : token.length > 1 && w.indexOf(token) === 0 ? 2 : max && Math.abs(w.length - token.length) <= max && distance(token, w) <= max ? 1 : 0;
-        if (q > best || (q === best && field[1] > weight)) { best = q; weight = field[1]; }
+        var q = kind === 3 ? (stem(w) === stem(token) ? 3 : 0)
+          : kind === 2 ? (token.length > 1 && w.indexOf(token) === 0 ? 2 : 0)
+          /* Faute de frappe : jamais sur la première lettre (« prix » n'est pas « wix »). */
+          : max && w[0] === token[0] && Math.abs(w.length - token.length) <= max && distance(token, w) <= max ? 1 : 0;
+        if (q && field[1] > weight) { best = q; weight = field[1]; }
       });
     });
-    return { q: best, w: best ? weight : 0 };
+    return { q: best, w: weight };
   }
+
+  var WEIGHT = { 4: 1.3, 3: 1.15, 2: 1, 1: 0.7 }, SURE = { 3: 1, 2: 0.8, 1: 0.5 };
+
+  /* Mots cherchés, leur rareté, et les documents qui en reconnaissent au moins un (les meilleurs d'abord). */
+  function search(query) {
+    var phrase = norm(query);
+    var all = phrase.split(' ').filter(Boolean);
+    var tokens = all.filter(function (t) { return !STOP[t]; });
+    /* Un seul mot, vide (« make », nom d'un outil ; première lettre tapée) : il est cherché quand même. */
+    if (!tokens.length) tokens = all.length === 1 ? all : all.filter(function (t) { return t.length > 3; });
+    var ds = build();
+    var words = tokens.map(function (t) {
+      var kind = 3, found;
+      for (; kind; kind--) {
+        found = ds.map(function (d) { return match(t, d, kind); });
+        if (found.some(function (m) { return m.q; })) break;
+      }
+      var df = found.filter(function (m) { return m.q; }).length;
+      return { found: found, df: df, kind: kind, rare: df ? Math.log(1 + ds.length / df) : 0 };
+    });
+    /* Mot sur lequel un résultat peut s'appuyer : peu courant, et reconnu sans faute. Une faute ne compte que si tout
+       le reste de la phrase est reconnu : sinon « contact » passerait pour « contrat ». */
+    var missed = words.some(function (w) { return !w.df; });
+    function firm(w) { return !!w.df && w.df <= VAGUE && (w.kind > 1 || !missed); }
+    var out = [];
+    ds.forEach(function (d, at) {
+      var n = 0, score = 0, useful = false;
+      words.forEach(function (w) {
+        var m = w.found[at];
+        if (!m || !m.q) return;
+        n++;
+        score += w.rare * WEIGHT[m.w] * SURE[m.q];
+        if (firm(w)) useful = true;
+      });
+      if (!n) return;
+      var tier = d.fam === phrase ? 4 : d.title === phrase ? 3 : d.phrases.indexOf(phrase) > -1 ? 2 : (' ' + d.title + ' ').indexOf(' ' + phrase + ' ') > -1 ||
+        /* Une façon de le dire, d'au moins deux mots, reprise telle quelle dans la phrase. */
+        d.phrases.some(function (p) { return p.indexOf(' ') > -1 && (' ' + phrase + ' ').indexOf(' ' + p + ' ') > -1; }) ? 1 : 0;
+      out.push({ type: d.type, id: d.id, tier: tier, n: n, score: score, useful: useful, at: at });
+    });
+    /* À score égal dans une famille nommée en entier, l'ordre du catalogue est gardé. */
+    out.sort(function (a, b) {
+      if (a.tier === 4 && b.tier === 4) return a.at - b.at;
+      return b.tier - a.tier || b.n - a.n || b.score - a.score || a.at - b.at;
+    });
+    return {
+      out: out,
+      rare: words.some(firm),
+      missed: missed
+    };
+  }
+  function refs(l) { return l.map(function (r) { return { type: r.type, id: r.id }; }); }
 
   /* → [{ type: 'scenario' | 'goal', id }] du plus proche au moins proche. */
   function find(query) {
-    var phrase = norm(query);
-    var tokens = phrase.split(' ').filter(function (t) { return t && !STOP[t]; });
-    if (!tokens.length) return [];
-    var out = [];
-    build().forEach(function (d, at) {
-      var score = 0, typo = false;
-      for (var i = 0; i < tokens.length; i++) {
-        var m = match(tokens[i], d);
-        if (!m.q) return;
-        if (m.q === 1) typo = true;
-        score += m.q * 10 + m.w;
-      }
-      if (d.fam === phrase) score += 1000;
-      if (d.title === phrase) score += 500;
-      else if (d.phrases.indexOf(phrase) > -1) score += 300;
-      else if ((' ' + d.title + ' ').indexOf(' ' + phrase + ' ') > -1) score += 100;
-      out.push({ type: d.type, id: d.id, score: score, typo: typo, at: at });
-    });
-    if (out.some(function (r) { return !r.typo; })) out = out.filter(function (r) { return !r.typo; });
-    /* À score égal dans une famille nommée en entier, l'ordre du catalogue est gardé. */
-    out.sort(function (a, b) {
-      var fa = a.score >= 1000, fb = b.score >= 1000;
-      if (fa && fb) return a.at - b.at;
-      return b.score - a.score || a.at - b.at;
-    });
-    return out.map(function (r) { return { type: r.type, id: r.id }; });
+    var r = search(query);
+    /* Un mot précis dans la phrase : les résultats qui n'ont que des mots vagues sont écartés.
+       Que des mots vagues reconnus, et d'autres inconnus : rien de sûr (near propose les plus proches). */
+    if (r.rare) return refs(r.out.filter(function (x) { return x.useful || x.tier; }));
+    return r.missed ? refs(r.out.filter(function (x) { return x.tier; })) : refs(r.out);
+  }
+  /* Quand find ne rend rien : jusqu'à trois scénarios qui partagent un mot. */
+  function near(query) {
+    return refs(search(query).out.filter(function (x) { return x.type === 'scenario'; }).slice(0, 3));
   }
 
   SA.scenarios = {
     families: families,
     list: list,
     get: function (id) { return Object.prototype.hasOwnProperty.call(byId, id) ? byId[id] : null; },
-    find: find
+    find: find,
+    near: near
   };
 })();
 
@@ -7275,7 +7327,7 @@ window.SA = window.SA || {};
     if (r.ambiguous) return { label: 'Voir', attr: r.real ? 'data-detail' : 'data-local', value: r.id };
     if (p.type === 'risk') return { label: 'Voir le contrôle', attr: r.real ? 'data-warnpop' : 'data-local', value: r.id };
     if (p.type === 'upd') return { label: 'Voir ce qui change', attr: 'data-hm-diff', value: r.id };
-    if (p.type === 'ko' || p.type === 'div') return { label: 'Voir la grille', attr: 'data-hm-v', value: 'grille' };
+    if (p.type === 'ko' || p.type === 'div' || p.type === 'nc') return { label: 'Voir la grille', attr: 'data-hm-v', value: 'grille' };
     if (p.type === 'dup') return { label: 'Voir', attr: 'data-local', value: r.id };
     if (p.type === 'updates') return { label: 'Voir les mises à jour', attr: 'data-hm-f', value: 'maj' };
     return { label: 'Voir le coût en contexte', attr: 'data-hm-s', value: 'ctx' };
@@ -7289,7 +7341,11 @@ window.SA = window.SA || {};
       fix = r.fix && r.fix[p.agent];
       return fix === 'relink' ? ['relink', 'unlink'] : fix === 'unlink' ? ['unlink'] : [];
     }
-    if (p.type === 'div') return ['align', 'keepcopy'];
+    /* Copie à risque : jamais « Garder cette copie » en un clic. Entrée qui est un lien : rien à aligner. */
+    if (p.type === 'div') {
+      var linked = (r.linked || []).indexOf(p.agent) > -1;
+      return (linked ? [] : ['align']).concat(p.risky ? ['ok', 'off', 'un'] : ['keepcopy']);
+    }
     /* Doublon : en mode réel, les routes visent le nom du dossier, qui désigne aussi le skill géré. */
     if (p.type === 'dup') return p.live ? [] : ['rmdup'];
     if (p.type === 'updates') return ['updall'];
@@ -7305,6 +7361,11 @@ window.SA = window.SA || {};
       if (r.scope === 'project' || r.kind === 'plugin') { ids = []; note = r.scope === 'project' ? PROJET : PLUGIN; }
       else if (r.ambiguous) { ids = []; note = TWIN; }
       else if (p.type === 'ko' && !ids.length) note = FOREIGN;
+      /* Réparer garde la règle des noms d'installation. */
+      var n = String(r.path || '').replace(/[\/\\]+$/, '').split(/[\/\\]/).pop();
+      if (p.live && (p.type === 'ko' || p.type === 'div') && n && !/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(n)) {
+        ids = ids.filter(function (id) { return id !== 'relink' && id !== 'unlink' && id !== 'align'; });
+      }
       /* Mode réel : « Relu » et « Garder cette copie » envoient l’empreinte de ce qui est affiché. Sans elle, pas de bouton. */
       if (p.live) {
         var mark = r.mark || {};
@@ -7374,22 +7435,30 @@ window.SA = window.SA || {};
   var RISK_MAX = 6;
   function points() {
     var m = mine(), out = [];
-    var risk = m.filter(function (r) { return r.warn === 2 && r.on !== false && !rev(r).risk; });
+    var where = function (r) { var w = api().riskWhere(r); return w ? ' · dans : ' + w : ''; };
+    /* Motif présent seulement dans des copies différentes : la ligne de chaque copie le dit déjà, avec les mêmes gestes. */
+    var inCopies = function (r) { return !!(r.risks || []).length && r.risks.every(function (x) { return (r.ag || {})[x.agent] === 'div'; }); };
+    var risk = m.filter(function (r) { return r.warn === 2 && r.on !== false && !rev(r).risk && !inCopies(r); });
     var labels = function (r) { return (r.local || []).map(function (f) { return f.label; }).join(' · '); };
     risk.filter(function (r) { return !r.real; }).forEach(function (r) {
-      out.push({ key: 'risk:' + r.id, type: 'risk', row: r, lvl: 'bad', t: r.name + ' : motifs à risque dans un skill ' + (r.kind === 'manuel' ? 'copié à la main' : 'installé'), d: labels(r) });
+      out.push({ key: 'risk:' + r.id, type: 'risk', row: r, lvl: 'bad', t: r.name + ' : motifs à risque dans un skill ' + (r.kind === 'manuel' ? 'copié à la main' : 'installé'), d: labels(r) + where(r) });
     });
     m.filter(function (r) { return riskyUpd(r) && !kept(r); }).forEach(function (r) {
       out.push({ key: 'upd:' + r.id, type: 'upd', row: r, hash: currentHash(r), lvl: 'bad', t: r.name + ' : la mise à jour ajoute un motif à risque',
         d: riskyDiff(r) ? r.diff.scan.text : 'La nouvelle version a été retenue : rien n’a été écrit.' });
     });
     risk.filter(function (r) { return r.real; }).forEach(function (r) {
-      out.push({ key: 'risk:' + r.id, type: 'risk', row: r, lvl: 'tr', t: r.name + ' porte un avertissement élevé', d: labels(r) || 'Skill installé depuis ' + r.src + '.' });
+      out.push({ key: 'risk:' + r.id, type: 'risk', row: r, lvl: 'tr', t: r.name + ' porte un avertissement élevé', d: (labels(r) || 'Skill installé depuis ' + r.src + '.') + where(r) });
     });
     m.forEach(function (r) {
       Object.keys(r.ag || {}).forEach(function (id) {
-        if (r.ag[id] === 'ko') out.push({ key: 'ko:' + r.id + ':' + id, type: 'ko', row: r, agent: id, lvl: 'tr', t: r.name + ' : lien cassé dans ' + agentName(id), d: 'L’agent ne voit plus ce skill.' });
-        if (r.ag[id] === 'div' && (rev(r).copy || []).indexOf(id) < 0) out.push({ key: 'div:' + r.id + ':' + id, type: 'div', row: r, agent: id, lvl: 'tr', t: r.name + ' : copie différente dans ' + agentName(id), d: 'Cet agent lit une autre version que les autres.' });
+        var from = (r.fixFrom || {})[id];
+        if (r.ag[id] === 'ko') out.push({ key: 'ko:' + r.id + ':' + id, type: 'ko', row: r, agent: id, lvl: 'tr', t: r.name + ' : lien cassé dans ' + agentName(id),
+          d: (r.offline || []).indexOf(id) > -1 ? 'Disque débranché ? Le lien mène à ' + from + '.' : 'L’agent ne voit plus ce skill.' + (from ? ' Le lien mène à ' + from + '.' : '') });
+        var bad = !rev(r).risk && (r.risks || []).filter(function (x) { return x.agent === id; })[0];
+        if (r.ag[id] === 'div' && bad) out.push({ key: 'div:' + r.id + ':' + id, type: 'div', row: r, agent: id, risky: true, lvl: 'bad', t: r.name + ' : copie différente dans ' + agentName(id) + ', avec un motif à risque', d: labels(r) + ' · ' + bad.at });
+        else if (r.ag[id] === 'div' && (rev(r).copy || []).indexOf(id) < 0) out.push({ key: 'div:' + r.id + ':' + id, type: 'div', row: r, agent: id, lvl: 'tr', t: r.name + ' : copie différente dans ' + agentName(id), d: (r.cacheOnly || []).indexOf(id) > -1 ? 'Seule différence : des fichiers __pycache__, créés par Python quand le skill tourne.' : 'Cet agent lit une autre version que les autres.' });
+        if (r.ag[id] === 'nc') out.push({ key: 'nc:' + r.id + ':' + id, type: 'nc', row: r, agent: id, lvl: 'tr', t: r.name + ' : copie non comparée dans ' + agentName(id), d: 'Trop de fichiers ou trop lourd pour la comparaison : rien ne dit qu’elle est identique.' });
       });
     });
     m.filter(function (r) { return r.dup; }).forEach(function (r) {
@@ -7405,7 +7474,8 @@ window.SA = window.SA || {};
     else long.forEach(function (r) {
       out.push({ key: 'long:' + r.id, type: 'long', row: r, lvl: 'no', t: r.name + ' : la description dépasse ' + SA.nb(SA.detail.CUT) + ' caractères', d: 'Claude Code la coupe dans sa liste.' });
     });
-    return out;
+    /* Copies à risque comprises : ce qui est à traiter passe devant (tri stable). */
+    return out.sort(function (x, y) { return (y.lvl === 'bad') - (x.lvl === 'bad'); });
   }
   var LVL = { bad: 'À traiter', tr: 'À regarder', up: 'Mise à jour', no: 'Pour information' };
 
@@ -7416,7 +7486,7 @@ window.SA = window.SA || {};
       /* Jamais de lien réparé d’office vers un skill à avertissement élevé, même relu : le geste individuel reste. */
       if (!writable(r) || r.ambiguous || r.warn === 2) return;
       Object.keys(r.ag || {}).forEach(function (id) {
-        if (r.ag[id] === 'ko' && r.fix && r.fix[id] === 'relink') out.push({ act: 'relink', id: r.id, agent: id, label: 'Réparer le lien de ' + r.name + ' dans ' + agentName(id) });
+        if (r.ag[id] === 'ko' && r.fix && r.fix[id] === 'relink' && (r.offline || []).indexOf(id) < 0) out.push({ act: 'relink', id: r.id, agent: id, from: r.fixFrom && r.fixFrom[id], label: 'Réparer le lien de ' + r.name + ' dans ' + agentName(id) });
       });
     });
     calmUpd().forEach(function (r) {
@@ -7440,7 +7510,7 @@ window.SA = window.SA || {};
 
   /* ---------- état de la vue : il survit à un redessin ---------- */
   var wrap = null, view = null, ui;
-  function reset() { ui = { confirm: null, menu: null, keep: true, more: false, relus: false, busy: '', msg: null, err: null, away: false, list: [], want: null }; }
+  function reset() { ui = { confirm: null, menu: null, keep: true, copy: true, more: false, relus: false, busy: '', msg: null, err: null, away: false, list: [], want: null }; }
   reset();
   var bound = false;
 
@@ -7449,6 +7519,11 @@ window.SA = window.SA || {};
   function keepBox() {
     return '<label class="cfm-k"><button type="button" class="cb" role="checkbox" aria-checked="' + ui.keep + '" data-hm-keep' + off() + '>' + SA.icon('check') + '</button>' +
       '<span>Garder une sauvegarde</span></label>';
+  }
+  /* Mise à jour : la phrase et la case de toutes les confirmations. */
+  function copyBox() {
+    return say(api().warn) + '<label class="cfm-k"><button type="button" class="cb" role="checkbox" aria-checked="' + ui.copy + '" data-hm-copy' + off() + '>' + SA.icon('check') + '</button>' +
+      '<span>Garder une copie de la version actuelle</span></label>';
   }
   function box(key, label, body, verb, danger) {
     return '<div class="cfm hm-cf' + (danger ? ' is-danger' : '') + '" role="group" aria-label="' + esc(label) + '">' + body +
@@ -7467,12 +7542,14 @@ window.SA = window.SA || {};
     if (!c || c.key !== p.key) return '';
     var n = r ? mono(r.name) : '', ag = c.agent ? esc(agentName(c.agent)) : '';
     if (c.act === 'off') return box(p.key, 'Désactiver ' + r.name, say('Désactiver ' + n + ' ? Il ne sera plus chargé par : ' + esc(agentsOf(r)) + '. Rien n’est effacé, il se réactive d’un clic.'), 'Désactiver');
-    if (c.act === 'un') return box(p.key, 'Désinstaller ' + r.name, say('Désinstaller ' + n + ' ? Skill Advisor le retire de : ' + esc(agentsOf(r)) + '.') + keepBox(), 'Désinstaller', true);
-    if (c.act === 'rmdup') return box(p.key, 'Retirer la copie manuelle de ' + r.name, say('Retirer la copie manuelle de ' + n + ' (' + esc(agentsOf(r)) + ') ? Le skill géré du même nom reste.') + keepBox(), 'Retirer la copie', true);
-    if (c.act === 'relink') return box(p.key, 'Réparer le lien', say('Réparer le lien de ' + n + ' dans ' + ag + ' ? Le lien cassé est remplacé par un lien vers la copie commune. Aucun fichier n’est effacé, aucune sauvegarde n’est faite.'), 'Réparer le lien');
-    if (c.act === 'unlink') return box(p.key, 'Retirer le lien', say('Retirer le lien de ' + n + ' dans ' + ag + ' ? Seul le lien cassé est effacé, aucune sauvegarde n’est faite.'), 'Retirer le lien', true);
+    if (c.act === 'un') return box(p.key, 'Désinstaller ' + r.name, say('Désinstaller ' + n + ' ? Skill Advisor le retire de : ' + esc(agentsOf(r)) + '.') + api().lostNote([r]) + keepBox(), 'Désinstaller', true);
+    if (c.act === 'rmdup') return box(p.key, 'Retirer la copie manuelle de ' + r.name, say('Retirer la copie manuelle de ' + n + ' (' + esc(agentsOf(r)) + ') ? Le skill géré du même nom reste.') + api().lostNote([r]) + keepBox(), 'Retirer la copie', true);
+    var from = r && r.fixFrom && r.fixFrom[c.agent];
+    var was = from ? say('Il pointe aujourd’hui vers ' + mono(from) + ((r.offline || []).indexOf(c.agent) > -1 ? ' : disque débranché ?' : '.') + ' « Annuler » recrée ce lien tant que Skill Advisor reste ouvert.') : '';
+    if (c.act === 'relink') return box(p.key, 'Réparer le lien', was + say('Réparer le lien de ' + n + ' dans ' + ag + ' ? Le lien cassé est remplacé par un lien vers la copie commune. Aucun fichier n’est effacé, aucune sauvegarde n’est faite.'), 'Réparer le lien');
+    if (c.act === 'unlink') return box(p.key, 'Retirer le lien', was + say('Retirer le lien de ' + n + ' dans ' + ag + ' ? Seul le lien cassé est effacé, aucune sauvegarde n’est faite.'), 'Retirer le lien', true);
     if (c.act === 'align') return box(p.key, 'Aligner ' + r.name, say('Aligner ' + n + ' dans ' + ag + ' ? Une sauvegarde de la copie actuelle est faite d’abord, puis cette copie est remplacée par un lien vers la version commune.'), 'Aligner', true);
-    if (c.act === 'updall') return box(p.key, 'Tout mettre à jour', say('Mettre à jour ' + SA.pl(p.rows.length, 'skill', 'skills') + ' : ' + mono(namesOf(p.rows)) + ' ? Leurs fichiers sont remplacés dans leurs agents. L’ancienne version n’est pas gardée dans les sauvegardes, et une version qui ajoute un motif à risque n’est pas écrite.') + leftNote(), 'Tout mettre à jour');
+    if (c.act === 'updall') return box(p.key, 'Tout mettre à jour', say('Mettre à jour ' + SA.pl(p.rows.length, 'skill', 'skills') + ' : ' + mono(namesOf(p.rows)) + ' ? Leurs fichiers sont remplacés dans leurs agents. Une version qui ajoute un motif à risque n’est pas écrite.') + leftNote() + copyBox(), 'Tout mettre à jour');
     return '';
   }
   function btnAct(p, a, i, first) {
@@ -7492,7 +7569,7 @@ window.SA = window.SA || {};
     return '<button type="button" class="lnk hm-see" ' + s.attr + '="' + esc(s.value) + '"' + (first ? ' data-hm-f0="' + esc(p.key) + '"' : '') + '>' + s.label + '</button>';
   }
   function pointHTML(p) {
-    var rem = SA.remedes.of({ type: p.type, row: p.row, agent: p.agent, hash: p.hash, live: live() });
+    var rem = SA.remedes.of({ type: p.type, row: p.row, agent: p.agent, hash: p.hash, live: live(), risky: p.risky });
     var err = ui.err && ui.err.key === p.key ? '<p class="hm-err" role="alert">' + esc(ui.err.text) + '</p>' : '';
     var h = rem.buttons.map(function (a, i) { return btnAct(p, a, i, !i); }).join('') +
       (rem.more.length ? menuHTML(p, rem, !rem.buttons.length) : '') +
@@ -7520,7 +7597,9 @@ window.SA = window.SA || {};
     var c = ui.confirm && ui.confirm.key === 'safe';
     return '<div class="hm-safe"><p><button type="button" class="btn" data-hm-do="safe" data-hm-k="safe" aria-expanded="' + !!c + '"' + off() + '>Corriger ce qui est sans risque (' + set.length + ')</button></p>' +
       (c ? box('safe', 'Corriger ce qui est sans risque', say(SA.pl(set.length, 'geste', 'gestes') + ', l’un après l’autre :') +
-        '<ul class="hm-gl">' + set.map(function (x) { return '<li>' + esc(x.label) + '</li>'; }).join('') + '</ul>' + leftNote(), 'Corriger') : '') + '</div>';
+        '<ul class="hm-gl">' + set.map(function (x) { return '<li>' + esc(x.label) + (x.from ? ' (pointe aujourd’hui vers ' + mono(x.from) + ')' : '') + '</li>'; }).join('') + '</ul>' +
+        (set.some(function (x) { return x.from; }) ? say('« Annuler » recrée ces liens tant que Skill Advisor reste ouvert.') : '') + leftNote() +
+        (set.some(function (x) { return x.act === 'update'; }) ? copyBox() : ''), 'Corriger') : '') + '</div>';
   }
   function relusHTML() {
     var l = reviewedList();
@@ -7561,6 +7640,7 @@ window.SA = window.SA || {};
       ui.list = [];
       return '<p class="eye" data-st>Ma machine</p>' + SA.h('Aucun skill sur cette machine') +
         '<p class="lede" data-st>' + (found ? SA.pl(found, 'agent trouvé', 'agents trouvés') + ', aucun skill installé. ' : '') + 'Commencez par un conseil : quelques questions, puis les skills les mieux notés pour votre projet.</p>' +
+        (SA.noAgent ? SA.noAgent() : '') +
         msgHTML() +
         '<div class="empty" data-st><p class="empty-a"><button type="button" class="btn primary" data-go-step="1">Obtenir un conseil</button>' +
         '<button type="button" class="btn" data-go-route="recherche">Ouvrir la recherche</button></p></div>';
@@ -7699,11 +7779,11 @@ window.SA = window.SA || {};
      over « link » : le serveur remplace lui-même le lien posé par « Aligner ». Après un refus, « Annuler » ou un échec,
      « Restaurer » reste proposé. */
   function restoreLive(ids, name, over, force) {
-    var i = 0;
+    var i = 0, notes = [];
     var left = name + ' n’est pas restauré. La sauvegarde reste là.';
     function again() { var rest = ids.slice(i); return { label: 'Restaurer', fn: function () { return restoreLive(rest, name, over); } }; }
     function next() {
-      if (i >= ids.length) return { msg: name + ' restauré.' };
+      if (i >= ids.length) return { msg: [name + (ids.length > 1 ? ' restaurés.' : ' restauré.')].concat(notes).join(' ') };
       var data = { id: ids[i] };
       if (force) data.force = force;
       if (over) data.over = over;
@@ -7715,6 +7795,7 @@ window.SA = window.SA || {};
             undo: { label: 'Restaurer malgré tout', fn: function () { return restoreLive(rest, name, over, names); } } };
         }
         if (res.err) return { err: res.err, msg: left, undo: again() };
+        notes = notes.concat((res.res && res.res.notes) || []);
         i++;
         return next();
       });
@@ -7770,6 +7851,7 @@ window.SA = window.SA || {};
     var r = SA.mineRow(id);
     if (!r) return Promise.resolve({ err: 'Ce skill n’est plus sur cette machine.' });
     var name = r.name, where = agentName(agent), n = folder(r);
+    var was = mode !== 'align' && r.fixFrom && r.fixFrom[agent];
     var done = mode === 'relink' ? 'Lien de ' + name + ' réparé dans ' + where + '.' : mode === 'unlink' ? 'Lien de ' + name + ' retiré de ' + where + '.' : 'Copie de ' + name + ' alignée dans ' + where + '. Une sauvegarde de l’ancienne copie est faite.';
     if (!live()) {
       var bk = null;
@@ -7788,6 +7870,7 @@ window.SA = window.SA || {};
         return { msg: 'Copie de ' + name + ' restaurée dans ' + where + '.' };
       } } });
     }
+    n = api().strictFolder(r);
     if (!n) return Promise.resolve({ err: 'Le nom du dossier de ce skill n’est pas valide.' });
     return post('Réparation en cours…', '/api/skills/repair', { name: n, agent: agent, mode: mode }).then(function (res) {
       if (res.err) return fail(res);
@@ -7795,27 +7878,57 @@ window.SA = window.SA || {};
       var out = { msg: [done].concat(Array.isArray(x.warnings) ? x.warnings : []).join(' ') };
       /* Restaurer : le lien reste en place tant que la copie sauvegardée ne le remplace pas. */
       if (mode === 'align' && backup) out.undo = { label: 'Restaurer', fn: function () { return restoreLive([backup], name, 'link'); } };
+      if (was) out.undo = { label: 'Annuler', fn: function () {
+        return post('Annulation en cours…', '/api/skills/repair', { name: n, agent: agent, mode: 'undo' }).then(function (u) {
+          return u.err ? fail(u) : { msg: 'Lien d’avant remis pour ' + name + ' dans ' + where + '.' };
+        });
+      } };
       return out;
     });
   }
+  /* « Restaurer » après une mise à jour faite avec une copie. */
+  function undoUpdate(ids, names) {
+    return ids.length ? { label: 'Restaurer', fn: function () { return restoreLive(ids, names.join(', '), 'link'); } } : null;
+  }
+  function backupIds(res) { return ((res.res && res.res.backups) || []).map(function (b) { return b.id; }); }
   function updateAll(list) {
-    return call(function () { return api().updateMany(list); }).then(function (res) {
-      return { msg: res.msg, err: res.err };
+    var keep = ui.copy;
+    return call(function () { return api().updateMany(list, undefined, keep); }).then(function (res) {
+      return { msg: res.msg, err: res.err, undo: undoUpdate(backupIds(res), (res.res && res.res.updated) || []) };
     });
   }
+  /* Un seul « Annuler » après le geste groupé : les liens réparés, puis les mises à jour, l'un après l'autre. */
+  function undoAll(links, upd) {
+    if (!links.length) return upd;
+    var undos = upd ? links.concat(upd.fn) : links;
+    return { label: 'Annuler', fn: function () {
+      var i = 0, said = [], bad = [], last = {};
+      function next() {
+        if (i >= undos.length) return Object.assign({}, last, { msg: said.join(' '), err: bad.join(' ') });
+        return Promise.resolve(undos[i++]()).then(function (out) {
+          last = out || {};
+          if (last.err) bad.push(last.err); else if (last.msg) said.push(last.msg);
+          return next();
+        });
+      }
+      return Promise.resolve().then(next);
+    } };
+  }
   function correct(set) {
-    var done = 0, bad = [], i = 0;
+    var done = 0, bad = [], i = 0, keep = ui.copy, ids = [], names = [], links = [];
     function next() {
       if (i >= set.length) {
-        return { msg: done ? SA.pl(done, 'geste fait', 'gestes faits') + ' sur ' + set.length + '.' : '', err: bad.join(' ') };
+        return { msg: done ? SA.pl(done, 'geste fait', 'gestes faits') + ' sur ' + set.length + '.' : '', err: bad.join(' '), undo: undoAll(links, undoUpdate(ids, names)) };
       }
       var x = set[i++], r = SA.mineRow(x.id), name = r ? r.name : x.id;
       var step = x.act === 'relink' ? repair('relink', x.id, x.agent)
-        : call(function () { return r ? api().updateMany([r]) : null; }).then(function (res) {
-          var y = SA.mineRow(x.id);
+        : call(function () { return r ? api().updateMany([r], undefined, keep) : null; }).then(function (res) {
+          var y = SA.mineRow(x.id), got = backupIds(res);
+          if (got.length) { ids = ids.concat(got); names.push(name); }
           return y && y.st !== 'maj' ? {} : fail(res, 'la mise à jour n’a pas été faite.');
         });
       return step.then(function (out) {
+        if (x.act === 'relink' && out.undo) links.push(out.undo.fn);
         if (out.err) bad.push(name + ' : ' + out.err); else done++;
         return next();
       });
@@ -7845,7 +7958,7 @@ window.SA = window.SA || {};
     if (act === 'ok') { run('Enregistrement en cours…', key, function () { return mark('risk', r.id, null, m.risk, true); }); return; }
     if (act === 'keep') { run('Enregistrement en cours…', key, function () { return mark('update', r.id, null, p.hash, true); }); return; }
     if (act === 'keepcopy') { run('Enregistrement en cours…', key, function () { return mark('copy', r.id, p.agent, (m.copy || {})[p.agent], true); }); return; }
-    ui.menu = null; ui.err = null; ui.msg = null; ui.keep = true;
+    ui.menu = null; ui.err = null; ui.msg = null; ui.keep = true; ui.copy = true;
     ui.confirm = { key: key, act: act, agent: p.agent };
     ui.want = { el: function () { return attr('data-hm-no', key); }, key: key };
     draw();
@@ -7905,6 +8018,7 @@ window.SA = window.SA || {};
     } else if (has('data-hm-do')) choose(get('data-hm-do'), get('data-hm-k'));
     else if (has('data-hm-ok')) confirmed();
     else if (has('data-hm-no')) closeConfirm();
+    else if (has('data-hm-copy')) { ui.copy = !ui.copy; ui.want = { el: function () { return wrap.querySelector('[data-hm-copy]'); } }; draw(); }
     else if (has('data-hm-keep')) { ui.keep = !ui.keep; ui.want = { el: function () { return wrap.querySelector('[data-hm-keep]'); } }; draw(); }
     else if (has('data-hm-more')) {
       var at = ui.list.filter(function (x) { return x.indexOf('risk:') === 0; }).length;
@@ -8054,20 +8168,35 @@ window.SA = window.SA || {};
       '</li>';
   }
 
-  /* Tout ce qui dépend du texte cherché. */
+  /* Sans résultat : ce qui va s'afficher à la place, et la bibliothèque seulement si elle a quelque chose. */
+  function noneHTML(q, near) {
+    var n = SA.views.recherche.count(q);
+    return '<p class="sc-none-t">Aucun scénario pour “' + SA.esc(q) + '”. ' +
+      (near ? 'Voici les plus proches.' : 'Choisissez l’objectif le plus proche ci-dessous.') + '</p>' +
+      (n ? '<p><button type="button" class="btn" data-sc-lib>Voir ' + (n > 1 ? 'les ' + SA.nb(n) + ' skills' : SA.nb(n) + ' skill') +
+        ' pour “' + SA.esc(q) + '” dans la bibliothèque</button></p>' : '');
+  }
+
+  /* Tout ce qui dépend du texte cherché. `shown` : les résultats, sinon les scénarios les plus proches. */
   function searchView() {
     var q = query().trim(), found = q ? SA.scenarios.find(q) : [];
-    at = Math.max(0, Math.min(at, found.length - 1));
+    var shown = q && !found.length ? SA.scenarios.near(q) : found;
+    at = Math.max(0, Math.min(at, shown.length - 1));
     return {
-      on: !!q,
-      found: found.length,
-      list: found.map(option).join(''),
+      on: !!shown.length,
+      shown: shown.length,
+      list: shown.map(option).join(''),
       count: !q ? '' : found.length ? SA.nb(found.length) + (found.length > 1 ? ' résultats' : ' résultat') : 'Aucun résultat',
-      none: q && !found.length
-        ? '<p class="sc-none-t">Aucun scénario pour “' + SA.esc(q) + '”.</p><p><button type="button" class="btn" data-sc-lib>Chercher “' + SA.esc(q) + '” dans la bibliothèque</button></p>'
-        : ''
+      none: q && !found.length ? noneHTML(q, shown.length) : ''
     };
   }
+
+  /* Aucun agent sur la vraie machine (rien pendant le chargement, ni sur la vue d'exemple) : le dire d'emblée. */
+  SA.noAgent = function () {
+    if (!(SA.live && SA.live.on && SA.live.loaded) || SA.agents().some(function (a) { return a.st !== 'no'; })) return '';
+    return '<div class="note note-warn" data-st><p class="note-t">Aucun agent trouvé. Installez Claude Code, Cursor ou un autre, puis actualisez.</p>' +
+      '<p class="note-a"><button type="button" class="btn" data-go-route="agents">Ajouter un agent à la main</button></p></div>';
+  };
 
   function active(root) {
     var input = root.querySelector('#sc-q'), list = root.querySelector('#sc-list');
@@ -8086,12 +8215,12 @@ window.SA = window.SA || {};
     var list = root.querySelector('#sc-list'), none = root.querySelector('#sc-none');
     if (!input || !list) return;
     list.innerHTML = v.list;
-    list.hidden = !v.found;
+    list.hidden = !v.shown;
     none.innerHTML = v.none;
     none.hidden = !v.none;
     root.querySelector('#sc-count').textContent = v.count;
     root.querySelector('#sc-browse').hidden = v.on;
-    input.setAttribute('aria-expanded', String(!!v.found));
+    input.setAttribute('aria-expanded', String(!!v.shown));
     active(root);
   }
 
@@ -8215,14 +8344,15 @@ window.SA = window.SA || {};
       var i = 0, n = order().length, v = searchView();
       return '<p class="eye" data-st>Étape 01 · Objectif</p>' +
         SA.h1('Que voulez-vous construire ?') +
+        SA.noAgent() +
         '<p class="lede" data-st>' + n + ' objectifs, ' + SA.scenarios.list.length + ' scénarios. Cherchez votre projet, ou choisissez l’objectif le plus proche : les skills les mieux notés suivent.</p>' +
         '<div class="sr-qbox sc-box" data-st><label class="vh" for="sc-q">Chercher un scénario</label>' +
-          '<input id="sc-q" class="fld sr-q" type="search" role="combobox" aria-autocomplete="list" aria-controls="sc-list" aria-expanded="' + !!v.found + '"' +
-          (v.found ? ' aria-activedescendant="sc-o-' + at + '"' : '') +
+          '<input id="sc-q" class="fld sr-q" type="search" role="combobox" aria-autocomplete="list" aria-controls="sc-list" aria-expanded="' + !!v.shown + '"' +
+          (v.shown ? ' aria-activedescendant="sc-o-' + at + '"' : '') +
           ' placeholder="Cherchez votre projet : landing page, app macOS, boutique…" autocomplete="off" spellcheck="false" value="' + SA.esc(query()) + '"></div>' +
         '<p class="sc-count mono mut" id="sc-count" aria-live="polite">' + v.count + '</p>' +
-        '<ul class="ledger sc-list" id="sc-list" role="listbox" aria-label="Scénarios trouvés"' + (v.found ? '' : ' hidden') + '>' + v.list + '</ul>' +
         '<div class="sc-none" id="sc-none"' + (v.none ? '' : ' hidden') + '>' + v.none + '</div>' +
+        '<ul class="ledger sc-list" id="sc-list" role="listbox" aria-label="Scénarios trouvés"' + (v.shown ? '' : ' hidden') + '>' + v.list + '</ul>' +
         '<div id="sc-browse"' + (v.on ? ' hidden' : '') + '>' +
         groups().map(function (g, gi) {
           return '<section class="ob-grp' + (gi === 0 ? ' ob-grp-top' : '') + '" aria-labelledby="ob-gh-' + gi + '" data-st>' +
@@ -8265,7 +8395,7 @@ window.SA = window.SA || {};
       if (e.metaKey || e.ctrlKey || e.altKey) return false;
       var k = String(e.key || '');
       /* Liste de résultats affichée : les numéros des cases, cachées, ne choisissent rien. */
-      if (k.length !== 1 || query().trim()) return false;
+      if (k.length !== 1 || (query().trim() && searchView().shown)) return false;
       var i = KEYS.indexOf(k.toUpperCase());
       var id = i > -1 ? order()[i] : null;
       if (!id) return false;
@@ -9525,7 +9655,7 @@ window.SA = window.SA || {};
 
   var FILTERS = [['tous', 'Tous'], ['maj', 'Mises à jour'], ['relire', 'À relire'], ['off', 'Désactivés'], ['ng', 'Non gérés']];
   var SORTS = [['nom', 'Nom'], ['etat', 'État'], ['ctx', 'Coût en contexte'], ['note', 'Note']];
-  var CELL = { ok: ['ok', 'présent'], div: ['div', 'copie différente'], ko: ['ko', 'lien cassé'] };
+  var CELL = { ok: ['ok', 'présent'], div: ['div', 'copie différente'], nc: ['nc', 'non comparé'], ko: ['ko', 'lien cassé'] };
   /* Verdicts du contrôle, tels que l'écran les nomme : jamais le nom interne. */
   var VERD = {
     vert: ['ok', 'Aucun motif connu', 'Le contrôle ne trouve aucun motif connu.'],
@@ -9538,7 +9668,7 @@ window.SA = window.SA || {};
 
   var wrap = null, typeT = 0, armed = null, msg = '', bound = false, focusNext = '';
   /* keep : case « Garder une sauvegarde » de la confirmation en cours. busy : texte de progression d'un appel au serveur. */
-  var keep = true, busy = '', err = '';
+  var keep = true, copy = true, undoUp = null, busy = '', err = '';
   /* held : le résultat d'un appel est arrivé pendant qu'un autre écran était affiché ; il attend la vue. */
   var held = false;
   /* saving : ids des lignes à sauvegarder pendant que le nom et la note sont demandés. saveAt : la ligne sous laquelle
@@ -9559,19 +9689,23 @@ window.SA = window.SA || {};
   var NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
   var PROJ = 'Skill de projet : gérez-le depuis le dossier du projet.';
   /* Les routes attendent le nom du dossier sur le disque (dernier segment de r.path), pas le nom du front matter. */
+  /* Désactiver, réactiver, désinstaller, « relu » : tout nom réel (espaces et accents compris), comme le serveur.
+     Mettre à jour, comparer et réparer gardent la règle d'installation (strictFolder). */
   function folder(r) {
     var n = String((r && r.path) || '').replace(/[\/\\]+$/, '').split(/[\/\\]/).pop();
-    return NAME.test(n) ? n : null;
+    if (!n || n.charAt(0) === '.' || /[\/\\\p{Cc}\p{Bidi_Control}]/u.test(n) || /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)/i.test(n)) return null;
+    return encodeURIComponent(n).replace(/%../g, 'x').length > 255 ? null : n;
   }
+  function strictFolder(r) { var n = folder(r); return n && NAME.test(n) ? n : null; }
   function proj(r) { return !!(r && live() && r.scope === 'project'); }
   /* SA.state.held : dossiers dont la nouvelle version a été retenue par le serveur (motif à risque). */
-  function isHeld(r) { var n = live() && folder(r); return !!(n && SA.state.held && SA.state.held[n]); }
+  function isHeld(r) { var n = live() && strictFolder(r); return !!(n && SA.state.held && SA.state.held[n]); }
   /* Lot réel : noms de dossier à envoyer, et phrase qui nomme les lignes écartées. */
-  function pick(list) {
+  function pick(list, strict) {
     var out = [], left = [];
     list.forEach(function (r) {
       if (!r) return;
-      var n = folder(r);
+      var n = strict ? strictFolder(r) : folder(r);
       if (r.scope === 'project') left.push(r.name + ' (skill de projet)');
       else if (!n) left.push(r.name + ' (nom de dossier non valide)');
       else if (out.indexOf(n) < 0) out.push(n);
@@ -9598,7 +9732,7 @@ window.SA = window.SA || {};
   function askHashes(list, done) {
     if (!live()) return;
     list.forEach(function (r) {
-      var n = r.st === 'maj' && !proj(r) && folder(r);
+      var n = r.st === 'maj' && !proj(r) && strictFolder(r);
       if (!n) return;
       var h = hashes[n];
       if (h && h.loading) { if (h.done.indexOf(done) < 0) h.done.push(done); return; }
@@ -9652,6 +9786,37 @@ window.SA = window.SA || {};
     /* Le label autour du bouton : un clic sur le texte coche aussi. */
     return '<label class="cfm-k"><button type="button" class="cb" role="checkbox" aria-checked="' + keep + '" data-gs-keep' + dis() + '>' + SA.icon('check') + '</button>' +
       '<span>Garder une sauvegarde</span></label>';
+  }
+  /* Mise à jour : la phrase et la case de toutes les confirmations. */
+  var WARN = 'Les fichiers que vous avez ajoutés ou modifiés dans ces dossiers seront remplacés.';
+  var COPIED = 'La version d’avant est dans Sauvegardes.';
+  function copyBox() {
+    return '<p class="cfm-t">' + WARN + '</p><label class="cfm-k"><button type="button" class="cb" role="checkbox" aria-checked="' + copy + '" data-gs-copy' + dis() + '>' + SA.icon('check') + '</button>' +
+      '<span>Garder une copie de la version actuelle</span></label>';
+  }
+  /* Liens qu'une sauvegarde ne copie pas : cités avant de désinstaller. */
+  function lostNote(list) {
+    var out = list.filter(function (r) { return r && r.lostLinks; }).map(function (r) {
+      return '<span class="mono">' + esc(r.name) + '</span> (' + esc(r.lostLinks.join(', ')) + ')';
+    });
+    var inner = list.filter(function (r) { return r && r.innerLinks; }).map(function (r) {
+      return '<span class="mono">' + esc(r.name) + '</span> (' + esc(r.innerLinks.join(', ')) + ')';
+    });
+    return (out.length ? '<p class="cfm-t">La sauvegarde ne copie pas ces liens vers d’autres dossiers : ' + out.join(', ') + '. Ils ne seront pas recréés à la restauration.</p>' : '') +
+      (inner.length ? '<p class="cfm-t">Les liens à l’intérieur de ces dossiers reviendront en copies à la restauration : ' + inner.join(', ') + '.</p>' : '');
+  }
+  /* Désinstaller : chaque agent dont une copie part est nommé. */
+  function fromAgents(r) {
+    var n = agentNames(r);
+    return n === 'désactivé' || n === 'aucun agent' ? '' : n;
+  }
+  /* « Agent (~/chemin) » pour chaque copie à risque. */
+  function riskWhere(r) {
+    return (r.risks || []).map(function (x) {
+      var name = x.agent === 'universal' ? 'Dossier partagé' : x.agent;
+      SA.agents().forEach(function (a) { if (a.id === x.agent) name = a.name; });
+      return name + ' (' + x.at + ')';
+    }).join(', ');
   }
   function g() { return SA.state.g; }
   function mine() { return SA.state.mine || []; }
@@ -9715,7 +9880,8 @@ window.SA = window.SA || {};
   }
   function srcLine(r) {
     var t = esc(srcText(r));
-    return '<span class="gs-src mut" title="' + t + '">' + t + '</span>';
+    var w = riskWhere(r);
+    return '<span class="gs-src mut" title="' + t + '">' + t + '</span>' + (w ? '<span class="gs-pj mut">Motif à risque dans : ' + esc(w) + '</span>' : '');
   }
   function dots(r) {
     var list = cols(), label = list.map(function (a) { var v = (r.ag || {})[a.id]; return a.name + ' : ' + (CELL[v] ? CELL[v][1] : 'absent'); }).join(' ; ');
@@ -9759,7 +9925,7 @@ window.SA = window.SA || {};
         '<button type="button" class="btn quiet" data-gs-un-no="' + id + '"' + dis() + '>Annuler</button></p></div>';
     }
     return '<div class="cfm gs-cf" role="group" aria-label="Désinstaller ' + esc(r.name) + '">' +
-      '<p class="cfm-t">Désinstaller <span class="mono">' + esc(r.name) + '</span> ? Skill Advisor le retire de tous les agents.</p>' + copiesNote([r]) + keepBox() +
+      '<p class="cfm-t">Désinstaller <span class="mono">' + esc(r.name) + '</span> ? Skill Advisor le retire de tous les agents' + (fromAgents(r) ? ' : ' + esc(fromAgents(r)) : '') + '.</p>' + copiesNote([r]) + lostNote([r]) + keepBox() +
       '<p class="cfm-a"><button type="button" class="btn danger" data-gs-un-ok="' + id + '"' + dis() + '>Confirmer</button>' +
       '<button type="button" class="btn quiet" data-gs-un-no="' + id + '"' + dis() + '>Annuler</button></p></div>';
   }
@@ -9801,7 +9967,7 @@ window.SA = window.SA || {};
             return '<td class="gs-gc"><span class="gs-cell gs-cell-' + (v || 'no') + '"><i class="gs-d gs-d-' + (v || 'no') + '" aria-hidden="true"></i><span' + (k && v !== 'ok' ? '' : ' class="vh"') + '>' + (k ? k[1] : 'absent') + '</span></span></td>';
           }).join('') + '</tr>';
       }).join('') + '</tbody></table></div>' +
-      '<p class="gs-legend mut"><span><i class="gs-d gs-d-ok"></i>présent</span><span><i class="gs-d gs-d-div"></i>copie différente du dossier partagé</span><span><i class="gs-d gs-d-ko"></i>lien cassé</span><span><i class="gs-d gs-d-no"></i>absent</span></p>' +
+      '<p class="gs-legend mut"><span><i class="gs-d gs-d-ok"></i>présent</span><span><i class="gs-d gs-d-div"></i>copie différente du dossier partagé</span><span><i class="gs-d gs-d-nc"></i>non comparé</span><span><i class="gs-d gs-d-ko"></i>lien cassé</span><span><i class="gs-d gs-d-no"></i>absent</span></p>' +
       '<p class="gs-foot mut">Pour corriger un écart, réinstallez le skill dans l’agent concerné.</p>';
   }
 
@@ -9836,9 +10002,17 @@ window.SA = window.SA || {};
         ' : <span class="mono">' + esc(namesOf(sel)) + '</span> ?</p>' + copiesNote(sel) +
         '<p class="cfm-a"><button type="button" class="btn primary" data-gs-bulk="off-ok"' + dis() + '>Désactiver</button><button type="button" class="btn quiet" data-gs-bulk="off-no"' + dis() + '>Annuler</button></p></div>';
     }
+    if (armed === 'bulk' && what === 'maj') {
+      var ups = sel.filter(function (r) { return r.st === 'maj' && !leftOut(r); });
+      return '<div class="gs-bulk cfm" role="group" aria-label="Mettre à jour la sélection"><p class="gs-bulk-n cfm-t">Mettre à jour ' + SA.pl(ups.length, 'skill', 'skills') +
+        ' : <span class="mono">' + esc(namesOf(ups)) + '</span> ?</p>' + copyBox() +
+        '<p class="cfm-a"><button type="button" class="btn primary" data-gs-bulk="maj-ok"' + dis() + '>Mettre à jour</button><button type="button" class="btn quiet" data-gs-bulk="maj-no"' + dis() + '>Annuler</button></p></div>';
+    }
     if (armed === 'bulk') {
       return '<div class="gs-bulk cfm" role="group" aria-label="Désinstaller la sélection"><p class="gs-bulk-n cfm-t">Désinstaller ' + SA.pl(n, 'skill', 'skills') +
-        ' : <span class="mono">' + esc(namesOf(sel)) + '</span> ?</p>' + copiesNote(sel) + keepBox() +
+        ' : <span class="mono">' + esc(namesOf(sel)) + '</span> ?</p><p class="cfm-t">Skill Advisor les retire de tous les agents : ' + sel.map(function (r) {
+          return '<span class="mono">' + esc(r.name) + '</span> (' + esc(agentNames(r)) + ')';
+        }).join(', ') + '.</p>' + copiesNote(sel) + lostNote(sel) + keepBox() +
         '<p class="cfm-a"><button type="button" class="btn danger" data-gs-bulk="un-ok"' + dis() + '>Confirmer</button><button type="button" class="btn quiet" data-gs-bulk="un-no"' + dis() + '>Annuler</button></p></div>';
     }
     var maj = sel.filter(function (r) { return r.st === 'maj'; }).length;
@@ -9851,13 +10025,13 @@ window.SA = window.SA || {};
       '<button type="button" class="btn" data-gs-bulk="un"' + dis() + '>Désinstaller</button>' +
       '<button type="button" class="btn quiet" data-gs-bulk="clear">Tout désélectionner</button></div>';
   }
-  /* « Tout mettre à jour » demande confirmation quand il laisse des lignes de côté, et dit combien. */
+  /* « Tout mettre à jour » se confirme ; les lignes laissées de côté sont comptées. */
   function allSet() { return mine().filter(function (r) { return r.st === 'maj' && !risky(r) && !leftOut(r); }); }
   function allLeft() { return mine().filter(function (r) { return r.st === 'maj' && !risky(r) && leftOut(r); }); }
   function allHTML() {
     if (armed !== 'all') return '';
     return '<div class="gs-bulk cfm" role="group" aria-label="Tout mettre à jour"><p class="gs-bulk-n cfm-t">Mettre à jour ' + SA.pl(allSet().length, 'skill', 'skills') +
-      ' : <span class="mono">' + esc(namesOf(allSet())) + '</span> ? ' + SA.pl(allLeft().length, 'skill est laissé', 'skills sont laissés') + ' de côté : version gardée, ou deux skills portent ce nom de dossier.</p>' +
+      ' : <span class="mono">' + esc(namesOf(allSet())) + '</span> ?' + (allLeft().length ? ' ' + SA.pl(allLeft().length, 'skill est laissé', 'skills sont laissés') + ' de côté : version gardée, ou deux skills portent ce nom de dossier.' : '') + '</p>' + (live() ? copyBox() : '') +
       '<p class="cfm-a"><button type="button" class="btn primary" data-gs-all-ok' + dis() + '>Mettre à jour</button><button type="button" class="btn quiet" data-gs-all-no' + dis() + '>Annuler</button></p></div>';
   }
   /* Nom et note demandés avant une sauvegarde à la demande. */
@@ -9894,7 +10068,7 @@ window.SA = window.SA || {};
   /* État qui ne correspond plus à ce qui est affiché : une confirmation ne reste jamais armée hors de vue. */
   function prune(list) {
     if (armed === 'bulk') { if (!selected().length) armed = null; }
-    else if (armed === 'all') { if (!allSet().length || !allLeft().length) armed = null; }
+    else if (armed === 'all') { if (!allSet().length || (!live() && !allLeft().length)) armed = null; }
     else if (armed && !(g().view !== 'grille' && list.some(function (r) { return r.id === armed; }))) armed = null;
     if (saving && !saving.map(find).filter(Boolean).length) { saving = null; saveAt = null; }
     var b = SA.state.backups || [];
@@ -9904,7 +10078,8 @@ window.SA = window.SA || {};
     var s = g(), list = rows(), c = counts();
     prune(list);
     var gapN = mine().filter(gaps).length;
-    return (busy ? '<p class="gs-msg" tabindex="-1">' + esc(busy) + '</p>' : msg ? '<p class="gs-msg" tabindex="-1">' + esc(msg) + '</p>' : '') +
+    var undo = !busy && msg.indexOf(COPIED) > -1 && undoUp ? '<p><button type="button" class="btn" data-gs-undo-up>Restaurer la version d’avant</button></p>' : '';
+    return (busy ? '<p class="gs-msg" tabindex="-1">' + esc(busy) + '</p>' : msg ? '<p class="gs-msg" tabindex="-1">' + esc(msg) + '</p>' : '') + undo +
       (err ? '<div class="note note-bad gs-err" role="alert" tabindex="-1"><p class="note-t">L’opération n’a pas abouti</p><p class="sub">' + esc(err) + '</p></div>' : '') +
       (SA.offline() ? '<div class="note note-warn"><p class="note-t">Hors ligne</p><p class="sub">Recherche de mises à jour suspendue : l’état affiché est le dernier connu. Activer, désactiver et désinstaller restent possibles.</p></div>' : '') +
       allHTML() + (saving && !saveInRow(list) ? saveHTML() : bulkHTML()) +
@@ -10184,8 +10359,10 @@ window.SA = window.SA || {};
     h.forEach(function (n) { hm[n] = true; });
     /* Un skill retiré entre-temps n'est plus retenu. */
     Object.keys(hm).forEach(function (n) { if (!mine().some(function (r) { return folder(r) === n; })) delete hm[n]; });
+    var bk = res.backups || [];
+    undoUp = bk.length ? bk.map(function (b) { return b.id; }) : null;
     return [
-      (u.length || !h.length ? SA.pl(u.length, 'skill mis à jour', 'skills mis à jour') + '.' : '') +
+      (u.length || !h.length ? SA.pl(u.length, 'skill mis à jour', 'skills mis à jour') + '.' : '') + (bk.length ? ' ' + COPIED : '') +
         (h.length ? ' ' + h.join(', ') + (h.length > 1 ? ' demandent' : ' demande') + ' votre lecture : la nouvelle version ajoute un motif à risque. Ouvrez « Ce qui change » pour décider.' : ''),
       failText(res.failed)
     ];
@@ -10244,8 +10421,8 @@ window.SA = window.SA || {};
     rg = null;
     busy = 'Restauration en cours…'; err = ''; msg = '';
     after();
-    return SA.live.call('POST', '/api/backups/restore', body).then(function () {
-      msg = nb.label + ' restaurée : ' + SA.pl(nb.items.length, 'skill remis', 'skills remis') + ' à leur place.';
+    return SA.live.call('POST', '/api/backups/restore', body).then(function (res) {
+      msg = join(nb.label + ' restaurée : ' + SA.pl(nb.items.length, 'skill remis', 'skills remis') + ' à leur place.', ((res && res.notes) || []).join(' '));
     }).catch(function (e) {
       if (!force && e && e.code === 'ROUGE') {
         rg = { id: String(b.id), names: Array.isArray(e.names) ? e.names.filter(function (n) { return typeof n === 'string'; }) : null };
@@ -10255,14 +10432,36 @@ window.SA = window.SA || {};
     }).then(function () { finish(rg ? '[data-gs-rg-no]' : ''); });
   }
 
-  /* note : lignes laissées de côté par l'appelant, dites avec le résultat. */
-  function updateMany(list, note) {
+  /* « Restaurer » après une mise à jour : les copies d'avant, l'une après l'autre. Un motif à risque se confirme dans Sauvegardes. */
+  function restoreUpdated() {
+    var ids = undoUp;
+    if (!ids || busy) return null;
+    var notes = [], i = 0;
+    busy = 'Restauration en cours…'; err = ''; msg = '';
+    after();
+    function next() {
+      if (i >= ids.length) return null;
+      return SA.live.call('POST', '/api/backups/restore', { id: ids[i] , over: 'link' }).then(function (res) {
+        notes = notes.concat((res && res.notes) || []); i++;
+        return next();
+      });
+    }
+    return Promise.resolve().then(next).then(function () {
+      undoUp = null;
+      msg = join('Version d’avant remise.', notes.join(' '));
+    }).catch(function (e) {
+      err = e && e.code === 'ROUGE' ? 'La version d’avant porte un motif à risque : restaurez-la depuis l’écran Sauvegardes, qui demandera confirmation.' : errText(e);
+    }).then(function () { finish(''); });
+  }
+
+  /* note : lignes laissées de côté par l'appelant, dites avec le résultat. keepCopy : la case de la confirmation. */
+  function updateMany(list, note, keepCopy) {
     if (live()) {
       var todo = list.filter(function (r) { return r.st === 'maj'; });
       if (!todo.length) return skipped(note);
-      var p = pick(todo);
+      var p = pick(todo, true);
       if (!p.names.length) return skipped(join(p.note, note));
-      return send('Mise à jour en cours…', '/api/skills/update', { names: p.names }, updatedMsg, join(p.note, note));
+      return send('Mise à jour en cours…', '/api/skills/update', { names: p.names, backup: keepCopy !== false }, updatedMsg, join(p.note, note));
     }
     var done = 0;
     list.forEach(function (r) {
@@ -10302,7 +10501,7 @@ window.SA = window.SA || {};
   }
 
   /* Mise à jour groupée : la sélection ou « Tout mettre à jour », sans les lignes laissées de côté, nommées. */
-  function updateGroup(list) {
+  function updateGroup(list, keepCopy) {
     var go = [], left = [];
     list.forEach(function (r) {
       if (r.st !== 'maj') return;
@@ -10311,7 +10510,7 @@ window.SA = window.SA || {};
     });
     var note = left.length ? 'Laissés de côté : ' + left.join(', ') + '.' : '';
     if (!go.length && !live()) return skipped(note);
-    return updateMany(go, note);
+    return updateMany(go, note, keepCopy);
   }
 
   /* ---------- « Ce qui change » ---------- */
@@ -10373,11 +10572,11 @@ window.SA = window.SA || {};
         (d.old ? '<p class="mut dt-note">Version installée : ' + VERD[d.old][1] + '.</p>' : '') +
         (d.findings.length ? findingsHTML(d.findings) : '') + '</section>' +
       '<section class="dt-sec"><h3 class="h2">Fichiers</h3>' + filesHTML(d) + '</section>' +
-      '<p class="dt-cta"><button type="button" class="btn ' + (bad ? 'danger' : 'primary') + '" data-gs-apply="' + id + '"' + (bad ? ' data-gs-force' : '') + dis(r) + '>' +
+      copyBox() + '<p class="dt-cta"><button type="button" class="btn ' + (bad ? 'danger' : 'primary') + '" data-gs-apply="' + id + '"' + (bad ? ' data-gs-force' : '') + dis(r) + '>' +
         (bad ? 'Mettre à jour malgré l’avertissement' : 'Mettre à jour') + '</button>' + later() + '</p>';
   }
   function liveDiffHTML(r) {
-    var hold = isHeld(r), id = esc(r.id), n = folder(r);
+    var hold = isHeld(r), id = esc(r.id), n = strictFolder(r);
     return '<div class="dt"><p class="eye">Mise à jour</p><p class="dt-name mono">' + esc(r.name) + '</p>' +
       '<p class="dt-src mono mut">' + esc(r.src) + '</p>' +
       (hold
@@ -10410,7 +10609,7 @@ window.SA = window.SA || {};
   function loadPreview(r) {
     var me = pv = { id: r.id, loading: true, data: null, err: '' };
     paintPreview();
-    return SA.live.call('GET', '/api/skills/preview?name=' + encodeURIComponent(folder(r))).then(function (res) {
+    return SA.live.call('GET', '/api/skills/preview?name=' + encodeURIComponent(strictFolder(r))).then(function (res) {
       me.data = normPreview(res);
     }).catch(function (e) {
       me.err = errText(e);
@@ -10441,7 +10640,8 @@ window.SA = window.SA || {};
     var r = find(id);
     if (!r || !(r.diff || (live() && r.st === 'maj'))) return;
     bindDoc();
-    var ask = live() && !proj(r) && !!folder(r);
+    var ask = live() && !proj(r) && !!strictFolder(r);
+    copy = true;
     pv = ask ? { id: r.id, loading: true, data: null, err: '' } : null;
     SA.openDrawer(diffHTML(r), 'Ce qui change');
     if (ask) loadPreview(r);
@@ -10454,6 +10654,9 @@ window.SA = window.SA || {};
     document.addEventListener('click', function (e) {
       var t = e.target && e.target.closest ? e.target : null;
       if (!t) return;
+      /* La case du tiroir ; celle de la vue est traitée par onClick. */
+      var box = t.closest('[data-gs-copy]');
+      if (box) { if (!box.disabled && !(wrap && wrap.contains(box))) { copy = !copy; box.setAttribute('aria-checked', String(copy)); } return; }
       var a = t.closest('[data-gs-apply]');
       if (a) {
         if (a.disabled) return;
@@ -10465,9 +10668,9 @@ window.SA = window.SA || {};
           SA.closeDrawer();
           /* Ouvert depuis « Ma machine » : le résultat s'affiche dans Mes skills. */
           if (SA.viewId() !== 'gestion') SA.setRoute('gestion');
-          var n = folder(r);
-          if (!n) { skipped(pick([r]).note); return; }
-          send('Mise à jour en cours…', '/api/skills/update', bad ? { names: [n], force: [n] } : { names: [n] }, updatedMsg);
+          var n = strictFolder(r);
+          if (!n) { skipped(pick([r], true).note); return; }
+          send('Mise à jour en cours…', '/api/skills/update', bad ? { names: [n], force: [n], backup: copy } : { names: [n], backup: copy }, updatedMsg);
           return;
         }
         applyUpdate(r);
@@ -10479,7 +10682,7 @@ window.SA = window.SA || {};
       }
       if (t.closest('[data-gs-later]')) { SA.closeDrawer(); return; }
       var again = t.closest('[data-gs-pv-retry]');
-      if (again && live()) { var rr = find(again.getAttribute('data-gs-pv-retry')); if (rr && folder(rr) && !proj(rr)) loadPreview(rr); }
+      if (again && live()) { var rr = find(again.getAttribute('data-gs-pv-retry')); if (rr && strictFolder(rr) && !proj(rr)) loadPreview(rr); }
     });
   }
 
@@ -10526,6 +10729,8 @@ window.SA = window.SA || {};
       if (v && v.match && !live()) { v.st = 'ok'; v.src = v.match; delete v.match; delete v.kind; msg = v.name + ' est maintenant géré : il se mettra à jour comme les autres.'; focusNext = '.gs-msg'; }
     }
     else if (has('data-gs-keep')) { keep = !keep; focusNext = '[data-gs-keep]'; }
+    else if (has('data-gs-copy')) { copy = !copy; focusNext = '[data-gs-copy]'; }
+    else if (has('data-gs-undo-up')) { restoreUpdated(); return; }
     else if (has('data-gs-un')) {
       v = t.getAttribute('data-gs-un');
       if (armed === v && what === 'un') { armed = null; focusNext = ['data-gs-un', v]; }
@@ -10543,10 +10748,10 @@ window.SA = window.SA || {};
     }
     else if (has('data-gs-check')) { checkNow(); return; }
     else if (has('data-gs-all')) {
-      if (allLeft().length) { armed = 'all'; saving = null; saveAt = null; focusNext = '[data-gs-all-no]'; }
+      if (live() || allLeft().length) { armed = 'all'; copy = true; saving = null; saveAt = null; focusNext = '[data-gs-all-no]'; }
       else { updateMany(allSet()); if (live() && busy) return; }
     }
-    else if (has('data-gs-all-ok')) { armed = null; focusNext = '.gs-msg'; updateMany(allSet()); if (live() && busy) return; }
+    else if (has('data-gs-all-ok')) { armed = null; focusNext = '.gs-msg'; updateMany(allSet(), '', copy); if (live() && busy) return; }
     else if (has('data-gs-all-no')) { armed = null; focusNext = '#gs-all'; }
     else if (has('data-gs-bulk')) {
       v = t.getAttribute('data-gs-bulk');
@@ -10554,9 +10759,11 @@ window.SA = window.SA || {};
       if (live() && v === 'off' && sel.some(function (r) { return r.ambiguous; })) { armed = 'bulk'; what = 'off'; saving = null; saveAt = null; focusNext = '[data-gs-bulk="off-no"]'; }
       else if (v === 'off-ok') { armed = null; focusNext = '.gs-msg'; setOn(sel, false); if (busy) return; }
       else if (v === 'off-no') { armed = null; focusNext = '[data-gs-bulk="off"]'; }
-      else if (live() && (v === 'maj' || v === 'off' || v === 'on' || v === 'un-ok')) {
+      else if (live() && v === 'maj') { armed = 'bulk'; what = 'maj'; copy = true; saving = null; saveAt = null; focusNext = '[data-gs-bulk="maj-no"]'; }
+      else if (v === 'maj-ok') { armed = null; focusNext = '.gs-msg'; updateGroup(sel, copy); if (busy) return; }
+      else if (v === 'maj-no') { armed = null; focusNext = '[data-gs-bulk="maj"]'; }
+      else if (live() && (v === 'off' || v === 'on' || v === 'un-ok')) {
         if (v === 'un-ok') { armed = null; focusNext = '.gs-msg'; uninstall(sel, keep); }
-        else if (v === 'maj') updateGroup(sel);
         else setOn(sel, v === 'on');
         if (busy) return;
       }
@@ -10619,7 +10826,7 @@ window.SA = window.SA || {};
       return;
     }
     if (t.id === 'gs-q' || t.id === 'gs-sort' || /^(input|textarea|select)$/i.test(String(t.localName || t.tagName || ''))) return;
-    if (armed === 'bulk') { armed = null; focusNext = what === 'off' ? '[data-gs-bulk="off"]' : '[data-gs-bulk="un"]'; }
+    if (armed === 'bulk') { armed = null; focusNext = '[data-gs-bulk="' + (what === 'off' || what === 'maj' ? what : 'un') + '"]'; }
     else if (armed === 'all') { armed = null; focusNext = '#gs-all'; }
     else if (armed) { focusNext = [what === 'off' ? 'data-gs-on' : 'data-gs-un', armed]; armed = null; }
     else if (saving) cancelSave();
@@ -10666,7 +10873,7 @@ window.SA = window.SA || {};
 
   SA.views.gestion = {
     /* Gestes partagés avec « Ma machine » : mêmes appels, mêmes messages, un seul verrou. */
-    api: { external: external, send: send, setOn: setOn, updateMany: updateMany, uninstall: uninstall, folder: folder, isHeld: isHeld, errText: errText,
+    api: { strictFolder: strictFolder, lostNote: lostNote, riskWhere: riskWhere, warn: WARN, previewHTML: previewHTML, external: external, send: send, setOn: setOn, updateMany: updateMany, uninstall: uninstall, folder: folder, isHeld: isHeld, errText: errText,
       proposed: proposed, kept: kept, leftOut: leftOut, askHashes: askHashes, forgetHashes: forgetHashes },
     wide: true,
     render: render,
@@ -10736,7 +10943,7 @@ window.SA = window.SA || {};
       }).join('') + '</ul></section>' +
       '<section class="dt-sec"><h3 class="h2">Valeurs secrètes</h3>' +
         box('data-cfg-secrets', '1', c.secrets, '<span>Inclure les valeurs secrètes des serveurs MCP</span>') +
-        '<p class="mut sv-hint">Sans cette case, les clés et jetons deviennent des variables (${NOM}) : la sauvegarde peut circuler sans les dévoiler. Vous les redéfinirez après la restauration.</p></section>' +
+        '<p class="mut sv-hint">Sans cette case, les clés et jetons deviennent des variables (${NOM}) : relisez la sauvegarde avant de la partager. Vous redéfinirez ces variables après la restauration.</p></section>' +
       (c.err ? '<div class="note note-bad" role="alert" id="cfg-err" tabindex="-1"><p class="sub">' + esc(c.err) + '</p></div>' : '') +
       '<p class="dt-cta"><button type="button" class="btn primary" data-cfg-create-go' + (c.busy ? ' disabled' : '') + '>' + (c.busy ? 'Sauvegarde en cours…' : 'Sauvegarder') + '</button>' +
       '<button type="button" class="btn" data-cfg-close' + (c.busy ? ' disabled' : '') + '>Annuler</button></p></div>';
@@ -10768,7 +10975,7 @@ window.SA = window.SA || {};
       var f = Array.isArray(res && res.failed) ? res.failed : [];
       c.mode = ''; SA.closeDrawer();
       if (SA.backup && SA.backup.say) SA.backup.say('Sauvegarde créée' + (b ? ' : ' + b.label + ' (' + summary(b).join(', ') + ')' : '') + '.' +
-        (f.length ? ' ' + SA.pl(f.length, 'élément n’a', 'éléments n’ont') + ' pas pu être lu : ' + f.map(function (x) { return x.name; }).join(', ') + '.' : ''));
+        (f.length ? ' ' + SA.pl(f.length, 'élément n’a', 'éléments n’ont') + ' pas pu être sauvegardé : ' + f.map(function (x) { return x.name; }).join(', ') + '.' : ''));
       return true;
     }, function (e) { c.busy = ''; c.err = errText(e); paint('cfg-err'); return false; });
   }
@@ -10841,6 +11048,7 @@ window.SA = window.SA || {};
         custom.filter(function (x) { return x.status === 'new'; }).map(function (x) { return '<li>Agent ajouté à la main <strong>' + esc(x.name) + '</strong> : dossier <span class="mono">' + esc(x.dir) + '</span></li>'; }).join('') +
         hooks.map(function (x) { return '<li>Plugin <span class="mono">' + esc(x.name) + '</span> : hooks ' + esc(x.hooks.join(', ')) + ', des commandes lancées sans que vous les appeliez</li>'; }).join('') +
         '</ul></div>' : '') +
+      (pre.mcp && pre.mcp.stale ? '<p class="note note-warn">Cette sauvegarde, faite par une version précédente, contient encore des valeurs reconnues comme secrètes. La restauration les écrit telles quelles ; un export les remplace par des variables dans l’archive.</p>' : '') +
       (vars.length ? '<p class="mut sv-hint">Variables à définir après la restauration : <span class="mono">' + esc(vars.join(', ')) + '</span>.</p>' : '') +
       '<section class="dt-sec"><h3 class="h2" id="cfg-cf-t">Si un élément existe déjà</h3>' +
         '<div class="seg sv-seg" role="group" aria-labelledby="cfg-cf-t">' +
@@ -11206,7 +11414,7 @@ window.SA = window.SA || {};
         });
       }, function (res) {
         if (res === ASK) { st().rg = b.id; return; }
-        st().msg = b.label + ' restaurée : ' + SA.pl(b.items.length, 'skill remis', 'skills remis') + ' à leur place.';
+        st().msg = [b.label + ' restaurée : ' + SA.pl(b.items.length, 'skill remis', 'skills remis') + ' à leur place.'].concat((res && res.notes) || []).join(' ');
       });
     }
     var r = restoreDemo(raws()[i]);
@@ -11250,7 +11458,8 @@ window.SA = window.SA || {};
       a.click();
       document.body.removeChild(a);
       setTimeout(function () { U.revokeObjectURL(url); }, 4000);
-      st().msg = 'Archive téléchargée : ' + name + '. Importez-la sur une autre machine depuis cet écran.';
+      st().msg = 'Archive téléchargée : ' + name + '. Importez-la sur une autre machine depuis cet écran.' +
+        (isMcp(b) || b.kind === 'config' ? ' Les valeurs reconnues comme secrètes des serveurs MCP y sont remplacées, sauf pour une sauvegarde que vous avez faite à la demande en choisissant de les inclure. Relisez l’archive avant de la partager.' : '');
     });
   }
 
@@ -11759,6 +11968,8 @@ window.SA = window.SA || {};
         '<p class="sub"><strong>Toute la configuration</strong> : skills, serveurs MCP, plugins et réglages de Skill Advisor en une sauvegarde. Les plugins y sont notés pour être réinstallés par la commande de leur agent, pas copiés. Exportez-la pour retrouver votre configuration sur une autre machine.</p>' +
         '<p class="sub"><strong>Exporter</strong> crée une archive .tar.gz. <strong>Importer</strong> la lit sur une autre machine et contrôle de nouveau chaque skill.</p>' +
         '<p class="sub"><strong>Serveurs MCP</strong> : sans la case « Inclure les valeurs secrètes », les clés et jetons sont remplacés par des variables (${NOM}). Définissez-les dans votre environnement après une restauration.</p>' +
+        '<p class="sub">La copie faite avant de retirer ou de remplacer un serveur MCP reste sur cette machine avec ses valeurs ; l’export les retire.</p>' +
+        '<p class="sub">Avant d’écrire dans les réglages MCP d’un agent, une copie privée du fichier, clés comprises, est gardée dans <span class="mono">~/.skill-advisor/mcp-copies</span> (les 40 dernières). Pour effacer une clé retirée, supprimez ces copies à la main.</p>' +
       '</section>' +
     '</div>';
   }
@@ -11862,8 +12073,9 @@ window.SA = window.SA || {};
     return hay[it[0]];
   }
 
-  function results() {
-    var f = st(), d = db(), q = f.q.trim().toLowerCase(), words = q ? q.split(/\s+/) : [];
+  function results(f) {
+    f = f || st();
+    var d = db(), q = f.q.trim().toLowerCase(), words = q ? q.split(/\s+/) : [];
     var ci = -1;
     d.cats.forEach(function (c, i) { if (c.id === f.cat) ci = i; });
     var out = d.items.filter(function (it) {
@@ -12004,7 +12216,10 @@ window.SA = window.SA || {};
       });
     },
 
-    actions: function () { return []; }
+    actions: function () { return []; },
+
+    /* Nombre de résultats pour ce texte, filtres remis à zéro (écran Conseil, quand aucun scénario ne convient). */
+    count: function (q) { var f = fresh(); f.q = q; return results(f).length; }
   };
 })();
 
@@ -12613,13 +12828,12 @@ window.SA = window.SA || {};
       .map(function (f) { return (f.name ? f.name + ' : ' : '') + (f.message || 'échec.'); }).join(' ');
   }
   /* Skills du dossier partagé, d'après Mes skills : noms de dossier des lignes globales que ce lecteur voit. */
-  var NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
   function sharedSkills(id) {
     var out = [];
     (SA.state.mine || []).forEach(function (r) {
       if (!r || r.kind === 'plugin' || r.scope === 'project' || !(r.ag || {})[id]) return;
-      var n = String(r.path || '').replace(/[\/\\]+$/, '').split(/[\/\\]/).pop();
-      if (NAME_RE.test(n) && out.indexOf(n) < 0) out.push(n);
+      var n = SA.views.gestion.api.folder(r);
+      if (n && out.indexOf(n) < 0) out.push(n);
     });
     return out;
   }
@@ -13069,19 +13283,26 @@ window.SA = window.SA || {};
     if (e.verified === 'domain') out.push('Domaine de l’éditeur vérifié');
     return out.join(' · ');
   }
+  /* Image Docker sans version fixe : étiquette « latest » ou aucune, et pas d’empreinte @sha256 (comme mcp-install.mjs). */
+  function floating(e) {
+    var i = e.install || {};
+    if (i.type !== 'oci' || String(i.id).indexOf('@') > -1) return false;
+    var tag = /:([\w.-]+)$/.exec(String(i.id).split('/').pop());
+    return !tag || tag[1].toLowerCase() === 'latest';
+  }
   function installLine(e) {
     var i = e.install || {};
     if (i.type === 'remote') return 'Distant : ' + (i.url || '');
     if (i.type === 'npm') return 'npx -y ' + i.id + '@' + i.version;
     if (i.type === 'pypi') return 'uvx ' + i.id + '@' + i.version;
-    if (i.type === 'oci') return 'docker run ' + i.id + ':' + i.version;
+    if (i.type === 'oci') return 'docker run ' + i.id + (floating(e) ? ' (version non fixée)' : '');
     return '';
   }
   function needVars(e) {
     var i = e.install || {};
     return (i.env || []).concat(i.headers || []).filter(function (v) { return v && (v.required || v.secret); });
   }
-  function risky(e) { return e.verdict === 'rouge' || (e.vulns || []).length > 0; }
+  function risky(e) { return e.verdict === 'rouge' || (e.vulns || []).length > 0 || floating(e); }
   function targetAgents() {
     return (SA.agents ? SA.agents() : []).filter(function (a) { return live() ? (a.detected && !a.custom) : a.st !== 'no' && !a.custom; });
   }
@@ -13096,7 +13317,8 @@ window.SA = window.SA || {};
         '<input id="' + vid + '" class="fld" type="' + (v.secret ? 'password' : 'text') + '" autocomplete="off" spellcheck="false" data-mc-var="' + SA.esc(v.name) + '" value="' + SA.esc(p.values[v.name] || '') + '"></p>';
     }).join('') + '<p class="mut mc-hint">Laissez un champ vide : Skill Advisor écrit une référence (${NOM}) que vous définirez dans votre environnement. Une valeur saisie est écrite dans les réglages de l’agent, sur votre machine seulement.</p></fieldset>' : '';
     var hold = risky(e) ? '<div class="note note-warn"><p class="sub">' + (e.verdict === 'rouge' ? 'Le contrôle trouve un motif à risque dans sa description. ' : '') +
-      ((e.vulns || []).length ? 'Faille connue pour cette version : ' + SA.esc(e.vulns.join(', ')) + '. ' : '') + 'Ne l’installez que si vous lui faites confiance.</p>' +
+      ((e.vulns || []).length ? 'Faille connue pour cette version : ' + SA.esc(e.vulns.join(', ')) + '. ' : '') +
+      (floating(e) ? 'Cette image Docker n’a pas de version fixe : Docker peut lancer un autre contenu que celui qui a été contrôlé. ' : '') + 'Ne l’installez que si vous lui faites confiance.</p>' +
       '<p>' + box('data-mc-iforce', p.force, 'Installer malgré l’avertissement', 'iforce') + '</p></div>' : '';
     return '<div class="mc-inst" role="group" aria-label="Installer ' + SA.esc(shortName(e)) + '">' +
       '<p class="mc-gh">Agents</p>' + agentsBox + varsBox + hold +
@@ -13175,9 +13397,7 @@ window.SA = window.SA || {};
     return '<div class="mc-cf cfm" role="group" aria-labelledby="mc-cf-t">' +
       '<p class="cfm-t" id="mc-cf-t">Retirer ' + SA.esc(s.name) + ' des réglages de ' + SA.pl(n, 'agent', 'agents') + ' ? Ils ne lanceront plus ce serveur.</p>' +
       '<p class="mc-cf-o">' + box('data-mc-keep', c.keep, 'Garder une sauvegarde', 'keep') + '</p>' +
-      (c.keep ? '<p class="mc-cf-o">' + box('data-mc-secrets', c.secrets, 'Inclure les valeurs secrètes', 'secrets') + '</p>' +
-        '<p class="cfm-w">' + (c.secrets ? 'La sauvegarde gardera les clés et jetons tels quels, dans un fichier lisible par vous seul.'
-          : 'Les clés et jetons seront remplacés par des variables (${NOM}) : la sauvegarde ne contiendra aucun secret.') + '</p>' : '') +
+      (c.keep ? '<p class="cfm-w">La copie reste sur cette machine avec ses valeurs ; l’export les retire.</p>' : '') +
       '<p class="cfm-a"><button type="button" class="btn danger" data-mc-ok="' + id + '" data-fk="ok">Retirer</button>' +
       '<button type="button" class="btn quiet" data-mc-no data-fk="no">Annuler</button></p></div>';
   }
@@ -13215,7 +13435,7 @@ window.SA = window.SA || {};
     return '<div class="mc-mgr">' +
       '<p class="eye" data-st>Serveurs MCP</p>' +
       SA.h1('Serveurs MCP de vos agents') +
-      '<p class="lede" data-st>Les serveurs que vos agents lancent, lus dans leurs réglages. Les clés et jetons restent sur votre machine et sont masqués ici.</p>' +
+      '<p class="lede" data-st>Les serveurs que vos agents lancent, lus dans leurs réglages. Les valeurs reconnues comme secrètes sont masquées ici.</p>' +
       (d.error ? '<div class="note note-bad" role="alert"><p class="sub">' + SA.esc(d.error) + '</p></div>' : '') +
       '<div class="seg mc-tabs" role="group" aria-label="Vue" data-st>' +
         '<button type="button" data-mc-tab="mine" data-fk="tab:mine" aria-pressed="' + (m.tab !== 'cat') + '">Installés <span class="mut">' + servers().length + '</span></button>' +
@@ -13268,6 +13488,8 @@ window.SA = window.SA || {};
   function result(verb, res) {
     var done = (res.done || res.removed || []).length, f = res.failed || [];
     var t = done ? verb + ' chez ' + SA.pl(done, 'agent', 'agents') + '.' : 'Rien n’a changé.';
+    var lost = (res.done || res.removed || []).filter(function (d) { return d.lossy; }).map(function (d) { return agentName(d.agent); });
+    if (lost.length) t += ' Des commentaires des réglages de ' + lost.join(', ') + ' n’ont pas pu être gardés ; le fichier d’avant est dans ~/.skill-advisor/mcp-copies.';
     return f.length ? t + ' Échec : ' + failText(f) + '.' : t;
   }
   function body(s) { return { name: s.name, scope: s.scope === 'project' ? 'project' : 'global' }; }
@@ -13308,10 +13530,10 @@ window.SA = window.SA || {};
       var f = res.failed || [];
       return (res.backup ? 'Sauvegarde créée : « ' + res.backup.label + ' ».' : 'Aucune sauvegarde créée.') +
         (f.length ? ' Non sauvegardés : ' + f.map(function (x) { return x.name; }).join(', ') + '.' : '') +
-        (res.backup && !secrets ? ' Les clés et jetons sont remplacés par des variables.' : '');
+        (res.backup && !secrets ? ' Les valeurs reconnues comme secrètes sont remplacées par des variables : relisez avant de partager.' : '');
     });
   }
-  function askRemove(id) { var m = st(); m.menu = null; m.confirm = { id: id, keep: true, secrets: false }; refresh('ok'); }
+  function askRemove(id) { var m = st(); m.menu = null; m.confirm = { id: id, keep: true }; refresh('ok'); }
   function cancel() { var m = st(), id = m.confirm && m.confirm.id; m.confirm = null; refresh(id ? 'menu:' + id : null); }
   function confirmRemove() {
     var m = st(), c = m.confirm, s = c && find(c.id);
@@ -13319,11 +13541,11 @@ window.SA = window.SA || {};
     m.confirm = null;
     delete m.sel[s.id];
     if (!live()) {
-      if (c.keep) demoBackup([s], c.secrets);
+      if (c.keep) demoBackup([s], true);
       SA.data.mcp.servers = servers().filter(function (x) { return x !== s; });
       return say(s.name + ' retiré.' + (c.keep ? ' Une sauvegarde est gardée.' : ''), false, 'q');
     }
-    return call('/api/mcp/remove', Object.assign(body(s), { backup: !!c.keep, secrets: !!(c.keep && c.secrets) }), function (res) {
+    return call('/api/mcp/remove', Object.assign(body(s), { backup: !!c.keep }), function (res) {
       return s.name + ' : ' + result('retiré', res) + ((res.backups || []).length ? ' Une sauvegarde est gardée.' : '');
     }, 'q');
   }
@@ -13369,7 +13591,7 @@ window.SA = window.SA || {};
     }
     var body = { id: e.id, agents: agents, scope: SA.state.scope === 'projet' ? 'project' : 'global', values: values, replace: !!p.replace, force: !!p.force };
     return call('/api/mcp/install', body, function (res) {
-      if (res.held) return 'Installation retenue : le contrôle demande votre accord.';
+      if (res.held) return 'Installation retenue : ' + (res.held.reason || 'le contrôle demande votre accord.');
       st().inst = null;
       var n = (res.installed || []).length, sk = res.skipped || [], f = res.failed || [], w = res.warnings || [];
       return (res.name || name) + ' : ' + (n ? 'installé chez ' + SA.pl(n, 'agent', 'agents') + '.' : 'rien installé.') +
@@ -13410,8 +13632,7 @@ window.SA = window.SA || {};
         if ((b = t.closest('[data-mc-on]'))) { setOn(b.getAttribute('data-mc-on'), true); return; }
         if ((b = t.closest('[data-mc-save]'))) { var sv = find(b.getAttribute('data-mc-save')); save(sv ? [sv] : [], false); return; }
         if ((b = t.closest('[data-mc-rm]'))) { askRemove(b.getAttribute('data-mc-rm')); return; }
-        if (t.closest('[data-mc-keep]') && m.confirm) { m.confirm.keep = !m.confirm.keep; if (!m.confirm.keep) m.confirm.secrets = false; refresh('keep'); return; }
-        if (t.closest('[data-mc-secrets]') && m.confirm) { m.confirm.secrets = !m.confirm.secrets; refresh('secrets'); return; }
+        if (t.closest('[data-mc-keep]') && m.confirm) { m.confirm.keep = !m.confirm.keep; refresh('keep'); return; }
         if (t.closest('[data-mc-ok]')) { confirmRemove(); return; }
         if (t.closest('[data-mc-no]')) { cancel(); return; }
         if (t.closest('[data-mc-bsecrets]')) { m.secrets = !m.secrets; refresh('bsecrets'); return; }
@@ -13451,7 +13672,7 @@ window.SA = window.SA || {};
     _do: {
       visible: visible, servers: servers, setQuery: function (q) { st().q = q; }, setFilter: function (f) { st().f = f; },
       setOn: setOn, save: save, askRemove: askRemove, cancel: cancel, confirm: confirmRemove,
-      setKeep: function (v) { st().confirm.keep = !!v; }, setSecrets: function (v) { st().confirm.secrets = !!v; },
+      setKeep: function (v) { st().confirm.keep = !!v; }, 
       select: function (id) { st().sel[id] = true; }, selected: selected,
       setTab: setTab, catList: catList, setCatQuery: function (q) { st().cq = q; }, setCat: function (c) { st().cc = c; },
       openInstall: openInstall, closeInstall: closeInstall, install: install, inst: function () { return st().inst; }

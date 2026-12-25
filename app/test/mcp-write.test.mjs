@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { makeHome, rmHome, listTree } from './helpers.mjs';
 import { editEntry, parseStrict, writeEntry, readEntry, canon, copiesDir } from '../lib/mcp-write.mjs';
@@ -9,11 +10,12 @@ import { editEntry, parseStrict, writeEntry, readEntry, canon, copiesDir } from 
 const eqParsed = (format, a, b, msg) => assert.deepEqual(canon(parseStrict(format, a)), canon(parseStrict(format, b)), msg);
 
 // Retirer puis remettre l'entrée lue : le fichier analysé redevient exactement l'original.
-function roundTrip(format, text, keyPath, name) {
+// lost : l'entrée porte un commentaire, que le retrait annonce.
+function roundTrip(format, text, keyPath, name, lost = false) {
   const entry = parseStrict(format, text);
   const raw = [...keyPath, name].reduce((o, k) => o[k], entry);
   const removed = editEntry(format, text, keyPath, name, undefined);
-  assert.equal(removed.lossy, false, format + ' : retrait sans réécriture complète');
+  assert.equal(removed.lossy, lost, format + ' : commentaire perdu annoncé, sinon retrait sans perte');
   const back = editEntry(format, removed.text, keyPath, name, raw);
   assert.equal(back.lossy, false, format + ' : remise sans réécriture complète');
   eqParsed(format, back.text, text, format + ' : aller-retour exact');
@@ -41,7 +43,7 @@ test('JSON : retrait et remise exacts, autres clés intactes, clé imbriquée ho
 
 test('JSONC : commentaires et virgule finale gardés', () => {
   const text = '{\n  // réglages OpenCode\n  "$schema": "https://opencode.ai/config.json",\n  "mcp": {\n    "a": { "type": "local", "command": ["npx", "a"] }, // premier\n    "b": { "type": "remote", "url": "https://h/mcp" },\n  },\n}\n';
-  const { removed, back } = roundTrip('json', text, ['mcp'], 'a');
+  const { removed, back } = roundTrip('json', text, ['mcp'], 'a', true);
   assert.match(removed, /\/\/ réglages OpenCode/);
   assert.match(back, /\/\/ réglages OpenCode/);
 });
@@ -72,7 +74,7 @@ model = "o4"
 `;
 
 test('TOML : tables et sous-tables retirées au texte, commentaires et autres tables gardés', () => {
-  const { removed, back } = roundTrip('toml', CODEX, ['mcp_servers'], 'fetch');
+  const { removed, back } = roundTrip('toml', CODEX, ['mcp_servers'], 'fetch', true);
   assert.match(removed, /# Réglages de Codex/);
   assert.match(removed, /# profil de travail/);
   assert.ok(!/fetch|TOKEN/.test(removed), 'plus de trace de fetch');
@@ -181,4 +183,32 @@ test('TOML : entrée en table en ligne, réécriture complète signalée (lossy)
   const r = editEntry('toml', text, ['mcp_servers'], 'fetch', undefined);
   assert.equal(r.lossy, true);
   assert.deepEqual(parseStrict('toml', r.text), { mcp_servers: { other: { command: 'x' } } });
+});
+
+test('fichier de réglages neuf : privé (0600) ; fichier existant : ses droits ne changent pas', { skip: process.platform === 'win32' }, async (t) => {
+  const home = await fs.mkdtemp(path.join(os.tmpdir(), 'sa-droits-'));
+  t.after(() => fs.rm(home, { recursive: true, force: true }));
+  const put = (file, more = {}) => writeEntry({ home, file, format: 'json', keyPath: ['mcpServers'], name: 'a', value: { command: 'x', env: { K: 'v' } }, ...more });
+  const mode = async (f) => (await fs.stat(f)).mode & 0o777;
+  const neuf = path.join(home, 'neuf.json'), projet = path.join(home, 'projet.json'), vieux = path.join(home, 'vieux.json');
+  await put(neuf); assert.equal(await mode(neuf), 0o600);
+  await put(projet, { newMode: 0o644 }); assert.equal(await mode(projet), 0o644);
+  await fs.writeFile(vieux, '{}'); await fs.chmod(vieux, 0o640);
+  await put(vieux); assert.equal(await mode(vieux), 0o640);
+});
+
+test('YAML (Goose) : le commentaire de l’entrée retirée est annoncé, celui d’à côté ne compte pas', () => {
+  const t = '# garde\nextensions:\n  a:\n    cmd: npx # oui\n  b:\n    cmd: uvx\n';
+  assert.equal(editEntry('yaml', t, ['extensions'], 'a', undefined).lossy, true);
+  assert.equal(editEntry('yaml', t, ['extensions'], 'b', undefined).lossy, false);
+});
+
+test('TOML : retirer puis remettre plusieurs fois n’empile pas les lignes vides', () => {
+  let text = CODEX;
+  const raw = parseStrict('toml', CODEX).mcp_servers.fetch, sizes = [];
+  for (let i = 0; i < 3; i++) {
+    text = editEntry('toml', editEntry('toml', text, ['mcp_servers'], 'fetch', undefined).text, ['mcp_servers'], 'fetch', raw).text;
+    sizes.push(text.split('\n').length);
+  }
+  assert.deepEqual(sizes, [sizes[0], sizes[0], sizes[0]]);
 });

@@ -39,8 +39,9 @@
     return hay[it[0]];
   }
 
-  function results() {
-    var f = st(), d = db(), q = f.q.trim().toLowerCase(), words = q ? q.split(/\s+/) : [];
+  function results(f) {
+    f = f || st();
+    var d = db(), q = f.q.trim().toLowerCase(), words = q ? q.split(/\s+/) : [];
     var ci = -1;
     d.cats.forEach(function (c, i) { if (c.id === f.cat) ci = i; });
     var out = d.items.filter(function (it) {
@@ -181,6 +182,9 @@
       });
     },
 
-    actions: function () { return []; }
+    actions: function () { return []; },
+
+    /* Nombre de résultats pour ce texte, filtres remis à zéro (écran Conseil, quand aucun scénario ne convient). */
+    count: function (q) { var f = fresh(); f.q = q; return results(f).length; }
   };
 })();

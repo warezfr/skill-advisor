@@ -93,10 +93,8 @@ T.askRemove('filesystem');
 html = render('demo/confirm');
 ok(/Retirer filesystem des réglages de 2 agents/.test(html), 'demo : confirmation, nombre d’agents');
 ok(/aria-checked="true"[^>]*data-mc-keep/.test(html), 'demo : « Garder une sauvegarde » cochée par défaut');
-ok(/aria-checked="false"[^>]*data-mc-secrets/.test(html), 'demo : « Inclure les valeurs secrètes » décochée par défaut');
-ok(/remplacés par des variables/.test(html), 'demo : explication des variables');
-T.setSecrets(true);
-ok(/tels quels/.test(render('demo/confirm-secrets')), 'demo : explication quand les secrets sont gardés');
+ok(!/data-mc-secrets/.test(html), 'demo : plus de case « Inclure les valeurs secrètes » au retrait');
+ok(/La copie reste sur cette machine avec ses valeurs ; l’export les retire\./.test(html), 'demo : ce que garde la copie');
 await T.confirm();
 ok(!T.servers().some((s) => s.name === 'filesystem'), 'demo : filesystem retiré');
 ok(SA.state.backups[0].items[0].name === 'filesystem' && SA.state.backups[0].items[0].secrets === 'kept', 'demo : sauvegarde du retrait, secrets gardés');
@@ -145,6 +143,16 @@ ok(/Cochez « Installer malgré l’avertissement »/.test(SA.state.mc.fail), 'i
 T.inst().force = true;
 await T.install();
 ok(T.servers().some((x) => x.name === 'risky'), 'installer : accepté avec accord');
+// Image Docker sans version fixe : montrée comme telle, et retenue sans accord.
+FIX.servers.push({ id: 'io.github.z/crw', title: 'Crw', cats: [], verdict: 'vert', vulns: [], install: { type: 'oci', id: 'ghcr.io/z/crw:latest', version: '0.44.3', env: [] }, score: { total: 10 } });
+T.openInstall('io.github.z/crw');
+html = render('demo/image-flottante');
+ok(/docker run ghcr\.io\/z\/crw:latest \(version non fixée\)/.test(html) && !/latest:0\.44\.3/.test(html), 'catalogue : image sans version fixe jamais présentée comme épinglée');
+ok(/pas de version fixe/.test(html) && /data-mc-iforce/.test(html), 'installer : accord demandé pour une image sans version fixe');
+await T.install();
+ok(!T.servers().some((x) => x.name === 'crw'), 'installer : image flottante retenue sans accord');
+FIX.servers.pop();
+T.closeInstall();
 T.setTab('mine');
 
 // Conseil : serveurs MCP classés par catégories et mots-clés de l'objectif.
@@ -190,14 +198,19 @@ ok(/Sauvegarde créée : « Serveurs MCP : gh »/.test(SA.state.mc.msg), 'live :
 reply = () => ({ removed: [{ agent: 'claude-code' }], failed: [{ agent: 'cursor', message: 'Fichier de réglages mal formé : Skill Advisor n’y écrit pas.' }], backups: [{ id: 'x' }] });
 T.askRemove('gh');
 await T.confirm();
-eq(calls.at(-1), { method: 'POST', p: '/api/mcp/remove', body: { name: 'gh', scope: 'global', backup: true, secrets: false } }, 'live : remove avec sauvegarde, sans secrets');
+eq(calls.at(-1), { method: 'POST', p: '/api/mcp/remove', body: { name: 'gh', scope: 'global', backup: true } }, 'live : remove avec sauvegarde');
 ok(/retiré chez 1 agent/.test(SA.state.mc.msg) && /Cursor : Fichier de réglages mal formé/.test(SA.state.mc.msg) && /sauvegarde est gardée/.test(SA.state.mc.msg), 'live : message avec l’échec par agent');
 ok(!SA.state.mc.sel.gh, 'live : ligne retirée de la sélection');
 
 T.askRemove('project:loc');
 T.setKeep(false);
 await T.confirm();
-eq(calls.at(-1).body, { name: 'loc', scope: 'project', backup: false, secrets: false }, 'live : remove sans sauvegarde');
+eq(calls.at(-1).body, { name: 'loc', scope: 'project', backup: false }, 'live : remove sans sauvegarde');
+
+reply = () => ({ removed: [{ agent: 'claude-code', lossy: true }], failed: [], backups: [] });
+T.askRemove('gh');
+await T.confirm();
+ok(/Des commentaires .* n’ont pas pu être gardés/.test(SA.state.mc.msg), 'live : commentaires perdus annoncés');
 
 reject = 'Le fichier de réglages a changé pendant l’opération. Fermez l’agent, puis réessayez.';
 await T.setOn('gh', false);

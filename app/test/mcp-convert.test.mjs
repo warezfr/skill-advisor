@@ -27,10 +27,10 @@ test('scrub : env, en-têtes, arguments et adresse ; références gardées ; cop
   assert.deepEqual(entry, before, 'original intact');
   assert.deepEqual(out.args, ['-y', 'srv', '--api-key', '${env:API_KEY}', '--token=${env:TOKEN}', '${env:MCP_TOKEN}', '--port', '3000', '--key', '${KEEP}',
     'postgres://u:${env:MCP_PASSWORD}@db/app?sslmode=require&password=${env:PASSWORD}']);
-  assert.deepEqual(out.env, { GITHUB_TOKEN: '${env:GITHUB_TOKEN}', HOME_DIR: '${env:HOME_DIR}', REF: '${REF}' });
-  assert.deepEqual(out.headers, { Authorization: 'Bearer ${env:MCP_TOKEN}', 'X-Api-Key': '${env:X_API_KEY}', 'Content-Type': 'application/json' });
-  assert.equal(out.url, 'https://h.example/mcp?api_key=${env:API_KEY}&region=eu');
-  assert.deepEqual(vars, ['API_KEY', 'GITHUB_TOKEN', 'HOME_DIR', 'MCP_PASSWORD', 'MCP_TOKEN', 'PASSWORD', 'TOKEN', 'X_API_KEY']);
+  assert.deepEqual(out.env, { GITHUB_TOKEN: '${env:GITHUB_TOKEN}', HOME_DIR: '/home/a', REF: '${REF}' });
+  assert.deepEqual(out.headers, { Authorization: 'Bearer ${env:MCP_TOKEN_2}', 'X-Api-Key': '${env:X_API_KEY}', 'Content-Type': 'application/json' });
+  assert.equal(out.url, 'https://h.example/mcp?api_key=${env:API_KEY_2}&region=eu');
+  assert.deepEqual(vars, ['API_KEY', 'API_KEY_2', 'GITHUB_TOKEN', 'MCP_PASSWORD', 'MCP_TOKEN', 'MCP_TOKEN_2', 'PASSWORD', 'TOKEN', 'X_API_KEY']);
   const json = JSON.stringify(out);
   for (const s of ['abc', 'xyz', 'ghp_', 'p4ss', 's3cr3t', '"k"', 'zz', '=q']) assert.ok(!json.includes(s), 'secret retiré : ' + s);
 });

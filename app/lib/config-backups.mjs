@@ -10,10 +10,11 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { agentMap } from './registry.mjs';
-import { allSkillNames, checkId, collectSkills, createManualBackup, loadMetaAt, reserveDir, restoreSkillsAt, writeBackup } from './backups.mjs';
+import { allSkillNames, checkId, collectSkills, createManualBackup, folderFor, loadMetaAt, reserveDir, restoreSkillsAt, writeBackup } from './backups.mjs';
 import { CONFIG_KIND, PARTS, configLabel, normalizeConfigMeta, pubConfig } from './config-meta.mjs';
-import { checkMcpImport, fileFor, loadMcpAt, rawPlaces, restoreMcpItems, writeMcpBackup, writeMcpPart } from './mcp-backups.mjs';
+import { checkMcpImport, cleanItems, whatRuns, fileFor, loadMcpAt, rawPlaces, restoreMcpItems, writeMcpBackup, writeMcpPart } from './mcp-backups.mjs';
 import { mcpState } from './mcp.mjs';
+import { MASK, redact } from './mcp-secrets.mjs';
 import { PLUGIN_AGENTS, REF_RE, pluginSources, pluginState, repoOf } from './plugins.mjs';
 import { ID_RE, findBin, run } from './plugins-cli.mjs';
 import { addCustomAgent, hideAgent, readSettings, setTargets } from './settings.mjs';
@@ -150,19 +151,25 @@ export async function createConfigBackup(opts = {}) {
       parts.settings = settingsSummary(data);
     }
     if (want.includes('skills')) {
-      const names = await allSkillNames(home, map);
+      const { names, refused } = await allSkillNames(home, map);
+      for (const x of refused) failed.push({ part: 'skills', ...x });
       const { items, failed: f } = await collectSkills(home, map, names);
       for (const x of f) failed.push({ part: 'skills', name: x.name, message: x.message });
       let kept = items;
       if (items.length) {
-        try { await writeBackup(home, { origin: 'manual', label: 'Skills', items }, { dir: path.join(dir, 'skills'), id }); } catch (e) {
+        const lost = [];
+        try {
+          await writeBackup(home, { origin: 'manual', label: 'Skills', items }, { dir: path.join(dir, 'skills'), id, failed: lost });
+          kept = items.filter((i) => !lost.some((x) => x.name === i.name));
+        } catch (e) {
           // Trop de skills pour une sauvegarde : les autres parties restent ; l'utilisateur le voit.
           if (e.code !== 'BACKUP_FAILED') throw e;
           failed.push({ part: 'skills', name: 'skills', message: e.message + ' Les skills ne sont pas dans cette sauvegarde.' });
           kept = null;
         }
+        for (const x of lost) failed.push({ part: 'skills', ...x });
       }
-      if (kept) parts.skills = { count: items.length, names: items.map((i) => i.name), agents: [...new Set(items.flatMap((i) => [...i.agents, ...i.places.map((p) => p.agent)]))] };
+      if (kept) parts.skills = { count: kept.length, names: kept.map((i) => i.name), agents: [...new Set(kept.flatMap((i) => [...i.agents, ...i.places.map((p) => p.agent)]))] };
     }
     if (want.includes('mcp')) {
       const st = await mcpState({ home });
@@ -266,7 +273,7 @@ function remapSkill(it, idMap) {
 }
 
 async function restoreSkills(home, dir, id, idMap, opts) {
-  const out = { restored: [], skipped: [], held: [], failed: [], backups: [] };
+  const out = { restored: [], skipped: [], held: [], failed: [], backups: [], notes: [] };
   const sk = path.join(dir, 'skills');
   if (!(await hasFile(path.join(sk, 'meta.json')))) return out;
   const { meta } = await loadMetaAt(sk, id);
@@ -277,7 +284,7 @@ async function restoreSkills(home, dir, id, idMap, opts) {
   for (const raw of meta.items) {
     const it = remapSkill(raw, idMap);
     if (!it.places.length) { out.skipped.push({ name: it.name, reason: 'Les agents qui avaient ce skill ne sont pas sur cette machine.' }); continue; }
-    try { await one(it); out.restored.push(it.name); } catch (e) {
+    try { out.notes.push(...((await one(it)).notes || [])); out.restored.push(it.name); } catch (e) {
       if (e.code === 'ROUGE') out.held.push(it.name);
       else if (e.code === 'EXISTS') conflicts.push(it);
       else if (e.code === 'NOT_FOUND') out.skipped.push({ name: it.name, reason: e.message });
@@ -294,6 +301,14 @@ async function restoreSkills(home, dir, id, idMap, opts) {
   try {
     const b = await createManualBackup({ home, names, origin: 'replace', label: 'Avant restauration de la configuration' });
     out.backups.push(b.backup);
+    // Un skill sans copie de la version présente n'est pas touché.
+    const saved = new Set(b.backup.items.map((i) => i.name.normalize('NFC')));
+    for (let i = conflicts.length - 1; i >= 0; i--) {
+      const name = conflicts[i].name;
+      if (saved.has(name.normalize('NFC'))) continue;
+      out.failed.push({ name, message: 'Sauvegarde de la version présente impossible : rien n’a été remplacé. ' + (b.failed.find((x) => x.name.normalize('NFC') === name.normalize('NFC'))?.message || '') });
+      conflicts.splice(i, 1);
+    }
   } catch (e) {
     for (const n of names) out.failed.push({ name: n, message: 'Sauvegarde de la version présente impossible : rien n’a été remplacé.' + (e.code ? ' ' + e.message : '') });
     return out;
@@ -303,7 +318,7 @@ async function restoreSkills(home, dir, id, idMap, opts) {
     try {
       const r = await remove({ home, names: [it.name] });
       if (r.failed.length) throw fail('BACKUP_FAILED', r.failed[0].message);
-      await one(it);
+      out.notes.push(...((await one(it)).notes || []));
       out.restored.push(it.name);
     } catch (e) {
       if (e.code === 'ROUGE') out.held.push(it.name);
@@ -355,7 +370,12 @@ export async function restoreConfigBackup(opts = {}) {
     idMap = await sameCustom(home, cleanSettings(await readJson(path.join(dir, 'settings.json'), null))).catch(() => ({}));
   }
   if (want.includes('skills')) {
-    try { out.skills = await restoreSkills(home, dir, meta.id, idMap, { ...opts, conflict }); out.backups.push(...out.skills.backups); }
+    try {
+      const { notes = [], ...skills } = await restoreSkills(home, dir, meta.id, idMap, { ...opts, conflict });
+      out.skills = skills;
+      out.backups.push(...skills.backups);
+      out.warnings.push(...notes);
+    }
     catch (e) { out.skills = { restored: [], skipped: [], held: [], failed: [{ name: 'skills', message: why(e) }], backups: [] }; }
   }
   if (want.includes('mcp') && (await hasFile(path.join(dir, 'mcp', 'meta.json')))) {
@@ -398,7 +418,7 @@ export async function previewConfigBackup(opts = {}) {
       let exists = false;
       for (const p of places) {
         const a = map[p.agent];
-        const to = p.agent === 'universal' ? safeJoin(sharedDir(home), it.name) : a && !a.shared && a.dir ? safeJoin(a.dir, it.name) : null;
+        const to = p.agent === 'universal' ? safeJoin(sharedDir(home), it.name) : folderFor(a) ? safeJoin(folderFor(a), it.name) : null;
         if ((to && (await lstatOrNull(to))) || (await lstatOrNull(safeJoin(safeJoin(disabledDir(home), p.agent), it.name)))) exists = true;
       }
       // Retenu à la restauration si le verdict noté ou le contrôle d'une copie donne rouge (ou échoue).
@@ -407,24 +427,25 @@ export async function previewConfigBackup(opts = {}) {
     }
   }
   if (meta.parts.mcp && (await hasFile(path.join(dir, 'mcp', 'meta.json')))) {
-    const { items } = await loadMcpAt(path.join(dir, 'mcp'), meta.id);
+    const { items, meta: mcpMeta } = await loadMcpAt(path.join(dir, 'mcp'), meta.id);
+    const stale = cleanItems(items, mcpMeta).count;
     const st = await mcpState({ home });
     const det = new Set(st.detectedMcp || []);
     const list = [];
     for (const it of items) {
       const row = st.servers.find((s) => s.name === it.name && s.scope === 'global');
       for (const p of it.places) {
-        const e = p.entry;
-        const runs = String(typeof e.command === 'string' ? [e.command, ...(Array.isArray(e.args) ? e.args : [])].join(' ') : (e.url || e.httpUrl || e.serverUrl || e.uri || ''));
+        const e = redact(p.entry, () => MASK); // l'écran ne reçoit aucune valeur reconnue comme secrète
+        const what = whatRuns(p.entry); // même lecture que l'avertissement d'import
         // Absent : même règle que la restauration (agent non détecté et fichier de réglages absent).
         const f = await fileFor(home, null, p.mcpId, 'global').catch(() => null);
         const absent = !det.has(p.mcpId) && !(f && (await hasFile(f.file)));
         const keys = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? Object.keys(o).slice(0, 50) : []);
         list.push({ name: it.name, agent: p.agent, off: p.off, status: absent ? 'absent' : row && row.ag[p.agent] ? 'exists' : 'new',
-          runs: runs.slice(0, 2000), long: runs.length > 2000, env: [...keys(e.env), ...keys(e.headers), ...keys(e.http_headers)] });
+          runs: what.run, long: what.long, env: [...keys(e.env), ...keys(e.headers), ...keys(e.http_headers)] });
       }
     }
-    out.mcp = { items: list, secrets: meta.parts.mcp.secrets, vars: meta.parts.mcp.vars };
+    out.mcp = { items: list, secrets: meta.parts.mcp.secrets, vars: meta.parts.mcp.vars, ...(stale ? { stale } : {}) };
   }
   if (meta.parts.plugins) out.plugins = await listPlugins(home, dir, opts);
   return out;

@@ -318,6 +318,8 @@ await click({ 'data-gs-un-no': 'acme/tools/beta' });
 
 /* mise à jour : tout, puis une seule depuis le tiroir, forcée */
 await click({ 'data-gs-all': '' });
+ok(last().url !== '/api/skills/update', 'update all asks before writing');
+await click({ 'data-gs-all-ok': '' });
 ok(last().url === '/api/skills/update' && JSON.stringify(last().body.names) === '["beta"]', 'update all sends the outdated names: ' + JSON.stringify(last().body));
 ok(SA.mineRow('acme/tools/beta').st === 'ok', 'state replaced after update');
 srv.state.mine.find((r) => r.name === 'beta').st = 'maj';
@@ -326,7 +328,7 @@ await SA.live.refresh();
 ok(SA.mineRow('acme/tools/beta').st === 'maj', 'refresh reads the state again');
 const ev = (attrs) => { docHandlers.forEach((h) => h({ target: btn(attrs) })); return tick(); };
 await ev({ 'data-gs-apply': 'acme/tools/beta' });
-ok(last().url === '/api/skills/update' && JSON.stringify(last().body) === JSON.stringify({ names: ['beta'], force: ['beta'] }), 'risky single update is forced: ' + JSON.stringify(last().body));
+ok(last().url === '/api/skills/update' && JSON.stringify(last().body) === JSON.stringify({ names: ['beta'], force: ['beta'], backup: true }), 'risky single update is forced: ' + JSON.stringify(last().body));
 
 /* « Ce qui change » sans différences connues : contrôle de la version installée */
 srv.state.mine.find((r) => r.name === 'beta').st = 'maj';
@@ -651,8 +653,9 @@ async function liveGestion(edit, extra = {}) {
   SA.state.g.sel = { 'acme/tools/alpha': true, 'acme/tools/alpha#project': true, 'local/bad name': true };
   const n0 = s6.log.length;
   await t.click({ 'data-gs-bulk': 'off' });
-  ok(s6.log.length === n0 + 1 && JSON.stringify(t.last().body) === '{"names":["alpha"]}', '6: batch sends only the valid global folder: ' + JSON.stringify(t.last().body));
-  ok(/bad name/.test(t.dyn()) && /projet/.test(t.dyn()), '6: dropped rows named in the message: ' + t.dyn().slice(0, 300));
+  /* « bad name » est un dossier réel : il se désactive ; la mise à jour, elle, garde la règle stricte. */
+  ok(s6.log.length === n0 + 1 && JSON.stringify(t.last().body) === '{"names":["alpha","bad name"]}', '6: batch sends the global folders, spaces included: ' + JSON.stringify(t.last().body));
+  ok(/projet/.test(t.dyn()), '6: dropped project row named in the message: ' + t.dyn().slice(0, 300));
   /* lot fait seulement de lignes écartées : aucun appel */
   SA.state.g.sel = { 'acme/tools/alpha#project': true };
   const n1 = s6.log.length;
@@ -661,17 +664,18 @@ async function liveGestion(edit, extra = {}) {
   ok(/projet/.test(t.dyn()), '6: and says why');
   /* « Tout mettre à jour » ne touche pas au skill de projet */
   await t.click({ 'data-gs-all': '' });
+  await t.click({ 'data-gs-all-ok': '' });
   const up = s6.log.slice(n1).filter((e) => e.url === '/api/skills/update');
-  ok(up.length === 1 && JSON.stringify(up[0].body) === '{"names":["beta"]}', '6: update all leaves the project row out: ' + JSON.stringify(up.map((e) => e.body)));
+  ok(up.length === 1 && JSON.stringify(up[0].body) === '{"names":["beta"],"backup":true}', '6: update all leaves the project row out: ' + JSON.stringify(up.map((e) => e.body)));
 }
 
 /* ---------- 5. mise à jour retenue par le serveur, puis forcée ---------- */
 {
   const t = await liveGestion((st, s) => { s.holdNames = ['beta']; });
   const { SA } = t;
-  const e5 = await t.click({ 'data-gs-all': '' });
+  const e5 = (await t.click({ 'data-gs-all': '' })) || (await t.click({ 'data-gs-all-ok': '' }));
   ok(!e5, '5: update all does not throw: ' + (e5 && e5.stack));
-  ok(JSON.stringify(t.last().body) === '{"names":["beta"]}', '5: first update not forced');
+  ok(JSON.stringify(t.last().body) === '{"names":["beta"],"backup":true}', '5: first update not forced');
   ok(SA.state.held && SA.state.held.beta === true, '5: held name kept on SA.state.held: ' + JSON.stringify(SA.state.held));
   ok(!/0 skill mis à jour/.test(t.dyn()) && /beta demande votre lecture/.test(t.dyn()), '5: nothing updated: no « 0 skill mis à jour », only the held name: ' + t.dyn().slice(0, 300));
   /* Plus que des mises à jour retenues : « Tout mettre à jour » n'a rien à faire, il disparaît et ne renvoie rien. */
@@ -687,7 +691,7 @@ async function liveGestion(edit, extra = {}) {
   ok(/data-gs-force[^>]*>Mettre à jour malgré l’avertissement</.test(dk.pvHTML), '5: drawer offers the forced update: ' + txt(dk.pvHTML).slice(0, 200));
   clean('5: held drawer', dk.text());
   await t.ev({ 'data-gs-apply': 'acme/tools/beta' });
-  ok(JSON.stringify(t.last().body) === '{"names":["beta"],"force":["beta"]}', '5: forced update sent: ' + JSON.stringify(t.last().body));
+  ok(JSON.stringify(t.last().body) === '{"names":["beta"],"force":["beta"],"backup":true}', '5: forced update sent: ' + JSON.stringify(t.last().body));
   ok(!(SA.state.held || {}).beta, '5: held entry cleared once updated');
 }
 

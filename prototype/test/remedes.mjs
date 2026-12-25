@@ -322,7 +322,12 @@ function server() {
       if (b.kind === 'update') r.reviewed.update = b.on ? b.hash : null;
       return reply(200, { state: st });
     }
-    if (url === '/api/skills/update') { b.names.forEach((n) => { row(n).st = 'ok'; }); return reply(200, { updated: b.names, held: [], failed: [], state: st }); }
+    if (url === '/api/skills/update') {
+      b.names.forEach((n) => { row(n).st = 'ok'; });
+      const bk = b.backup ? b.names.map((n) => ({ id: '20261225-120000-' + n, label: n, at: '2026-12-25T12:00:00.000Z', size: 1, origin: 'replace', items: [{ name: n, verdict: 'vert' }] })) : [];
+      st.backups = bk.concat(st.backups);
+      return reply(200, { updated: b.names, held: [], failed: [], ...(b.backup === undefined ? {} : { backups: bk }), state: st });
+    }
     return reply(404, { error: 'NOT_FOUND', message: 'Route inconnue.' });
   };
   return s;
@@ -413,7 +418,7 @@ const RISK = 'risk:acme/t/risky', KO = 'ko:acme/t/broken:cursor', DIV = 'div:acm
   const { t, posts } = await liveView((s) => { s.state.mine[3].path = HOME + '/.agents/skills/calm'; });
   await t.click({ 'data-hm-do': 'updall', 'data-hm-k': 'updates' });
   await t.click({ 'data-hm-ok': 'updates' });
-  eq(posts().pop(), ['/api/skills/update', { names: ['calm'] }], 'réel : tout mettre à jour');
+  eq(posts().pop(), ['/api/skills/update', { names: ['calm'], backup: true }], 'réel : tout mettre à jour');
 }
 {
   /* « Mes skills » ouvert pendant un geste de « Ma machine » : redessiné à la fin, pas laissé « en cours » */
@@ -447,6 +452,145 @@ const RISK = 'risk:acme/t/risky', KO = 'ko:acme/t/broken:cursor', DIV = 'div:acm
   ok(/n’a pas été posé par Skill Advisor/.test(t.li(KO)) && !/data-hm-do/.test(t.li(KO)), 'réel : lien étranger, aucun geste');
   ok(/dossier du projet/.test(t.li(DIV)) && !/data-hm-do/.test(t.li(DIV)), 'réel : projet, aucun geste');
   ok(!/data-hm-do="keep"/.test(t.li(UPD)), 'réel : hash null, pas de « Garder ma version »');
+}
+
+/* ======================================================= 3 bis. sûreté : mise à jour avec copie, copies à risque, noms libres, liens */
+const WARN = 'Les fichiers que vous avez ajoutés ou modifiés dans ces dossiers seront remplacés.';
+const calm = (s) => { s.state.mine[3].path = HOME + '/.agents/skills/calm'; };
+{
+  const { t, posts } = await liveView(calm);
+  await t.click({ 'data-hm-do': 'updall', 'data-hm-k': 'updates' });
+  ok(t.text().includes(WARN) && /Garder une copie de la version actuelle/.test(t.text()) && /aria-checked="true" data-hm-copy/.test(t.html()), 'F1 accueil : phrase et case cochée');
+  await t.click({ 'data-hm-ok': 'updates' });
+  eq(posts().pop(), ['/api/skills/update', { names: ['calm'], backup: true }], 'F1 accueil : avec copie');
+  await t.click({ 'data-hm-undo': '' });
+  eq(posts().pop(), ['/api/backups/restore', { id: '20261225-120000-calm', over: 'link' }], 'F1 accueil : « Restaurer » remet la version d’avant');
+}
+{
+  const { t, posts } = await liveView(calm);
+  await t.click({ 'data-hm-do': 'updall', 'data-hm-k': 'updates' });
+  await t.click({ 'data-hm-copy': '' });
+  await t.click({ 'data-hm-ok': 'updates' });
+  eq(posts().pop(), ['/api/skills/update', { names: ['calm'], backup: false }], 'F1 accueil : sans copie');
+  ok(!t.find({ 'data-hm-undo': '' }), 'F1 accueil : sans copie, pas de « Restaurer »');
+}
+{
+  const { s, SA, posts } = await liveView(calm);
+  const g = skills(SA);
+  await g.click({ 'data-gs-all': '' });
+  ok(posts().length === 0 && g.dyn().includes(WARN) && /aria-checked="true" data-gs-copy/.test(g.dyn()), 'F1 tout mettre à jour : confirmation d’abord');
+  await g.click({ 'data-gs-all-ok': '' });
+  eq(posts().pop(), ['/api/skills/update', { names: ['calm'], backup: true }], 'F1 tout mettre à jour : avec copie');
+  ok(/data-gs-undo-up/.test(g.dyn()), 'F1 : « Restaurer » proposé dans Mes skills');
+  await g.click({ 'data-gs-undo-up': '' });
+  eq(posts().pop(), ['/api/backups/restore', { id: '20261225-120000-calm', over: 'link' }], 'F1 : « Restaurer » dans Mes skills');
+  s.state.mine[3].st = 'maj';
+  await SA.live.reload();
+  SA.state.g.sel = { 'acme/t/held': true };
+  const n = posts().length;
+  await g.click({ 'data-gs-bulk': 'maj' });
+  ok(posts().length === n && g.dyn().includes(WARN), 'F1 sélection : confirmation d’abord');
+  await g.click({ 'data-gs-copy': '' });
+  await g.click({ 'data-gs-bulk': 'maj-ok' });
+  eq(posts().pop(), ['/api/skills/update', { names: ['calm'], backup: false }], 'F1 sélection : sans copie');
+}
+{
+  const { SA, posts } = await liveView(calm);
+  let html = '';
+  SA.openDrawer = (h) => { html = h; };
+  SA.closeDrawer = () => {};
+  SA.views.gestion.openDiff('acme/t/held');
+  await tick();
+  const shown = SA.views.gestion.api.previewHTML(SA.mineRow('acme/t/held'));
+  ok(shown.includes(WARN) && /aria-checked="true" data-gs-copy/.test(shown) && /data-gs-apply/.test(shown), 'F1 tiroir : phrase et case');
+  ok(posts().length === 0, 'F1 tiroir : rien avant le clic');
+}
+const risky = (s) => {
+  Object.assign(s.state.mine[2], { warn: 2, scan: { verdict: 'rouge', findings: [{ label: 'Téléchargement', file: 'a', line: 1, excerpt: 'x' }] }, mark: {},
+    risks: [{ agent: 'cursor', path: HOME + '/.cursor/skills/other', at: '~/.cursor/skills/other' }] });
+};
+{
+  const { SA, t } = await liveView(risky);
+  const li = t.li(DIV);
+  ok(/À traiter/.test(li) && /motif à risque/.test(li) && /~\/\.cursor\/skills\/other/.test(li) && /Téléchargement/.test(li), 'F2 : copie différente à risque : ' + text(li));
+  ok(!/data-hm-do="keepcopy"/.test(t.html()), 'F2 : pas de « Garder cette copie » en un clic');
+  ok(/dans Cursor/.test(t.li(DIV)) && /~\/\.cursor\/skills\/other/.test(t.li(DIV)), 'F3 : le point de risque nomme agent et chemin');
+  ok(/Motif à risque dans : Cursor \(~\/\.cursor\/skills\/other\)/.test(skills(SA).dyn()), 'F3 : la ligne de Mes skills aussi');
+}
+{
+  const { SA, t } = await liveView((s) => { s.state.mine[2].ag = { cursor: 'nc' }; });
+  ok(/non comparée/.test(t.text()), 'F2 : au-delà des limites, « non comparée » est dit');
+  SA.state.g.view = 'grille';
+  ok(/gs-cell-nc[\s\S]{0,120}non comparé/.test(skills(SA).dyn()), 'F2 : la grille dit « non comparé », pas « absent »');
+}
+{
+  const { SA, t, posts } = await liveView((s) => { s.state.mine[0].path = HOME + '/.claude/skills/Mon résumé'; });
+  await t.click({ 'data-hm-do': 'off', 'data-hm-k': RISK });
+  await t.click({ 'data-hm-ok': RISK });
+  eq(posts().pop(), ['/api/skills/disable', { names: ['Mon résumé'] }], 'F7 : un nom avec espace et accent se désactive');
+  SA.state.mine[0].st = 'maj';
+  const n = posts().length;
+  SA.views.gestion.api.external(() => SA.views.gestion.api.updateMany([SA.mineRow('acme/t/risky')], '', true), () => {});
+  await tick();
+  ok(posts().length === n, 'F7 : la mise à jour garde les règles strictes');
+}
+{
+  const lost = (s) => { s.state.mine[0].lostLinks = ['hors.txt']; };
+  const { SA, t } = await liveView(lost);
+  await t.click({ 'data-hm-menu': RISK });
+  await t.click({ 'data-hm-do': 'un', 'data-hm-k': RISK });
+  ok(/hors\.txt/.test(t.li(RISK)) && /ne copie pas/.test(t.li(RISK)), 'F8 accueil : les liens non copiés sont cités');
+  const g = skills(SA);
+  await g.click({ 'data-gs-un': 'acme/t/risky' });
+  ok(/hors\.txt/.test(g.dyn()) && /ne copie pas/.test(g.dyn()), 'F8 Mes skills : les liens non copiés sont cités');
+}
+{
+  const { s, t, posts } = await liveView((s) => { s.state.mine[1].fixFrom = { cursor: '/ancien/lieu/broken' }; });
+  await t.click({ 'data-hm-do': 'relink', 'data-hm-k': KO });
+  ok(/\/ancien\/lieu\/broken/.test(t.li(KO)), 'F12 : l’ancienne cible est montrée');
+  await t.click({ 'data-hm-ok': KO });
+  await t.click({ 'data-hm-undo': '' });
+  eq(posts().pop(), ['/api/skills/repair', { name: 'broken', agent: 'cursor', mode: 'undo' }], 'F12 : « Annuler » remet le lien');
+}
+{
+  const { t } = await liveView((s) => { Object.assign(s.state.mine[1], { fixFrom: { cursor: '/Volumes/CLE/broken' }, offline: ['cursor'] }); });
+  ok(/Disque débranché \?/.test(t.li(KO)) && !/Corriger ce qui est sans risque/.test(t.text()), 'F12 : disque débranché, hors du geste groupé');
+}
+
+{
+  /* F9 : le geste groupé montre l'ancienne cible, et un seul bouton rend les liens et les mises à jour. */
+  const { t, posts } = await liveView((s) => { s.state.mine[1].fixFrom = { cursor: '/ancien/lieu/broken' }; Object.assign(s.state.mine[3], { path: HOME + '/.agents/skills/calm', diff: { scan: { level: 0, text: 'x' } } }); });
+  await t.click({ 'data-hm-do': 'safe' });
+  ok(/<ul class="hm-gl">[^]*?\/ancien\/lieu\/broken[^]*?<\/ul>/.test(t.html()), 'F9 : l’ancienne cible est montrée avant le geste groupé');
+  await t.click({ 'data-hm-ok': 'safe' });
+  ok(/>Annuler<\/button>/.test(t.html()), 'F9 : « Annuler » proposé après le geste groupé');
+  const n = posts().length;
+  await t.click({ 'data-hm-undo': '' });
+  eq(posts().slice(n).map((p) => [p[0], p[1].mode || p[1].id]).slice(0, 2)[0], ['/api/skills/repair', 'undo'], 'F9 : le lien est remis');
+  eq(posts().slice(n).map((p) => p[0]), ['/api/skills/repair', '/api/backups/restore'], 'F9 : puis la mise à jour est rendue');
+}
+{
+  /* F12 et F15 : liens internes dits avant ; différence limitée aux __pycache__ dite dans la ligne. */
+  const { SA, t } = await liveView((s) => {
+    s.state.mine[0].innerLinks = ['liendir'];
+    const r = s.state.mine[1]; r.ag = { cursor: 'div' }; r.cacheOnly = ['cursor']; delete r.fix;
+  });
+  await t.click({ 'data-hm-menu': RISK });
+  await t.click({ 'data-hm-do': 'un', 'data-hm-k': RISK });
+  ok(/liens à l’intérieur/.test(t.li(RISK)) && /liendir/.test(t.li(RISK)) && /reviendront en copies/.test(t.li(RISK)), 'F12 : les liens internes sont dits avant : ' + text(t.li(RISK)).slice(-300));
+  ok(/Seule différence : des fichiers __pycache__, créés par Python quand le skill tourne\./.test(t.html()), 'F15 : la ligne le dit');
+  /* F1 : la confirmation de « Mes skills » nomme les agents. */
+  const g = skills(SA);
+  await g.click({ 'data-gs-un': 'acme/t/risky' });
+  const c = text((g.dyn().match(/<div class="cfm gs-cf[\s\S]*?<\/div>/) || [''])[0]);
+  ok(/le retire de tous les agents : [A-Z]/.test(c), 'F1 : les agents sont nommés : ' + c);
+}
+{
+  /* Motif présent dans la seule copie différente de Cursor : une ligne, placée devant les liens cassés. */
+  const { t } = await liveView((s) => { const r = s.state.mine[0]; r.ag = { cursor: 'div' }; r.risks = [{ agent: 'cursor', at: '~/.cursor/skills/risky' }]; });
+  const D = 'div:acme/t/risky:cursor';
+  ok(!t.html().includes('data-hm-p="' + RISK + '"') && t.html().includes('data-hm-p="' + D + '"'), 'copie à risque : une seule ligne');
+  ok(t.html().indexOf('data-hm-p="' + D + '"') < t.html().indexOf('data-hm-p="' + KO + '"'), 'copie à risque : avant les liens cassés');
 }
 
 /* ======================================================= 4. corrections après relecture */
@@ -619,7 +763,7 @@ for (const [label, hash, want] of [['égale à la marque', HASH, ['calm']], ['in
   await t.click({ 'data-hm-do': 'updall', 'data-hm-k': 'updates' });
   ok(want.length === 2 || /1 skill est laissé de côté/.test(t.text()), '11 (' + label + ') : la confirmation dit combien sont laissées');
   await t.click({ 'data-hm-ok': 'updates' });
-  eq(posts().pop(), ['/api/skills/update', { names: want }], '11 (' + label + ') : Ma machine, tout mettre à jour');
+  eq(posts().pop(), ['/api/skills/update', { names: want, backup: true }], '11 (' + label + ') : Ma machine, tout mettre à jour');
   const x = await liveView((s) => { marked(s); s.hash = hash; });
   x.SA.state.held = {};
   const g = skills(x.SA);
@@ -627,9 +771,9 @@ for (const [label, hash, want] of [['égale à la marque', HASH, ['calm']], ['in
   await g.click({ 'data-gs-all': '' });
   if (want.length === 1) {
     ok(/1 skill est laissé de côté/.test(text(g.dyn())) && /data-gs-all-ok/.test(g.dyn()) && !x.posts().length, '11 (' + label + ') : Mes skills demande confirmation et le dit');
-    await g.click({ 'data-gs-all-ok': '' });
   }
-  eq(x.posts().pop(), ['/api/skills/update', { names: want }], '11 (' + label + ') : Mes skills, tout mettre à jour');
+  await g.click({ 'data-gs-all-ok': '' });
+  eq(x.posts().pop(), ['/api/skills/update', { names: want, backup: true }], '11 (' + label + ') : Mes skills, tout mettre à jour');
 }
 {
   const { SA, posts } = await liveView((s) => { marked(s); });
@@ -637,7 +781,8 @@ for (const [label, hash, want] of [['égale à la marque', HASH, ['calm']], ['in
   const g = skills(SA);
   await g.click({ 'data-gs-sel': 'all' });
   await g.click({ 'data-gs-bulk': 'maj' });
-  eq(posts().pop(), ['/api/skills/update', { names: ['calm'] }], '11 : mise à jour de la sélection sans la version gardée');
+  await g.click({ 'data-gs-bulk': 'maj-ok' });
+  eq(posts().pop(), ['/api/skills/update', { names: ['calm'], backup: true }], '11 : mise à jour de la sélection sans la version gardée');
   ok(/version gardée/.test(text(g.dyn())), '11 : et c’est dit');
 }
 {
@@ -651,7 +796,7 @@ for (const [label, hash, want] of [['égale à la marque', HASH, ['calm']], ['in
   const t = mount(SA, doc);
   await t.click({ 'data-hm-do': 'updall', 'data-hm-k': 'updates' });
   await t.click({ 'data-hm-ok': 'updates' });
-  eq(s.log.filter((c) => c.method === 'POST').pop().body, { names: ['calm'] }, '11 : aperçu en attente, ligne gardée laissée');
+  eq(s.log.filter((c) => c.method === 'POST').pop().body, { names: ['calm'], backup: true }, '11 : aperçu en attente, ligne gardée laissée');
 }
 {
   /* 12. Deux aperçus au plus à la fois, puis la suite. */
@@ -680,7 +825,8 @@ for (const [label, hash, want] of [['égale à la marque', HASH, ['calm']], ['in
   await tick();
   await g.click({ 'data-gs-sel': 'all' });
   await g.click({ 'data-gs-bulk': 'maj' });
-  eq(x.posts().pop(), ['/api/skills/update', { names: want }], '11b (' + label + ') : sélection, version gardée à risque');
+  await g.click({ 'data-gs-bulk': 'maj-ok' });
+  eq(x.posts().pop(), ['/api/skills/update', { names: want, backup: true }], '11b (' + label + ') : sélection, version gardée à risque');
 }
 {
   /* 11c. Démonstration : une version gardée à risque est dite « laissée », pas en plus « demande votre lecture ». */

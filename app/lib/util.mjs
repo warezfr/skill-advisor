@@ -30,6 +30,30 @@ export function checkName(name) {
   return name;
 }
 
+// Nom d'un dossier déjà sur le disque (espaces et accents compris). Seulement pour désactiver, réactiver, désinstaller,
+// restaurer et marquer « relu » ; l'installation, l'import et les archives gardent NAME_RE.
+// Refusés : vide, « . », « .. » et tout nom caché (nos dossiers .sa-* en font partie), séparateur, caractère de contrôle
+// ou de direction, nom réservé par Windows, plus de 255 octets.
+const WIN_RESERVED = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(\.|$)/i;
+export function isFolderName(name) {
+  return typeof name === 'string' && name !== '' && !name.startsWith('.') && !/[/\\\p{Cc}\p{Bidi_Control}]/u.test(name)
+    && !WIN_RESERVED.test(name) && Buffer.byteLength(name) <= 255;
+}
+export function checkFolder(name) {
+  if (!isFolderName(name)) throw fail('BAD_NAME', 'Nom de skill invalide : ' + String(name).slice(0, 80) + '.');
+  return name;
+}
+// Nom réellement présent dans l'un des dossiers : écrit pareil, sinon sous l'autre forme Unicode (NFC, NFD). Sinon null.
+export async function presentName(dirs, name) {
+  let other = null;
+  for (const dir of dirs) {
+    const list = await fs.readdir(dir).catch(() => []);
+    if (list.includes(name)) return name;
+    other ||= list.find((n) => n.normalize('NFC') === name.normalize('NFC')) || null;
+  }
+  return other;
+}
+
 export function checkAgentId(id) {
   if (typeof id !== 'string' || !AGENT_RE.test(id)) {
     throw fail('BAD_NAME', 'Identifiant d’agent invalide : ' + String(id).slice(0, 80) + '.');
@@ -198,7 +222,7 @@ export async function copyTree(src, dest, opts = {}) {
   const maxEntries = opts.maxEntries || MAX_ENTRIES;
   const verbatim = opts.links === 'verbatim';
   const root = await fs.realpath(src);
-  const out = { size: opts.used || 0, skipped: [] };
+  const out = { size: opts.used || 0, skipped: [], inner: [] };
   const counter = opts.counter || { n: 0 };
   const tooBig = () => fail('BACKUP_FAILED', 'Le skill dépasse ' + Math.round(limit / 1048576) + ' Mo. Copie refusée.');
   const copyFile = async (a, b, n) => {
@@ -218,6 +242,8 @@ export async function copyTree(src, dest, opts = {}) {
         if (verbatim) { await copyLink(p, q); continue; }
         const real = await fs.realpath(p).catch(() => null);
         const st = real && within(real, root) ? await statOrNull(real) : null;
+        // Lien interne suivi : noté, la restauration dira qu'il est revenu en copie.
+        if (st) out.inner.push(r.slice((opts.prefix || '').length));
         if (st && st.isDirectory() && !stack.includes(real)) await walk(real, q, r + '/', [...stack, real]);
         else if (st && st.isFile()) await copyFile(real, q, st.size);
         else out.skipped.push(r);
@@ -298,23 +324,40 @@ export async function reviewScan(dir) {
   try {
     reviewStats.reads++;
     const root = await fs.realpath(dir);
-    const h = crypto.createHash('sha256');
+    // h : tout le contenu. same : sans les fichiers que le Finder ou Windows posent seuls ni les dossiers vides, pour
+    // comparer deux copies. bare : same sans les __pycache__, pour dire quand ils sont la seule différence.
+    const h = crypto.createHash('sha256'), same = crypto.createHash('sha256'), bare = crypto.createHash('sha256');
+    let quiet = false, cache = 0;
+    // Dossiers en attente : ils n'entrent dans same (et bare) que s'ils tiennent quelque chose.
+    const waitSame = [], waitBare = [];
     // Chaque champ porte sa longueur : deux contenus différents ne donnent jamais la même suite d'octets.
-    const field = (v) => { const b = Buffer.from(v); h.update(b.length + '\0'); h.update(b); };
+    const framed = (v) => { const b = Buffer.from(v); return [b.length + '\0', b]; };
+    const flush = (hash, wait) => { for (const d of wait.splice(0)) for (const b of [...framed('d'), ...framed(d)]) hash.update(b); };
+    const add = (b) => {
+      h.update(b);
+      if (quiet) return;
+      flush(same, waitSame); same.update(b);
+      if (!cache) { flush(bare, waitBare); bare.update(b); }
+    };
+    const field = (v) => { for (const b of framed(v)) add(b); };
     const chunk = Buffer.alloc(64 * 1024);
     let size = 0, entries = 0, outward = false;
+    // lost : liens qu'une sauvegarde ne copie pas (sortants ou cassés).
+    const lost = [];
+    // inner : liens qui restent dans le skill ; une sauvegarde les copie en fichiers et en dossiers.
+    const inner = [];
     const file = async (p, rel, l) => {
       const f = await fs.open(p, FLAGS.O_RDONLY | (FLAGS.O_NOFOLLOW || 0) | (FLAGS.O_NONBLOCK || 0));
       try {
         if (!(await f.stat()).isFile() || (size += l.size) > reviewLimits.size) throw new Error('refus');
         field('f'); field(rel); field(process.platform !== 'win32' && l.mode & 0o111 ? 'x' : '-');
-        h.update(l.size + '\0');
+        add(l.size + '\0');
         let read = 0;
         for (;;) {
           const { bytesRead } = await f.read(chunk, 0, chunk.length, null);
           if (!bytesRead) break;
           if ((read += bytesRead) > l.size) throw new Error('fichier changé');
-          h.update(chunk.subarray(0, bytesRead));
+          add(chunk.subarray(0, bytesRead));
         }
         if (read !== l.size) throw new Error('fichier changé');
       } finally { await f.close(); }
@@ -327,16 +370,28 @@ export async function reviewScan(dir) {
         if (l.isSymbolicLink()) {
           const target = await fs.readlink(p);
           // Cible résolue ; lien cassé : la cible telle qu'elle est écrite.
-          const real = await fs.realpath(p).catch(() => path.resolve(d, target));
-          if (!within(real, root)) outward = true;
+          const real = await fs.realpath(p).catch(() => null);
+          const out = !within(real ?? path.resolve(d, target), root);
+          if (out) outward = true;
+          (out || !real ? lost : inner).push(r);
           field('l'); field(r); field(target);
-        } else if (l.isDirectory()) { field('d'); field(r); await walk(p, r + '/'); }
-        else if (l.isFile()) await file(p, r, l);
+        } else if (l.isDirectory()) {
+          for (const b of [...framed('d'), ...framed(r)]) h.update(b);
+          const cached = name === '__pycache__';
+          waitSame.push(r); if (cached) cache++; if (!cache) waitBare.push(r);
+          await walk(p, r + '/');
+          // Rien n'a été écrit sous ce dossier : il est toujours en attente, et retiré.
+          if (waitSame.at(-1) === r) waitSame.pop();
+          if (waitBare.at(-1) === r) waitBare.pop();
+          if (cached) cache--;
+        }
+        else if (l.isFile()) { quiet = /^(\.DS_Store|Thumbs\.db|desktop\.ini)$/i.test(name); await file(p, r, l); quiet = false; }
         else { field('o'); field(r); field(l.isFIFO() ? 'fifo' : l.isSocket() ? 'socket' : l.isBlockDevice() ? 'bloc' : l.isCharacterDevice() ? 'caractère' : 'autre'); }
       }
     };
     await walk(root, '');
-    return { hash: h.digest('hex'), outward };
+    const s = same.digest('hex'), b = bare.digest('hex');
+    return { hash: h.digest('hex'), same: s, outward, ...(b !== s ? { bare: b } : {}), ...(lost.length ? { lost } : {}), ...(inner.length ? { inner } : {}) };
   } catch {
     return null;
   }

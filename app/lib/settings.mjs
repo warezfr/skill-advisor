@@ -2,7 +2,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { call } from './worker.mjs';
-import { AGENT_RE, NAME_RE, backupsDir, checkAgentId, disabledDir, fail, fsMessage, homeOf, isSkillEntry, lstatOrNull, readJson, realish, renameRetry, rmOpts, saDir, safeJoin, sharedDir, treeHash, within, writeJsonAtomic } from './util.mjs';
+import { AGENT_RE, NAME_RE, backupsDir, checkAgentId, disabledDir, fail, fsMessage, homeOf, isFolderName, isSkillEntry, lstatOrNull, readJson, realish, renameRetry, rmOpts, saDir, safeJoin, sharedDir, treeHash, within, writeJsonAtomic } from './util.mjs';
 
 // Verrous passagers de Windows : la boucle d'essais vit dans util.mjs (un seul objet disk), reprise ici pour les anciens appels.
 export { disk, renameRetry, rmOpts } from './util.mjs';
@@ -45,6 +45,9 @@ const SYSTEM_WIN_ENV =['SystemRoot', 'windir', 'ProgramFiles', 'ProgramFiles(x86
 // Dossiers d'identifiants du dossier personnel (clés SSH et GPG, comptes cloud, trousseaux).
 const SECRET_DIRS = ['.ssh', '.gnupg', '.aws', '.azure', '.kube', '.docker', '.password-store', '.config/gh', '.config/gcloud', '.config/op', '.local/share/keyrings',
   'Library/Keychains', 'AppData/Roaming/gnupg', 'AppData/Roaming/GitHub CLI', 'AppData/Roaming/Microsoft/Credentials', 'AppData/Roaming/Microsoft/Protect', 'AppData/Local/Microsoft/Credentials'];
+// Dossiers du compte dont le système lance ou charge le contenu : un skill n'y a rien à faire.
+const RUN_DIRS = ['Library/LaunchAgents', '.config/autostart', '.config/systemd', '.local/share/systemd', '.local/bin', 'bin',
+  'AppData/Roaming/Microsoft/Windows/Start Menu'];
 
 // Rend la raison (phrase) pour laquelle un dossier ne peut pas servir de dossier d'agent, ou null.
 // Fonction pure : la plateforme et les variables sont passées, pour être testée sur chaque système. dir et home : chemins réels.
@@ -60,9 +63,12 @@ export function customDirProblem({ dir, home, platform = process.platform, env =
   const common = platform === 'win32' ? COMMON_WIN : COMMON_POSIX;
   if (common.some((d) => inside(dir, d) && inside(d, dir))) return 'Ce dossier sert à tout le système. Choisissez un sous-dossier à vous, par exemple ' + P.join(dir, 'mon-agent') + '.';
   if (inside(dir, home)) {
-    // Dans le dossier personnel : tout est permis, sauf ce qui touche un dossier d'identifiants.
+    // Dans le dossier personnel : tout est permis, sauf ce qui touche un dossier d'identifiants ou un dossier que le système lance.
     for (const rel of SECRET_DIRS) {
       if (touches(dir, P.join(home, ...rel.split('/')))) return 'Ce dossier garde des clés ou des mots de passe. Choisissez un autre dossier.';
+    }
+    for (const rel of RUN_DIRS) {
+      if (touches(dir, P.join(home, ...rel.split('/')))) return 'Le système lance ou charge le contenu de ce dossier. Choisissez un autre dossier.';
     }
     return null;
   }
@@ -181,7 +187,7 @@ async function putBackDisabled(home, agent) {
   const moves = [], extra = [];
   for (const n of await fs.readdir(from).catch(() => [])) {
     const src = path.join(from, n);
-    if (!NAME_RE.test(n) || !(await isSkillEntry(src))) continue;
+    if (!isFolderName(n) || !(await isSkillEntry(src))) continue;
     const dest = safeJoin(agent.dir, n);
     const there = await lstatOrNull(dest);
     if (!there) { moves.push({ src, dest }); continue; }
