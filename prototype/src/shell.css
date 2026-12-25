@@ -529,8 +529,11 @@ svg { display: block; flex: none; }
 .dt-pos { min-width: 6ch; text-align: center; color: var(--ink-2); white-space: nowrap; }
 
 /* Glisser pour fermer : le défilement vertical et le zoom restent au navigateur, l'horizontale au tiroir. */
-.drawer.can-drag, .drawer.can-drag * { touch-action: pan-y pinch-zoom; }
-.drawer.can-drag pre, .drawer.can-drag pre * { touch-action: auto; }
+/* Tout le volet, formulaires compris : un glissé horizontal ne doit pas devenir « page précédente » (Chrome sous Linux)
+   et faire perdre la saisie. Les blocs de code gardent leur défilement, sans le transmettre à la page. */
+.drawer, .drawer * { touch-action: pan-y pinch-zoom; }
+.drawer pre, .drawer pre * { touch-action: auto; }
+.drawer pre { overscroll-behavior-x: contain; }
 .drawer-grip { display: none; position: absolute; left: 4px; top: 50%; width: 4px; height: 36px; margin-top: -18px; border-radius: 2px; background: var(--line-2); pointer-events: none; }
 @media (pointer: coarse) { .drawer.can-drag .drawer-grip { display: block; } }
 @media (max-width: 560px) { .dt-h-extra .btn { display: none; } }
