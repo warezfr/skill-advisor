@@ -122,7 +122,8 @@ test('aucune forme ne laisse le secret, ni dans la sauvegarde ni à l’écran',
 
 test('après un nom sensible, un secret court ou avec espaces, guillemets, / + = est remplacé', () => {
   const named = ['--token val', '--token=val', '--password=val en un argument', 'env NOM=val en un argument', '--password val', 'env', 'header perso', 'header Authorization', 'clé inconnue apiKey', 'oauth.clientSecret',
-    'commande en une chaîne', 'sh -c --token val', 'json en argument', 'command tableau', '-u utilisateur:secret', 'url ?token=', 'url user:pass'];
+    'commande en une chaîne', 'sh -c --token val', 'json en argument', 'command tableau', '-u utilisateur:secret', 'url ?token=', 'url user:pass',
+    'powershell $env:NOM=', 'powershell $NOM = à espaces', 'cmd set NOM=', 'cmd set "NOM=…"', 'cmd setx NOM', 'export NOM=', 'proxy sans schéma', 'json auth imbriqué', '--pw'];
   const bad = [];
   for (let round = 0; round < 20; round++) {
     for (const S of shaped()) {
@@ -351,4 +352,20 @@ test('ce qui doit toujours partir, à côté des exceptions', () => {
     assert.ok(!JSON.stringify(s).toUpperCase().includes(G.toUpperCase()), JSON.stringify(s));
     assert.ok(!JSON.stringify(describe(e)).toUpperCase().includes(G.toUpperCase()));
   }
+});
+
+test('listes imbriquées, fragments masqués et variables, entrée pleine', () => {
+  for (const e of [{ command: 'x', extra: [[G]] }, { command: 'x', meta: [['Hunter2pass']] }, { command: 'x', meta: [[{ v: 'Hunter2pass' }]] }]) {
+    const out = JSON.stringify(scrub(e, 'claude-code').entry) + JSON.stringify(describe(e));
+    assert.ok(!out.includes('Hunter2pass') && !out.includes(G), JSON.stringify(e));
+  }
+  assert.deepEqual(scrub({ command: 'x', meta: [[1, true]] }, 'claude-code').entry.meta, [[1, true]]);
+  const slow = [];
+  for (const h of ['"' + 'set a='.repeat(1365) + '"', '$env:K=' + 'eyJ-'.repeat(2045) + 'x', 'set a='.repeat(1365)]) {
+    for (const e of [{ command: 'x', args: Array(100).fill(h) }, { command: 'sh', args: ['-c', ...Array(100).fill(h)] }]) {
+      const ms = spent(() => { scrub(e, 'claude-code'); });
+      if (ms > 1000) slow.push(h.slice(0, 12) + ' : ' + Math.round(ms) + ' ms');
+    }
+  }
+  assert.deepEqual(slow, []);
 });

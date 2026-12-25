@@ -16,7 +16,21 @@ export const isRef = (v) => typeof v === 'string' && ONLY_REF.test(v.trim());
 const onlyRefs = (s) => s.trim() !== '' && s.replace(REFS, '').trim() === '';
 
 // Jetons reconnaissables à leur préfixe, où qu'ils soient dans un texte.
-const KNOWN = /(?<![A-Za-z0-9])(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|sk-[\w-]{16,}|xox[abprs]-[\w-]{10,}|AKIA[0-9A-Z]{16}|AIza[\w-]{35}|eyJ[\w-]{10,4096}\.[\w-]{10,}\.[\w-]+)/;
+const PREFIXED = /(?<![A-Za-z0-9])(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|sk-[\w-]{16,}|xox[abprs]-[\w-]{10,}|AKIA[0-9A-Z]{16}|AIza[\w-]{35})/;
+const JWT_HEAD = /(?<![A-Za-z0-9])eyJ/;
+// JWT (eyJ….….…) : lu morceau par morceau. Une seule expression repartirait de chaque « eyJ- » : temps quadratique.
+function jwt(s) {
+  if (!s.includes('eyJ')) return false;
+  return s.split(/[^\w.-]+/).some((token) => {
+    const p = token.split('.');
+    return p.some((head, i) => {
+      if (i + 2 >= p.length || p[i + 1].length < 10 || !/^[\w-]/.test(p[i + 2])) return false;
+      const at = head.search(JWT_HEAD);
+      return at >= 0 && head.length - at >= 13;
+    });
+  });
+}
+const KNOWN = { test: (s) => PREFIXED.test(s) || jwt(s) };
 
 // Nom (drapeau, variable, paramètre, clé) qui annonce un secret.
 const SECRET_NAME = /(key|token|secret|passw|passphrase|pwd|auth|bearer|credential|cookie|session|private|signature)|(^|[-_.])(pat|dsn|sig|pass|pw)$/i;
@@ -179,12 +193,17 @@ const ASSIGN = [
   new RegExp(String.raw`(\$(?:env:)?([A-Za-z_]\w*)[ \t]{0,8}=[ \t]{0,8})` + RIGHT, 'g'),
   new RegExp(String.raw`(\b(?:export|setx(?:[ \t]{1,8}\/m)?)[ \t]{1,8}([A-Za-z_]\w*)(?:=|[ \t]{1,8}))` + RIGHT, 'gi'),
   // cmd : la valeur va jusqu'au & suivant, espaces compris.
-  /(\bset[ \t]{1,8}"([A-Za-z_]\w*)=)([^"\r\n]*)/gi,
-  /(\bset[ \t]{1,8}([A-Za-z_]\w*)=)((?:[^&|"'\r\n]*[^\s&|"'])?)(?=[ \t]{0,8}[&|])/gi,
+  /(\bset[ \t]{1,8}"([A-Za-z_]\w*)=)([^"\r\n]{0,4096})/gi,
+  /(\bset[ \t]{1,8}([A-Za-z_]\w*)=)([^&|"'\r\n]*)/gi,
 ];
+const CMD_SET = ASSIGN.at(-1);
 function assignments(text, put) {
-  return ASSIGN.reduce((out, re) => out.replace(re, (all, head, name, v) =>
-    (secretName(name) || looksSecret(v.replace(/^["']|["']$/g, '')) ? head + hide(v, varOf(name), put) : all)), text);
+  return ASSIGN.reduce((out, re) => out.replace(re, (all, head, name, raw, at, whole) => {
+    // cmd : seulement si un & ou un | suit ; les espaces avant lui restent en place.
+    if (re === CMD_SET && !/[&|]/.test(whole[at + all.length] || '')) return all;
+    const v = re === CMD_SET ? raw.trimEnd() : raw;
+    return secretName(name) || looksSecret(v.replace(/^["']|["']$/g, '')) ? head + hide(v, varOf(name), put) + raw.slice(v.length) : all;
+  }), text);
 }
 
 // Réglage d'authentification écrit en clair : --auth none.
@@ -378,8 +397,8 @@ function field(k, v, put) {
   // Une clé secrète vaut pour tout ce qu'elle contient (oauth excepté : il porte des réglages).
   if (secretName(k) && !/^oauth/i.test(k)) return secretTree(v, k, put);
   if (obj(v)) return each(v, (x, n) => field(n, x, put));
-  if (Array.isArray(v)) return v.map((x) => (obj(x) ? each(x, (y, n) => field(n, y, put)) : typeof x === 'string' ? all(x, varOf(k), put) : x));
   // Nombre ou booléen sous un nom sans secret : gardé, type compris.
+  if (Array.isArray(v)) return v.map((x) => field(k, x, put));
   return typeof v === 'string' ? all(v, varOf(k), put) : v;
 }
 
@@ -429,9 +448,10 @@ const NAMED = /\$\{\{\s{0,8}secrets\.(\w+)|\$\{(?:env:)?([A-Za-z_]\w*(?:-[A-Za-z
 // Clés dont les noms de la valeur (ou de ses clés) désignent des variables.
 const ENV_NAMES = new Set(['env', 'envs', 'environment']);
 
-// Parcourt une entrée sans récursion. Rend { refs : variables lues dans les textes, keys : variables posées par l'entrée }.
+// Parcourt une entrée sans récursion. Rend { refs : variables lues (${…}, clés qui nomment), bare : $NOM et %NOM%,
+// keys : variables posées par l'entrée }.
 export function variableNames(entry) {
-  const refs = [], keys = [];
+  const refs = [], bare = [], keys = [];
   const todo = [{ v: entry, k: '', depth: 0 }];
   const name = (list, x) => { if (x.length <= 128 && /^[A-Za-z_]\w*$/.test(x) && !KNOWN.test(x)) list.push(x); };
   while (todo.length) {
@@ -439,9 +459,8 @@ export function variableNames(entry) {
     if (typeof v === 'string') {
       if (v.length <= MAX_TEXT) {
         for (const m of v.matchAll(NAMED)) {
-          const bare = m[4] || m[5];
-          // $NOM ou %NOM% en casse mêlée : plus souvent un morceau de mot de passe qu'une variable.
-          if (!bare || bare === bare.toUpperCase() || bare === bare.toLowerCase()) refs.push(m[1] || m[2] || m[3] || bare);
+          if (m[4] || m[5]) bare.push(m[4] || m[5]);
+          else refs.push(m[1] || m[2] || m[3]);
         }
       }
       if (NAME_KEYS.has(under || k)) name(refs, v); // variable de la machine désignée par son nom
@@ -458,7 +477,7 @@ export function variableNames(entry) {
       }
     }
   }
-  return { refs, keys };
+  return { refs, bare, keys };
 }
 
 // Noms des variables déjà prises : deux secrets différents ne reçoivent jamais le même nom.
@@ -469,8 +488,8 @@ export function createNames() {
     reserve(entries) {
       for (const e of [entries].flat()) {
         for (const one of e && Array.isArray(e.places) ? e.places.map((p) => p.entry) : [e]) {
-          const { refs, keys } = variableNames(one);
-          for (const n of [...refs, ...keys]) if (!taken.has(n)) taken.set(n, null);
+          const { refs, bare, keys } = variableNames(one);
+          for (const n of [...refs, ...bare, ...keys]) if (!taken.has(n)) taken.set(n, null);
         }
       }
     },

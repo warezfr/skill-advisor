@@ -341,6 +341,7 @@ const RUN_VARS = /(?<![\w.])(NODE_OPTIONS|NODE_PATH|LD_PRELOAD|LD_LIBRARY_PATH|L
 // Trop long : le début et la fin, avec le nombre de caractères cachés entre les deux.
 const cut = (s, max) => (s.length > max ? s.slice(0, max * 0.7) + ' … (coupé : ' + (s.length - max) + ' caractères cachés) … ' + s.slice(-max * 0.3) : s);
 
+const ENV_STYLE = /^([A-Z]{2,}|[A-Z][A-Z0-9]*(_[A-Z0-9]*)+)$/;
 const COMMAND_KEY = /^(command|cmd)$/i;
 const URL_KEY = /^(url|http_?url|server_?url|uri|endpoint|base_?url)$/i;
 const AMBIGUOUS = 'Attention : plusieurs commandes ou adresses : l’agent peut en utiliser une autre que la première.';
@@ -390,7 +391,10 @@ export function whatRuns(entry) {
   if (urls.length) parts.push((commands.length ? 'Adresse : ' : 'contacte : ') + urls.map((x) => label(x, 500)).join(' ; ') + '.');
   if (found.length > 1) notes.push(AMBIGUOUS);
   if (helper) notes.push('Commande pour les en-têtes : ' + cut(redactText(helper, () => MASK), 500) + '.');
-  const vars = [...new Set(variableNames(entry).refs)];
+  // $NOM et %NOM% : lus dans la copie masquée ; dans le texte d'origine, seuls les noms écrits comme des variables
+  // d'environnement comptent, pour ne pas afficher un morceau d'une valeur masquée.
+  const read = variableNames(entry);
+  const vars = [...new Set([...read.refs, ...read.bare.filter((n) => ENV_STYLE.test(n)), ...variableNames(e).bare])];
   if (vars.length) notes.push((urls.length ? 'Envoie à ce serveur la valeur de vos variables : ' : 'Lit vos variables : ') + cut(vars.join(', '), 1000) + '.');
   for (const n of tooLong(entry)) notes.push('Attention : un texte de ' + n + ' caractères est trop long pour être vérifié : il est masqué ici. Regardez-le dans l’archive.');
   const rest = [];
