@@ -180,6 +180,7 @@ const PHRASES = [
   ['graphique', 'dataviz'], ['chatbot', 'chatbot'], ['robot discord', 'chatbot|agent-ia|automatisation'], ['envoyer des mails', 'emailing'],
   ['newsletter', 'emailing'], ['référencement google', 'seo'], ['logo', 'marque'], ['réparer un bug', 'debogage'],
   ['mon code est lent', 'performance|debogage|refactoring'], ['tester mon site', 'tests-e2e'], ['sécuriser mon site', 'audit-securite|auth'],
+  ['base de données', 'base-postgres'], ['mon application plante', 'debogage'], ['bot telegram', 'chatbot'], ['mettre mon site en ligne', 'hebergement-edge'],
   ['sauvegarder ma base de données', 'migration-base|base-postgres|base-nosql'], ['mettre en ligne mon site', 'hebergement-edge'],
   ['blog', 'blog'], ['cv', 'portfolio'], ['extension chrome', 'extension-navigateur'], ['automatiser une tâche', 'automatisation'],
   ['scraper un site', 'scraping'], ['my portfolio website', 'portfolio'], ['online store', 'boutique'], ['fix my code', 'debogage'],

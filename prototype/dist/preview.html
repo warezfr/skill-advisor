@@ -3633,7 +3633,7 @@ tr.gs-r.was-held > :first-child::before { opacity: 0; animation: dt-unheld 600ms
   var HAND = {
     'page-web': ['Une page en HTML et CSS, sans framework.', 'vitrine html nsp design', '=web-design|=html', 'page web|web page|simple page|page html|une page|one page|page statique|site internet'],
     'landing-page': ['Une page unique pour présenter une offre et faire agir le visiteur.', 'landing nsp nsp design,contenu', '=landing|=cro|conversion', 'landing page|lp|page d’atterrissage|page de vente|page produit|one pager|squeeze page'],
-    'site-vitrine': ['Quelques pages pour présenter une entreprise, un commerce ou un artisan.', 'vitrine nsp nsp design', '=frontend-design', 'site vitrine|site d’entreprise|site de resto|site restaurant|site artisan|business website|corporate site|site pro|site internet|site web'],
+    'site-vitrine': ['Quelques pages pour présenter une entreprise, un commerce ou un artisan.', 'vitrine nsp nsp design', '=frontend-design', 'site vitrine|site d’entreprise|site de resto|site restaurant|site artisan|business website|corporate site|site pro|site internet|site web|site d’association'],
     'portfolio': ['Montrer vos réalisations avec une mise en page soignée.', 'vitrine nsp nsp design', 'portfolio|awwwards', 'portfolio|book|cv en ligne|site personnel|personal website|showcase|resume builder|cv'],
     'blog': ['Publier des articles et les faire trouver.', 'blog nsp nsp contenu', '=blog', 'blog|magazine|journal en ligne|articles|media en ligne|news site'],
     'site-doc': ['Documenter un produit ou une bibliothèque, avec navigation et recherche.', 'vitrine nsp nsp contenu', 'vitepress|docusaurus|mintlify', 'site de documentation|docs site|documentation site|docusaurus|mintlify|vitepress|centre d’aide'],
@@ -3692,9 +3692,9 @@ tr.gs-r.was-held > :first-child::before { opacity: 0; animation: dt-unheld 600ms
     'microservices': ['Découper en services qui communiquent par événements.', 'nsp nsp archi', 'microservices|event-driven|=saga', 'microservices|micro services|evenements|event driven|architecture distribuee|kafka|file de messages|queue'],
     'webhooks': ['Recevoir et envoyer des événements entre services.', 'nsp nsp nsp', 'webhook|webhooks', 'webhooks|integrations|connecter des services|callback|api tierce'],
 
-    'base-postgres': ['Schéma, requêtes et accès avec PostgreSQL ou Supabase.', 'postgres nsp nsp', 'postgres|postgresql|supabase', 'postgres|postgresql|supabase|base de donnees sql|neon|base postgres'],
+    'base-postgres': ['Schéma, requêtes et accès avec PostgreSQL ou Supabase.', 'postgres nsp nsp', 'postgres|postgresql|supabase', 'postgres|postgresql|supabase|base de donnees|base de donnees sql|neon|base postgres'],
     'base-nosql': ['Documents, cache et recherche avec MongoDB ou Redis.', 'mongo nsp nsp', 'mongodb|redis', 'mongodb|mongo|redis|nosql|base de documents|cache'],
-    'migration-base': ['Changer de schéma ou de base sans couper le service.', 'nsp nsp migr', 'database migration|database-migration|database migrations', 'migration de base|migrer une base|database migration|changer de schema|zero downtime|sauvegarder une base de donnees'],
+    'migration-base': ['Changer de schéma ou de base sans couper le service.', 'nsp nsp migr', 'database migration|database-migration|database migrations', 'migration de base|migrer une base|database migration|changer de schema|zero downtime|sauvegarder ma base de donnees'],
     'analyse-donnees': ['Explorer et nettoyer des données avec Python.', 'csv python graph stats', 'pandas|data analysis', 'analyse de donnees|data analysis|pandas|jupyter|notebook|statistiques|data analyst|analyser un csv'],
     'rapport-tableur': ['Classeurs Excel, modèles financiers et rapports chiffrés.', 'xlsx create nsp', 'xlsx|financial model|spreadsheet', 'excel|tableur|xlsx|rapport|modele financier|feuille de calcul|google sheets|budget|tableau excel'],
     'dataviz': ['Choisir et dessiner des graphiques lisibles.', 'csv nsp graph viz', 'dataviz|data visualization|=d3', 'graphiques|visualisation|dataviz|charts|d3|courbes|infographie de donnees'],
@@ -3704,7 +3704,7 @@ tr.gs-r.was-held > :first-child::before { opacity: 0; animation: dt-unheld 600ms
     'recherche-sci': ['Chercher des articles, les lire et en faire la synthèse.', 'nsp nsp nsp', 'literature review|literature-review|academic', 'recherche scientifique|revue de litterature|literature review|articles scientifiques|these|memoire|publication academique', 'documents'],
 
     'agent-ia': ['Un agent qui enchaîne des actions avec des outils.', 'agent nsp nsp', 'langchain|agent development|=agentic', 'agent ia|ai agent|agent autonome|langgraph|langchain|assistant qui agit'],
-    'chatbot': ['Une interface de conversation branchée sur un modèle.', 'app aisdk nsp', 'chatbot|chat sdk|ai-elements', 'chatbot|assistant|bot de discussion|chat ia|support client automatique|robot discord|bot discord'],
+    'chatbot': ['Une interface de conversation branchée sur un modèle.', 'app aisdk nsp', 'chatbot|chat sdk|ai-elements', 'chatbot|assistant|bot de discussion|chat ia|support client automatique|robot discord|bot discord|bot telegram|bot slack'],
     'rag': ['Répondre à partir de vos propres documents.', 'rag nsp nsp', '=rag|retrieval|vector', 'rag|recherche dans vos documents|recherche documentaire|embeddings|base vectorielle|semantic search|chercher dans des pdf'],
     'serveur-mcp': ['Donner un outil de plus à vos agents avec le protocole MCP.', 'mcp nsp nsp', '=mcp', 'serveur mcp|mcp|model context protocol|mcp server|outil pour claude'],
     'prompt-eval': ['Écrire des consignes et mesurer la qualité des réponses.', 'nsp nsp prompt,eval', 'prompt engineering|llm evaluation', 'prompts|prompt engineering|evaluation de modele|evals|llm evaluation|ecrire un prompt'],
@@ -3715,7 +3715,7 @@ tr.gs-r.was-held > :first-child::before { opacity: 0; animation: dt-unheld 600ms
     'tests-e2e': ['Tester le parcours complet dans un vrai navigateur.', 'e2e web nsp', 'playwright|=e2e', 'tests e2e|tests de bout en bout|end to end|playwright|cypress|test navigateur|tester mon site'],
     'tests-unitaires': ['Écrire les tests d’abord, avec Vitest, Jest ou pytest.', 'tdd nsp nsp', 'tdd|test-driven|vitest|=jest', 'tests unitaires|unit tests|tdd|test driven|vitest|jest|pytest|ecrire des tests'],
     'revue-code': ['Relire un changement avant de le fusionner.', 'review nsp nsp', 'code review|code-review', 'revue de code|code review|relire une pull request|review de pr|relecture'],
-    'debogage': ['Trouver la cause d’un bogue avant de corriger.', 'debug nsp nsp', 'debugging|=debug', 'debogage|debugging|bug|bogue|erreur|ca ne marche pas|corriger un bug|stack trace|fix my code|reparer un bug|corriger mon code'],
+    'debogage': ['Trouver la cause d’un bogue avant de corriger.', 'debug nsp nsp', 'debugging|=debug', 'debogage|debugging|bug|bogue|erreur|ca ne marche pas|corriger un bug|stack trace|fix my code|reparer un bug|corriger mon code|plante|plantage|crash'],
     'performance': ['Mesurer puis réduire le temps de chargement.', 'nsp web nsp', 'web performance|web-perf|core web vitals|=performance', 'performance|vitesse|optimisation|site lent|core web vitals|lighthouse|temps de chargement|code lent'],
     'accessibilite': ['Rendre une interface utilisable au clavier et au lecteur d’écran.', 'a11y nsp nsp', 'accessibility|wcag|a11y', 'accessibilite|accessibility|a11y|wcag|lecteur d’ecran|rgaa|handicap'],
     'refactoring': ['Remettre au propre du code existant sans changer son comportement.', 'nsp archi', 'refactoring|refactor|legacy', 'refactoring|refonte de code|code legacy|nettoyer le code|dette technique|restructurer'],
@@ -3727,7 +3727,7 @@ tr.gs-r.was-held > :first-child::before { opacity: 0; animation: dt-unheld 600ms
     'ci-cd': ['Lancer les tests et livrer automatiquement à chaque changement.', 'nsp ci deploy', 'github actions|github-actions|ci/cd', 'ci cd|integration continue|deploiement continu|github actions|gitlab ci|pipeline de build'],
     'infra-code': ['Décrire l’infrastructure dans des fichiers, avec Terraform.', 'nsp nsp infra', 'terraform|bicep|infrastructure as code', 'terraform|infrastructure en code|iac|infrastructure as code|opentofu|pulumi'],
     'cloud-aws': ['Choisir et utiliser les services d’un grand fournisseur cloud.', 'nsp nsp nsp', '=aws|=azure|google-cloud', 'cloud|aws|azure|gcp|google cloud|amazon web services|heberger dans le cloud'],
-    'hebergement-edge': ['Mettre un site en ligne sur Vercel ou Cloudflare.', 'nsp serverless deploy', 'deploy-to-vercel|cloudflare|wrangler', 'hebergement|vercel|cloudflare|mettre en ligne|deployer un site|workers|edge|netlify'],
+    'hebergement-edge': ['Mettre un site en ligne sur Vercel ou Cloudflare.', 'nsp serverless deploy', 'deploy-to-vercel|cloudflare|wrangler', 'hebergement|vercel|cloudflare|mettre en ligne|site en ligne|deployer un site|workers|edge|netlify'],
     'supervision': ['Journaux, mesures et alertes pour savoir quand ça casse.', 'nsp nsp nsp', '=observability|=sentry|=monitoring', 'supervision|monitoring|surveillance|alertes|sentry|observabilite|logs|journaux|uptime'],
 
     'design-system': ['Couleurs, typographie et composants partagés par toute l’interface.', 'system css tokens', 'design-system|design system', 'design system|charte d’interface|design tokens|bibliotheque de composants|ui kit'],
@@ -3853,8 +3853,8 @@ tr.gs-r.was-held > :first-child::before { opacity: 0; animation: dt-unheld 600ms
     var phrase = norm(query);
     var all = phrase.split(' ').filter(Boolean);
     var tokens = all.filter(function (t) { return !STOP[t]; });
-    /* Rien que des mots vides (« make », nom d'un outil) : ils sont cherchés quand même. */
-    if (!tokens.length) tokens = all.filter(function (t) { return t.length > 3; });
+    /* Un seul mot, vide (« make », nom d'un outil ; première lettre tapée) : il est cherché quand même. */
+    if (!tokens.length) tokens = all.length === 1 ? all : all.filter(function (t) { return t.length > 3; });
     var ds = build();
     var words = tokens.map(function (t) {
       var kind = 3, found;
