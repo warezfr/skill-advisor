@@ -35,7 +35,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - MCP secrets are looked for in the whole entry (arguments, addresses, headers, nested values, shell commands) with one set of rules, for the page, the backups and the settings preview. Two secrets no longer share one variable name.
 - Exporting an MCP backup made by 1.1.0 cleans the secrets that version left in it. A backup that cannot be read is no longer exported.
-- Importing an MCP backup lists the full command, the address and the variable names of every server, for each agent.
+- Only a backup made on demand with the values kept is exported with its secrets. Automatic copies (before a removal or a replacement) and imported backups are cleaned on export; the local file does not change.
+- Importing an MCP backup lists every command and address of each server, for each agent, warns when there are several, and names the variables of the machine that are sent to the server. The settings preview shows the same.
+- A text over 8 KB in an MCP entry is masked as a whole instead of analysed: a crafted archive could block the application for several seconds.
 - Docker images without a fixed version are held back at installation, like packages.
 - A new agent settings file is readable by its owner only, except in a project.
 - Folders the system starts programs from (`LaunchAgents`, `autostart`, `systemd`, `~/.local/bin`, `~/bin`, the Windows Start menu) are refused as agent folders, including from a restored backup.
