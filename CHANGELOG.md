@@ -28,12 +28,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A failed uninstall names the folder and the cause. Links that leave the skill folder are named before the uninstall.
 - Repairing a link shows its old target and can be undone. A link to an unplugged drive is reported as such.
 - Scenario search accepts full sentences, and proposes the closest scenarios instead of an empty page. A machine without any agent is told so on the first screen.
+- A guessed typing mistake is no longer enough for a confident scenario result when another word of the sentence is unknown.
+- The copy made before an MCP server is removed or replaced keeps its real values on this machine, so restoring gives the entry back as it was. The export removes them.
+- An MCP backup without secrets keeps harmless settings (paths, ports, booleans, regions, plain addresses, pinned commits) instead of turning them into variables.
+- Turning off or removing an MCP server says when comments of the settings file were lost. « Bon à savoir » mentions the private copies kept in `~/.skill-advisor/mcp-copies`.
 - The static check recognises more ways to download a program and run it (`| python3`, `bash <(curl …)`, download then execute on the same line, PowerShell).
 - Lighter veil behind the skill detail; focus returns to the row last shown; the reduced-motion preference is followed without reloading.
 
 ### Security
 
-- MCP secrets are looked for in the whole entry (arguments, addresses, headers, nested values, shell commands) with one set of rules, for the page, the backups and the settings preview. Two secrets no longer share one variable name.
+- MCP secrets are looked for in the whole entry (arguments, addresses, headers, nested values, shell commands) with one set of rules, for the page, the backups and the settings preview. Two secrets no longer share one variable name. Base64 keys ending in `=`, identifiers in address parameters, one-time codes and licence keys are covered.
 - Exporting an MCP backup made by 1.1.0 cleans the secrets that version left in it. A backup that cannot be read is no longer exported.
 - Only a backup made on demand with the values kept is exported with its secrets. Automatic copies (before a removal or a replacement) and imported backups are cleaned on export; the local file does not change.
 - Importing an MCP backup lists every command and address of each server, for each agent, warns when there are several, and names the variables of the machine that are sent to the server. The settings preview shows the same.
@@ -49,6 +53,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - 120 of the added skills carry a warning from an external audit, shown on their page; 13 can only be installed by hand.
 - skills.sh now reports 12 to 14 installs for five skills of the first set that had 125,000 to 1.4 million: their score dropped accordingly.
 - « Corriger ce qui est sans risque » only repairs links on a real machine: the new version of an update is checked when it is applied, not before.
+- No rule finds every secret: read an MCP backup again before sharing it. Forms known to be missed: a key that looks like ordinary words, `--password-env=value`, nested default values such as `${A:-${B:-value}}`. User names and team identifiers are replaced although they are not secret.
 - A skill over 50 MB or 5,000 files can be neither marked as read nor aligned.
 - Electron and Tauri have a single retained skill each; the page says so.
 
