@@ -11,7 +11,8 @@ import { mcpState } from './mcp.mjs';
 import { pluginState } from './plugins.mjs';
 import { verbsOf } from './plugins-cli.mjs';
 import { addReviewed } from './reviewed.mjs';
-import { AGENT_RE, NAME_RE, disabledDir, frontName, homeOf, keyIn, lockPath, lstatOrNull, osName, readJson, realish, saDir, scanOf, sharedDir, skillLink, statOrNull, within } from './util.mjs';
+import { inspectCopies } from './copies.mjs';
+import { AGENT_RE, NAME_RE, disabledDir, frontName, homeOf, isFolderName, keyIn, lockPath, lstatOrNull, osName, readJson, realish, saDir, scanOf, sharedDir, skillLink, statOrNull, within } from './util.mjs';
 
 const CATALOG = fileURLToPath(new URL('../../catalog/catalog.json', import.meta.url));
 const PACKAGE = fileURLToPath(new URL('../../package.json', import.meta.url));
@@ -61,25 +62,24 @@ export function descriptionOf(text) {
 async function readOrNull(p) { try { return await fs.readFile(p, 'utf8'); } catch { return null; } }
 async function readdirOrEmpty(p) { try { return await fs.readdir(p, { withFileTypes: true }); } catch { return []; } }
 
-// Statut d'un agent qui a son propre dossier : ok, ko (lien cassé), div (copie différente), ou absent.
-async function agentStatus(entry, sharedMd) {
+// Statut d'un agent qui a son propre dossier : ok, ko (lien cassé), ou absent.
+// La comparaison avec la copie commune (div, nc) se fait ensuite, sur tout le dossier (copies.mjs).
+async function agentStatus(entry) {
   const l = await lstatOrNull(entry);
   if (!l) return null;
   if (l.isSymbolicLink()) return (await statOrNull(path.join(entry, 'SKILL.md'))) ? 'ok' : 'ko';
-  if (!l.isDirectory()) return null;
-  if (sharedMd === null) return 'ok';
-  const own = await readOrNull(path.join(entry, 'SKILL.md'));
-  return own !== null && own !== sharedMd ? 'div' : 'ok';
+  return l.isDirectory() ? 'ok' : null;
 }
 
 // Entrées désactivées : { nom: [{ agent, path }] }. Un agent qui n'existe plus (retiré du paquet ou des réglages)
 // garde ses skills désactivés visibles : sans cela, ils resteraient cachés sous ~/.skill-advisor/disabled.
 async function readDisabled(home) {
-  const out = {};
+  // Sans prototype : un skill peut s'appeler « constructor ».
+  const out = Object.create(null);
   for (const a of await readdirOrEmpty(disabledDir(home))) {
     if (!a.isDirectory() || !AGENT_RE.test(a.name)) continue;
     for (const e of await readdirOrEmpty(path.join(disabledDir(home), a.name))) {
-      if (!NAME_RE.test(e.name)) continue;
+      if (!isFolderName(e.name)) continue;
       (out[e.name] = out[e.name] || []).push({ agent: a.name, path: path.join(disabledDir(home), a.name, e.name) });
     }
   }
@@ -95,6 +95,13 @@ async function fixOf(dir, shared, name) {
   const own = await realish(dir), common = await realish(shared);
   if (within(own, common) || within(common, own)) return null;
   return (await statOrNull(path.join(shared, name, 'SKILL.md')))?.isFile() ? 'relink' : 'unlink';
+}
+
+// Cible sur un disque amovible ou réseau : le lien n'est peut-être cassé que parce que le disque est débranché.
+async function unplugged(home, target) {
+  if (/^\/(Volumes|media|mnt|run\/media)\//.test(target)) return true;
+  const drive = /^[A-Za-z]:/.exec(target)?.[0];
+  return !!drive && drive.toLowerCase() !== home.slice(0, 2).toLowerCase() && !(await statOrNull(drive + '\\'));
 }
 
 export async function getState(opts = {}) {
@@ -141,12 +148,13 @@ export async function getState(opts = {}) {
       chars: null, desc: null, warn: 0, note: c && c.score && typeof c.score.total === 'number' ? c.score.total : null, scan: null, path: p, scope: sc,
     };
   };
+  // scanDir : skill de projet contrôlé sur place ; les skills personnels le sont copie par copie (inspectCopies).
   const finish = async (r, desc, scanDir) => {
     if (desc == null && scanDir) desc = descriptionOf(await readOrNull(path.join(scanDir, 'SKILL.md')));
     r.chars = typeof desc === 'string' ? desc.length : null;
     // Description du front matter : le guide d'usage la montre pour les skills hors catalogue (constat 77).
     r.desc = typeof desc === 'string' ? desc : null;
-    r.scan = scanDir ? scanOf(scanDir) : null;
+    r.scan = scanDir && r.scope === 'project' ? scanOf(scanDir) : null;
     r.warn = r.scan ? (r.scan.verdict === 'rouge' ? 2 : r.scan.verdict === 'orange' ? 1 : 0) : 0;
   };
 
@@ -167,10 +175,9 @@ export async function getState(opts = {}) {
     const entry = lock[s.name] || lock[folder];
     const r = row(s.name, (entry && entry.source) || s.source, !!entry, s.path, 'global');
     const inShared = path.dirname(s.path) === shared;
-    const sharedMd = inShared ? await readOrNull(path.join(s.path, 'SKILL.md')) : null;
     if (inShared) for (const id of sharedReaders) r.ag[id] = 'ok';
     for (const a of ownDirs) {
-      const st = await agentStatus(path.join(a.dir, folder), sharedMd);
+      const st = await agentStatus(path.join(a.dir, folder));
       if (st) r.ag[a.id] = st;
     }
     await finish(r, s.description, s.path);
@@ -181,9 +188,9 @@ export async function getState(opts = {}) {
   // Liens cassés et skills des agents personnalisés, absents de la liste du paquet.
   for (const a of ownDirs) {
     for (const e of await readdirOrEmpty(a.dir)) {
-      if (seen.has(e.name) || !NAME_RE.test(e.name) || (!e.isDirectory() && !e.isSymbolicLink())) continue;
+      if (seen.has(e.name) || !isFolderName(e.name) || (!e.isDirectory() && !e.isSymbolicLink())) continue;
       const p = path.join(a.dir, e.name);
-      const st = await agentStatus(p, null);
+      const st = await agentStatus(p);
       const md = await statOrNull(path.join(p, 'SKILL.md'));
       if (st !== 'ko' && !md) continue;
       // Clé du verrou par la règle du nom de dossier (clé « PDF » pour le dossier pdf).
@@ -222,8 +229,12 @@ export async function getState(opts = {}) {
     if (r.off && Object.keys(r.ag).length === 0) r.on = false;
     delete r.off; delete r._extra;
   }
-  // Skills personnels : ce qui a été relu, et la réparation possible de chaque lien cassé.
+  // Skills personnels : chaque copie contrôlée et comparée, ce qui a été relu, et la réparation de chaque lien cassé.
   const personal = mine.filter((r) => r.scope === 'global');
+  // Lecteurs du dossier partagé qui ont aussi leur propre dossier (Cursor…) : leurs copies sont contrôlées.
+  const readerDirs = infos.filter((a) => readsShared(a) && a.globalSkillsDir && a.globalSkillsDir !== shared)
+    .sort((a, b) => det.has(b.id) - det.has(a.id)).map((a) => ({ id: a.id, dir: a.globalSkillsDir }));
+  await inspectCopies({ home, rows: personal, ownDirs, readerDirs, disabled });
   const dirs = new Map(ownDirs.map((a) => [a.id, a.dir]));
   for (const r of personal) {
     r.fix = {};
@@ -231,6 +242,13 @@ export async function getState(opts = {}) {
     for (const id of broken) {
       const mode = await fixOf(dirs.get(id), shared, path.basename(r.path));
       if (mode) r.fix[id] = mode;
+      // Où menait le lien : montré avant d'y toucher.
+      if (!dirs.get(id)) continue;
+      const at = path.join(dirs.get(id), path.basename(r.path));
+      const from = await fs.readlink(at).catch(() => null);
+      if (from === null) continue;
+      (r.fixFrom ||= {})[id] = from;
+      if (await unplugged(home, path.resolve(path.dirname(at), from))) (r.offline ||= []).push(id);
     }
   }
   await addReviewed(home, personal, dirs);

@@ -2,7 +2,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { call } from './worker.mjs';
-import { AGENT_RE, NAME_RE, backupsDir, checkAgentId, disabledDir, fail, fsMessage, homeOf, isSkillEntry, lstatOrNull, readJson, realish, renameRetry, rmOpts, saDir, safeJoin, sharedDir, treeHash, within, writeJsonAtomic } from './util.mjs';
+import { AGENT_RE, NAME_RE, backupsDir, checkAgentId, disabledDir, fail, fsMessage, homeOf, isFolderName, isSkillEntry, lstatOrNull, readJson, realish, renameRetry, rmOpts, saDir, safeJoin, sharedDir, treeHash, within, writeJsonAtomic } from './util.mjs';
 
 // Verrous passagers de Windows : la boucle d'essais vit dans util.mjs (un seul objet disk), reprise ici pour les anciens appels.
 export { disk, renameRetry, rmOpts } from './util.mjs';
@@ -181,7 +181,7 @@ async function putBackDisabled(home, agent) {
   const moves = [], extra = [];
   for (const n of await fs.readdir(from).catch(() => [])) {
     const src = path.join(from, n);
-    if (!NAME_RE.test(n) || !(await isSkillEntry(src))) continue;
+    if (!isFolderName(n) || !(await isSkillEntry(src))) continue;
     const dest = safeJoin(agent.dir, n);
     const there = await lstatOrNull(dest);
     if (!there) { moves.push({ src, dest }); continue; }

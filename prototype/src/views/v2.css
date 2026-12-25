@@ -362,11 +362,12 @@ tr.gs-r.was-held > :first-child::before { opacity: 0; animation: dt-unheld 600ms
 .gs-d-ok { background: var(--ink-2); }
 .gs-d-no { border: 1.5px solid var(--line-2); }
 .gs-d-div { border-radius: 2px; transform: rotate(45deg); background: var(--warn); }
+.gs-d-nc { border-radius: 2px; border: 1.5px dashed var(--warn); background: transparent; }
 .gs-d-ko { border-radius: 1px; background: var(--bad); }
 .gs-grid .gs-gc { width: 132px; text-align: left; }
 .gs-grid tbody th { font-weight: 400; }
 .gs-cell { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; font-size: 12.5px; }
-.gs-cell-div { color: var(--warn); }
+.gs-cell-div, .gs-cell-nc { color: var(--warn); }
 .gs-cell-ko { color: var(--bad); }
 .gs-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 12px 0 0; font-size: 12.5px; }
 .gs-legend span { display: inline-flex; align-items: center; gap: 8px; }

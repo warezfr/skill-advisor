@@ -199,7 +199,7 @@
         });
       }, function (res) {
         if (res === ASK) { st().rg = b.id; return; }
-        st().msg = b.label + ' restaurée : ' + SA.pl(b.items.length, 'skill remis', 'skills remis') + ' à leur place.';
+        st().msg = [b.label + ' restaurée : ' + SA.pl(b.items.length, 'skill remis', 'skills remis') + ' à leur place.'].concat((res && res.notes) || []).join(' ');
       });
     }
     var r = restoreDemo(raws()[i]);

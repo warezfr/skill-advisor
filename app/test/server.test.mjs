@@ -827,6 +827,13 @@ test('remove, update, check, disable, enable', async () => {
   r = await api('POST', '/api/skills/enable', { body: { names: ['pdf'], agents: ['cursor'] } });
   assert.equal(r.status, 200);
   assert.deepEqual(r.json.done, ['pdf']);
+  // Dossier déjà sur le disque : espace accepté pour désactiver, pas pour mettre à jour.
+  r = await api('POST', '/api/skills/disable', { body: { names: ['mon skill'] } });
+  assert.equal(r.status, 200);
+  r = await api('POST', '/api/skills/update', { body: { names: ['mon skill'] } });
+  assert.equal(r.status, 400);
+  r = await api('POST', '/api/skills/disable', { body: { names: ['../x'] } });
+  assert.equal(r.status, 400);
   r = await api('POST', '/api/skills/remove', { body: { names: 'pdf' } });
   assert.equal(r.status, 400);
 });

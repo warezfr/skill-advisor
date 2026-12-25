@@ -602,13 +602,12 @@
       .map(function (f) { return (f.name ? f.name + ' : ' : '') + (f.message || 'échec.'); }).join(' ');
   }
   /* Skills du dossier partagé, d'après Mes skills : noms de dossier des lignes globales que ce lecteur voit. */
-  var NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
   function sharedSkills(id) {
     var out = [];
     (SA.state.mine || []).forEach(function (r) {
       if (!r || r.kind === 'plugin' || r.scope === 'project' || !(r.ag || {})[id]) return;
-      var n = String(r.path || '').replace(/[\/\\]+$/, '').split(/[\/\\]/).pop();
-      if (NAME_RE.test(n) && out.indexOf(n) < 0) out.push(n);
+      var n = SA.views.gestion.api.folder(r);
+      if (n && out.indexOf(n) < 0) out.push(n);
     });
     return out;
   }

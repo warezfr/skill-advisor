@@ -30,6 +30,30 @@ export function checkName(name) {
   return name;
 }
 
+// Nom d'un dossier déjà sur le disque (espaces et accents compris). Seulement pour désactiver, réactiver, désinstaller,
+// restaurer et marquer « relu » ; l'installation, l'import et les archives gardent NAME_RE.
+// Refusés : vide, « . », « .. » et tout nom caché (nos dossiers .sa-* en font partie), séparateur, caractère de contrôle
+// ou de direction, nom réservé par Windows, plus de 255 octets.
+const WIN_RESERVED = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(\.|$)/i;
+export function isFolderName(name) {
+  return typeof name === 'string' && name !== '' && !name.startsWith('.') && !/[/\\\p{Cc}\p{Bidi_Control}]/u.test(name)
+    && !WIN_RESERVED.test(name) && Buffer.byteLength(name) <= 255;
+}
+export function checkFolder(name) {
+  if (!isFolderName(name)) throw fail('BAD_NAME', 'Nom de skill invalide : ' + String(name).slice(0, 80) + '.');
+  return name;
+}
+// Nom réellement présent dans l'un des dossiers : écrit pareil, sinon sous l'autre forme Unicode (NFC, NFD). Sinon null.
+export async function presentName(dirs, name) {
+  let other = null;
+  for (const dir of dirs) {
+    const list = await fs.readdir(dir).catch(() => []);
+    if (list.includes(name)) return name;
+    other ||= list.find((n) => n.normalize('NFC') === name.normalize('NFC')) || null;
+  }
+  return other;
+}
+
 export function checkAgentId(id) {
   if (typeof id !== 'string' || !AGENT_RE.test(id)) {
     throw fail('BAD_NAME', 'Identifiant d’agent invalide : ' + String(id).slice(0, 80) + '.');
@@ -303,6 +327,8 @@ export async function reviewScan(dir) {
     const field = (v) => { const b = Buffer.from(v); h.update(b.length + '\0'); h.update(b); };
     const chunk = Buffer.alloc(64 * 1024);
     let size = 0, entries = 0, outward = false;
+    // lost : liens qu'une sauvegarde ne copie pas (sortants ou cassés).
+    const lost = [];
     const file = async (p, rel, l) => {
       const f = await fs.open(p, FLAGS.O_RDONLY | (FLAGS.O_NOFOLLOW || 0) | (FLAGS.O_NONBLOCK || 0));
       try {
@@ -327,8 +353,10 @@ export async function reviewScan(dir) {
         if (l.isSymbolicLink()) {
           const target = await fs.readlink(p);
           // Cible résolue ; lien cassé : la cible telle qu'elle est écrite.
-          const real = await fs.realpath(p).catch(() => path.resolve(d, target));
-          if (!within(real, root)) outward = true;
+          const real = await fs.realpath(p).catch(() => null);
+          const out = !within(real ?? path.resolve(d, target), root);
+          if (out) outward = true;
+          if (out || !real) lost.push(r);
           field('l'); field(r); field(target);
         } else if (l.isDirectory()) { field('d'); field(r); await walk(p, r + '/'); }
         else if (l.isFile()) await file(p, r, l);
@@ -336,7 +364,7 @@ export async function reviewScan(dir) {
       }
     };
     await walk(root, '');
-    return { hash: h.digest('hex'), outward };
+    return { hash: h.digest('hex'), outward, ...(lost.length ? { lost } : {}) };
   } catch {
     return null;
   }
