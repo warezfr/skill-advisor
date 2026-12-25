@@ -180,6 +180,9 @@ const PHRASES = [
   ['graphique', 'dataviz'], ['chatbot', 'chatbot'], ['robot discord', 'chatbot|agent-ia|automatisation'], ['envoyer des mails', 'emailing'],
   ['newsletter', 'emailing'], ['référencement google', 'seo'], ['logo', 'marque'], ['réparer un bug', 'debogage'],
   ['mon code est lent', 'performance|debogage|refactoring'], ['tester mon site', 'tests-e2e'], ['sécuriser mon site', 'audit-securite|auth'],
+  ['formulaire de contact', 'page-web'], ['faire un sondage', 'page-web'], ['je veux que mon site soit plus rapide', 'performance'], ['mon site a été piraté', 'audit-securite'],
+  ['créer un cours en ligne', 'presentation'], ['un podcast', 'voix'], ['comparer les prix de mes concurrents', 'scraping'], ['lettre de motivation', 'document-word'],
+  ['réserver une table dans mon restaurant', 'reservation'], ['gérer les stocks de mon magasin', 'outil-interne'], ['aplication mobil', 'app-ios'],
   ['base de données', 'base-postgres'], ['mon application plante', 'debogage'], ['bot telegram', 'chatbot'], ['mettre mon site en ligne', 'hebergement-edge'],
   ['sauvegarder ma base de données', 'migration-base|base-postgres|base-nosql'], ['mettre en ligne mon site', 'hebergement-edge'],
   ['blog', 'blog'], ['cv', 'portfolio'], ['extension chrome', 'extension-navigateur'], ['automatiser une tâche', 'automatisation'],
@@ -199,6 +202,10 @@ ok(ids('vidéo')[0] === 'image-video-ia' && ids('faire une vidéo')[0] === 'imag
 ok(ids('jeu vidéo')[0] === 'jeu-2d-3d', '3c (F10): « jeu vidéo » keeps the game: ' + ids('jeu vidéo').slice(0, 3).join(', '));
 /* F5 : un seul mot vague reconnu ne donne pas une longue liste. */
 for (const q of ['application zzzqqq', 'site zzzqqq', 'mon site xyzzy']) ok(ids(q).length <= 3, '3d (F5): « ' + q + ' » gives a short list: ' + ids(q).length);
+
+/* Second juge : une faute supposée ne suffit pas quand un autre mot est inconnu, ni sur la première lettre. */
+ok(ids('blokchain')[0] === 'blockchain' && !ids('blokchain xyzzy').length, '3e: a guessed typo next to an unknown word is not a result');
+ok(!ids('prix').includes('webflow-framer') && !ids('apprendre l’anglais').length, '3e: no typo on the first letter');
 
 /* ======================================================= 4. écran Objectif et suite du parcours */
 {
