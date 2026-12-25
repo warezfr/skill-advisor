@@ -243,6 +243,7 @@
       ui.list = [];
       return '<p class="eye" data-st>Ma machine</p>' + SA.h('Aucun skill sur cette machine') +
         '<p class="lede" data-st>' + (found ? SA.pl(found, 'agent trouvé', 'agents trouvés') + ', aucun skill installé. ' : '') + 'Commencez par un conseil : quelques questions, puis les skills les mieux notés pour votre projet.</p>' +
+        (SA.noAgent ? SA.noAgent() : '') +
         msgHTML() +
         '<div class="empty" data-st><p class="empty-a"><button type="button" class="btn primary" data-go-step="1">Obtenir un conseil</button>' +
         '<button type="button" class="btn" data-go-route="recherche">Ouvrir la recherche</button></p></div>';

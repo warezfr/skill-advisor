@@ -204,6 +204,8 @@ These rules replace any earlier text they contradict. Review findings are in `do
 ### Interface wording
 
 - No "prototype", no "à confirmer par les essais", no disabled placeholder buttons in live mode. Page title: the screen name, then "Skill Advisor" ("Mes skills · Skill Advisor"; screens: Ma machine, Conseil, Recherche, Mes skills, Sauvegardes, Agents). Expired session: "Session expirée · Skill Advisor".
+- Conseil search: a scenario does not need every word of the phrase (common verbs and filler words are ignored); without a result, up to 3 close scenarios, else the objectives, and a library button only when the library has results, with their number.
+- Live mode, once loaded, no agent found: Conseil and the empty "Ma machine" say "Aucun agent trouvé. Installez Claude Code, Cursor ou un autre, puis actualisez." with a button to add one by hand.
 - One term per thing: "skill", "agent", "sauvegarde", "désinstaller" (remove a skill), "retirer" (remove an agent or take out of a selection), "supprimer" (delete a backup). Verdicts are shown as "Aucun motif connu", "Remarques", "À regarder", "Motif à risque", never as vert/orange/rouge or internal ids.
 - Focus: after any re-render, the focus returns to the control that was used, or to the result message; never to `<body>`.
 - Theme choice is kept in `localStorage` (key `sa-theme`).

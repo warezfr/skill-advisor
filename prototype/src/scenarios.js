@@ -130,10 +130,10 @@
   /* catalogue:fin */
 
   var HAND = {
-    'page-web': ['Une page en HTML et CSS, sans framework.', 'vitrine html nsp design', '=web-design|=html', 'page web|web page|simple page|page html|une page|one page|page statique'],
+    'page-web': ['Une page en HTML et CSS, sans framework.', 'vitrine html nsp design', '=web-design|=html', 'page web|web page|simple page|page html|une page|one page|page statique|site internet'],
     'landing-page': ['Une page unique pour présenter une offre et faire agir le visiteur.', 'landing nsp nsp design,contenu', '=landing|=cro|conversion', 'landing page|lp|page d’atterrissage|page de vente|page produit|one pager|squeeze page'],
-    'site-vitrine': ['Quelques pages pour présenter une entreprise, un commerce ou un artisan.', 'vitrine nsp nsp design', '=frontend-design', 'site vitrine|site d’entreprise|site de resto|site restaurant|site artisan|business website|corporate site|site pro'],
-    'portfolio': ['Montrer vos réalisations avec une mise en page soignée.', 'vitrine nsp nsp design', 'portfolio|awwwards', 'portfolio|book|cv en ligne|site personnel|personal website|showcase'],
+    'site-vitrine': ['Quelques pages pour présenter une entreprise, un commerce ou un artisan.', 'vitrine nsp nsp design', '=frontend-design', 'site vitrine|site d’entreprise|site de resto|site restaurant|site artisan|business website|corporate site|site pro|site internet|site web'],
+    'portfolio': ['Montrer vos réalisations avec une mise en page soignée.', 'vitrine nsp nsp design', 'portfolio|awwwards', 'portfolio|book|cv en ligne|site personnel|personal website|showcase|resume builder|cv'],
     'blog': ['Publier des articles et les faire trouver.', 'blog nsp nsp contenu', '=blog', 'blog|magazine|journal en ligne|articles|media en ligne|news site'],
     'site-doc': ['Documenter un produit ou une bibliothèque, avec navigation et recherche.', 'vitrine nsp nsp contenu', 'vitepress|docusaurus|mintlify', 'site de documentation|docs site|documentation site|docusaurus|mintlify|vitepress|centre d’aide'],
     'site-evenement': ['Annoncer un lancement, une conférence ou une fête, avec inscription.', 'landing nsp nsp design,contenu', '=launch|=event', 'page evenement|event page|launch page|page de lancement|conference|mariage|coming soon|teaser'],
@@ -193,32 +193,32 @@
 
     'base-postgres': ['Schéma, requêtes et accès avec PostgreSQL ou Supabase.', 'postgres nsp nsp', 'postgres|postgresql|supabase', 'postgres|postgresql|supabase|base de donnees sql|neon|base postgres'],
     'base-nosql': ['Documents, cache et recherche avec MongoDB ou Redis.', 'mongo nsp nsp', 'mongodb|redis', 'mongodb|mongo|redis|nosql|base de documents|cache'],
-    'migration-base': ['Changer de schéma ou de base sans couper le service.', 'nsp nsp migr', 'database migration|database-migration|database migrations', 'migration de base|migrer une base|database migration|changer de schema|zero downtime'],
+    'migration-base': ['Changer de schéma ou de base sans couper le service.', 'nsp nsp migr', 'database migration|database-migration|database migrations', 'migration de base|migrer une base|database migration|changer de schema|zero downtime|sauvegarder une base de donnees'],
     'analyse-donnees': ['Explorer et nettoyer des données avec Python.', 'csv python graph stats', 'pandas|data analysis', 'analyse de donnees|data analysis|pandas|jupyter|notebook|statistiques|data analyst|analyser un csv'],
-    'rapport-tableur': ['Classeurs Excel, modèles financiers et rapports chiffrés.', 'xlsx create nsp', 'xlsx|financial model|spreadsheet', 'excel|tableur|xlsx|rapport|modele financier|feuille de calcul|google sheets|budget'],
+    'rapport-tableur': ['Classeurs Excel, modèles financiers et rapports chiffrés.', 'xlsx create nsp', 'xlsx|financial model|spreadsheet', 'excel|tableur|xlsx|rapport|modele financier|feuille de calcul|google sheets|budget|tableau excel'],
     'dataviz': ['Choisir et dessiner des graphiques lisibles.', 'csv nsp graph viz', 'dataviz|data visualization|=d3', 'graphiques|visualisation|dataviz|charts|d3|courbes|infographie de donnees'],
     'pipeline-data': ['Extraire, transformer et charger des données, à heure fixe.', 'api nsp dash auto', '=etl|=dbt|airflow', 'etl|pipeline de donnees|data pipeline|dbt|airflow|entrepot de donnees|data engineering'],
-    'scraping': ['Récupérer le contenu de pages web de façon structurée.', 'nsp nsp nsp', 'scraping|scrape|crawl|firecrawl', 'scraping|web scraping|collecte de pages|crawler|extraire un site|aspirer un site|firecrawl|apify', 'backend'],
+    'scraping': ['Récupérer le contenu de pages web de façon structurée.', 'nsp nsp nsp', 'scraping|scrape|crawl|firecrawl', 'scraping|web scraping|collecte de pages|crawler|extraire un site|aspirer un site|firecrawl|apify|scraper|scraper un site', 'backend'],
     'modele-ml': ['Entraîner et évaluer un modèle de prédiction.', 'csv python modele stats', 'machine learning|machine-learning|scikit', 'machine learning|apprentissage|modele predictif|ml|deep learning|pytorch|scikit learn|prediction'],
     'recherche-sci': ['Chercher des articles, les lire et en faire la synthèse.', 'nsp nsp nsp', 'literature review|literature-review|academic', 'recherche scientifique|revue de litterature|literature review|articles scientifiques|these|memoire|publication academique', 'documents'],
 
     'agent-ia': ['Un agent qui enchaîne des actions avec des outils.', 'agent nsp nsp', 'langchain|agent development|=agentic', 'agent ia|ai agent|agent autonome|langgraph|langchain|assistant qui agit'],
-    'chatbot': ['Une interface de conversation branchée sur un modèle.', 'app aisdk nsp', 'chatbot|chat sdk|ai-elements', 'chatbot|assistant|bot de discussion|chat ia|support client automatique'],
+    'chatbot': ['Une interface de conversation branchée sur un modèle.', 'app aisdk nsp', 'chatbot|chat sdk|ai-elements', 'chatbot|assistant|bot de discussion|chat ia|support client automatique|robot discord|bot discord'],
     'rag': ['Répondre à partir de vos propres documents.', 'rag nsp nsp', '=rag|retrieval|vector', 'rag|recherche dans vos documents|recherche documentaire|embeddings|base vectorielle|semantic search|chercher dans des pdf'],
     'serveur-mcp': ['Donner un outil de plus à vos agents avec le protocole MCP.', 'mcp nsp nsp', '=mcp', 'serveur mcp|mcp|model context protocol|mcp server|outil pour claude'],
     'prompt-eval': ['Écrire des consignes et mesurer la qualité des réponses.', 'nsp nsp prompt,eval', 'prompt engineering|llm evaluation', 'prompts|prompt engineering|evaluation de modele|evals|llm evaluation|ecrire un prompt'],
     'creer-skill': ['Écrire votre propre skill ou commande pour un agent.', 'nsp nsp nsp', 'skill-creator|skill creator|command-creator', 'creer un skill|skill creator|ecrire un skill|skill claude|commande personnalisee|slash command'],
-    'image-video-ia': ['Créer des images et des vidéos, ou monter des vidéos en code.', 'nsp nsp nsp', 'remotion|image generation|video generation', 'images ia|video ia|generation d’images|remotion|montage video|generer une video|text to image'],
+    'image-video-ia': ['Créer des images et des vidéos, ou monter des vidéos en code.', 'nsp nsp nsp', 'remotion|image generation|video generation', 'images ia|video ia|generation d’images|remotion|montage video|generer une video|text to image|video|faire une video'],
     'voix': ['Transcrire la parole et faire parler une application.', 'nsp nsp nsp', '=speech-to-text|=speech to text|=transcription|=voice', 'voix|transcription|speech to text|text to speech|tts|stt|reconnaissance vocale|audio en texte|sous titres'],
 
-    'tests-e2e': ['Tester le parcours complet dans un vrai navigateur.', 'e2e web nsp', 'playwright|=e2e', 'tests e2e|tests de bout en bout|end to end|playwright|cypress|test navigateur'],
+    'tests-e2e': ['Tester le parcours complet dans un vrai navigateur.', 'e2e web nsp', 'playwright|=e2e', 'tests e2e|tests de bout en bout|end to end|playwright|cypress|test navigateur|tester mon site'],
     'tests-unitaires': ['Écrire les tests d’abord, avec Vitest, Jest ou pytest.', 'tdd nsp nsp', 'tdd|test-driven|vitest|=jest', 'tests unitaires|unit tests|tdd|test driven|vitest|jest|pytest|ecrire des tests'],
     'revue-code': ['Relire un changement avant de le fusionner.', 'review nsp nsp', 'code review|code-review', 'revue de code|code review|relire une pull request|review de pr|relecture'],
-    'debogage': ['Trouver la cause d’un bogue avant de corriger.', 'debug nsp nsp', 'debugging|=debug', 'debogage|debugging|bug|bogue|erreur|ca ne marche pas|corriger un bug|stack trace'],
-    'performance': ['Mesurer puis réduire le temps de chargement.', 'nsp web nsp', 'web performance|web-perf|core web vitals|=performance', 'performance|vitesse|optimisation|site lent|core web vitals|lighthouse|temps de chargement'],
+    'debogage': ['Trouver la cause d’un bogue avant de corriger.', 'debug nsp nsp', 'debugging|=debug', 'debogage|debugging|bug|bogue|erreur|ca ne marche pas|corriger un bug|stack trace|fix my code|reparer un bug|corriger mon code'],
+    'performance': ['Mesurer puis réduire le temps de chargement.', 'nsp web nsp', 'web performance|web-perf|core web vitals|=performance', 'performance|vitesse|optimisation|site lent|core web vitals|lighthouse|temps de chargement|code lent'],
     'accessibilite': ['Rendre une interface utilisable au clavier et au lecteur d’écran.', 'a11y nsp nsp', 'accessibility|wcag|a11y', 'accessibilite|accessibility|a11y|wcag|lecteur d’ecran|rgaa|handicap'],
     'refactoring': ['Remettre au propre du code existant sans changer son comportement.', 'nsp archi', 'refactoring|refactor|legacy', 'refactoring|refonte de code|code legacy|nettoyer le code|dette technique|restructurer'],
-    'audit-securite': ['Chercher les failles d’une application avant la mise en ligne.', 'audit nsp nsp', 'security-audit|security audit|owasp|hardening', 'audit de securite|security audit|owasp|failles|vulnerabilites|pentest|securiser mon application'],
+    'audit-securite': ['Chercher les failles d’une application avant la mise en ligne.', 'audit nsp nsp', 'security-audit|security audit|owasp|hardening', 'audit de securite|security audit|owasp|failles|vulnerabilites|pentest|securiser mon application|securiser mon site'],
     'rgpd': ['Données personnelles, consentement et politique de confidentialité.', 'audit nsp nsp', 'gdpr|=rgpd|privacy', 'rgpd|gdpr|conformite|donnees personnelles|vie privee|politique de confidentialite|cookies|cnil'],
 
     'docker': ['Construire des images et lancer des conteneurs.', 'nsp docker nsp', 'docker|dockerfile|docker-compose', 'docker|conteneurs|containers|dockerfile|docker compose|conteneuriser'],
@@ -234,18 +234,18 @@
     'marque': ['Nom, ton, couleurs et règles d’une marque.', 'nsp nsp nsp', '', 'marque|identite de marque|branding|logo|charte graphique|brand guidelines'],
     'design-ux': ['Comprendre les utilisateurs et dessiner les parcours.', 'nsp nsp nsp', '', 'ux|parcours utilisateur|recherche utilisateur|user research|ergonomie|persona|wireframe'],
 
-    'boutique': ['Catalogue, panier et commande pour vendre en ligne.', 'shopify card shop', 'shopify|storefront', 'boutique en ligne|e-commerce|ecommerce|e commerce|shop|vendre en ligne|shopify|magasin en ligne|site marchand'],
+    'boutique': ['Catalogue, panier et commande pour vendre en ligne.', 'shopify card shop', 'shopify|storefront', 'boutique en ligne|e-commerce|ecommerce|e commerce|shop|vendre en ligne|shopify|magasin en ligne|site marchand|online store|online shop|vendre mes produits'],
     'paiement': ['Encaisser un paiement unique ou un abonnement.', 'stripe sub nsp', 'stripe|payment', 'paiement|stripe|abonnement|checkout|encaisser|carte bancaire|subscriptions|facturation'],
     'seo': ['Être trouvé sur Google et cité par les moteurs.', 'seo web audit', '=seo', 'seo|referencement|google|mots cles|etre mieux reference|search engine optimization'],
-    'redaction': ['Écrire des pages et des articles qui se lisent.', 'content nsp edit', 'copywriting|content-strategy|copy-editing', 'redaction|rediger|copywriting|articles|contenu|ecrire des textes|content writing'],
+    'redaction': ['Écrire des pages et des articles qui se lisent.', 'content nsp edit', 'copywriting|content-strategy|copy-editing', 'redaction|rediger|copywriting|articles|contenu|ecrire des textes|content writing|livre|ecrire un livre'],
     'emailing': ['E-mails transactionnels et newsletters qui arrivent.', 'email mail nsp', '=email|=emails|react-email', 'email|emailing|e-mail|newsletter|mailing|campagne mail|react email'],
     'reseaux-sociaux': ['Préparer des publications pour les réseaux sociaux.', 'content nsp nsp', 'social media|linkedin', 'reseaux sociaux|social media|linkedin|instagram|publications|community management|tweet'],
     'publicite': ['Préparer et vérifier des campagnes payantes.', 'nsp nsp nsp', '=ads', 'publicite|pub en ligne|ads|google ads|facebook ads|meta ads|campagne payante|sea'],
 
     'presentation': ['Créer des diapositives en PowerPoint ou en HTML.', 'pptx create nsp', 'pptx|slides|presentation', 'presentation|powerpoint|diapos|slides|pitch deck|keynote|diaporama'],
-    'document-word': ['Produire et lire des fichiers Word et PDF.', 'pdf create nsp', '=docx|=pdf', 'word|pdf|docx|document|courrier|rapport pdf|contrat|extraire un pdf'],
+    'document-word': ['Produire et lire des fichiers Word et PDF.', 'pdf create nsp', '=docx|=pdf', 'word|pdf|docx|document|courrier|rapport pdf|contrat|extraire un pdf|facture|invoice|resumer un pdf'],
 
-    'jeu-2d-3d': ['Un jeu en 2D ou 3D, avec Unity, Godot ou le navigateur.', 'nsp game nsp', '=unity|=godot|game development', 'jeu|jeu video|game|unity|godot|jeu 2d|jeu 3d|game dev'],
+    'jeu-2d-3d': ['Un jeu en 2D ou 3D, avec Unity, Godot ou le navigateur.', 'nsp game nsp', '=unity|=godot|game development', 'jeu|jeu video|game|unity|godot|jeu 2d|jeu 3d|game dev|make a game'],
     'scene-3d': ['Afficher des objets en 3D dans une page avec Three.js.', 'three scene nsp', 'three.js|threejs|webgl', 'three js|threejs|webgl|scene 3d|3d dans le navigateur|modele 3d web'],
 
     'blockchain': ['Écrire et vérifier des contrats sur une chaîne.', 'nsp nsp nsp', 'solidity|web3|smart contract', 'blockchain|solidity|smart contract|web3|ethereum|crypto|nft'],
@@ -276,9 +276,18 @@
   list.forEach(function (s) { byId[s.id] = s; });
 
   /* ---------- recherche : titre, façons de le dire, famille, phrase, titres des objectifs ----------
-     Sans accents ni casse, mots dans n'importe quel ordre. Un mot correspond s'il est égal, s'il commence un mot, ou,
-     à défaut, à une faute près (dès 4 lettres ; deux dès 8). Les résultats avec faute ne sortent que s'il n'y en a pas d'autres. */
-  var STOP = { de: 1, des: 1, d: 1, du: 1, un: 1, une: 1, le: 1, la: 1, les: 1, l: 1, pour: 1, en: 1, mon: 1, ma: 1, mes: 1, je: 1, veux: 1, faire: 1, creer: 1, a: 1, au: 1, aux: 1, et: 1, the: 1 };
+     Sans accents ni casse, mots dans n'importe quel ordre. Les mots vides et les verbes courants ne comptent pas.
+     Un résultat n'a pas besoin de tous les mots : classement par nombre de mots reconnus, puis par leur rareté, un mot
+     du titre valant plus qu'un synonyme. Un mot présent tel quel dans les textes ne vaut que pour lui-même (pluriel
+     compris) ; les autres valent pour un début de mot, ou, à défaut, à une faute près (dès 4 lettres ; deux dès 8). */
+  var STOP = {};
+  ('a ai au aux avec ce cette comme comment dans de des du elle en est et il je j l la le les ma me mes mon ne nos notre ' +
+   'on ou par pas pour qu que qui sa se ses son sur un une vos votre d s c n y ' +
+   'faire fais fait creer cree fabriquer construire developper realiser ajouter mettre avoir reparer ecrire envoyer ' +
+   'veux voudrais souhaite aimerais besoin peux pouvoir ' +
+   'the an i my our your to of for with in is it how do make build create fix write send want need').split(' ').forEach(function (w) { STOP[w] = 1; });
+  /* Au-delà de ce nombre de textes, un mot est « vague » : seul, il ne désigne aucun projet. */
+  var VAGUE = 8;
 
   /* Mots d'un texte, plus la forme collée des mots composés (« e-commerce » → « ecommerce », « next.js » → « nextjs »). */
   function words(t) {
@@ -318,53 +327,90 @@
     return docs;
   }
 
-  /* Meilleur accord d'un mot cherché avec un document : { q: 3 égal, 2 début, 1 faute, 0 rien ; w: poids du champ }. */
-  function match(token, d) {
+  function stem(w) { return w.length > 3 ? w.replace(/[sx]$/, '') : w; }
+
+  /* Accord d'un mot cherché avec un document : { q: 3 égal, 2 début, 1 faute, 0 rien ; w: poids du champ }.
+     kind : la seule sorte d'accord admise pour ce mot. */
+  function match(token, d, kind) {
     var best = 0, weight = 0;
     var max = token.length >= 8 ? 2 : token.length >= 4 ? 1 : 0;
     d.words.forEach(function (field) {
       field[0].forEach(function (w) {
-        var q = w === token ? 3 : token.length > 1 && w.indexOf(token) === 0 ? 2 : max && Math.abs(w.length - token.length) <= max && distance(token, w) <= max ? 1 : 0;
-        if (q > best || (q === best && field[1] > weight)) { best = q; weight = field[1]; }
+        var q = kind === 3 ? (stem(w) === stem(token) ? 3 : 0)
+          : kind === 2 ? (token.length > 1 && w.indexOf(token) === 0 ? 2 : 0)
+          : max && Math.abs(w.length - token.length) <= max && distance(token, w) <= max ? 1 : 0;
+        if (q && field[1] > weight) { best = q; weight = field[1]; }
       });
     });
-    return { q: best, w: best ? weight : 0 };
+    return { q: best, w: weight };
   }
+
+  var WEIGHT = { 4: 1.3, 3: 1.15, 2: 1, 1: 0.7 }, SURE = { 3: 1, 2: 0.8, 1: 0.5 };
+
+  /* Mots cherchés, leur rareté, et les documents qui en reconnaissent au moins un (les meilleurs d'abord). */
+  function search(query) {
+    var phrase = norm(query);
+    var all = phrase.split(' ').filter(Boolean);
+    var tokens = all.filter(function (t) { return !STOP[t]; });
+    /* Rien que des mots vides (« make », nom d'un outil) : ils sont cherchés quand même. */
+    if (!tokens.length) tokens = all.filter(function (t) { return t.length > 3; });
+    var ds = build();
+    var words = tokens.map(function (t) {
+      var kind = 3, found;
+      for (; kind; kind--) {
+        found = ds.map(function (d) { return match(t, d, kind); });
+        if (found.some(function (m) { return m.q; })) break;
+      }
+      var df = found.filter(function (m) { return m.q; }).length;
+      return { found: found, df: df, rare: df ? Math.log(1 + ds.length / df) : 0 };
+    });
+    var out = [];
+    ds.forEach(function (d, at) {
+      var n = 0, score = 0, useful = false;
+      words.forEach(function (w) {
+        var m = w.found[at];
+        if (!m || !m.q) return;
+        n++;
+        score += w.rare * WEIGHT[m.w] * SURE[m.q];
+        if (w.df <= VAGUE) useful = true;
+      });
+      if (!n) return;
+      var tier = d.fam === phrase ? 4 : d.title === phrase ? 3 : d.phrases.indexOf(phrase) > -1 ? 2 : (' ' + d.title + ' ').indexOf(' ' + phrase + ' ') > -1 ||
+        /* Une façon de le dire, d'au moins deux mots, reprise telle quelle dans la phrase. */
+        d.phrases.some(function (p) { return p.indexOf(' ') > -1 && (' ' + phrase + ' ').indexOf(' ' + p + ' ') > -1; }) ? 1 : 0;
+      out.push({ type: d.type, id: d.id, tier: tier, n: n, score: score, useful: useful, at: at });
+    });
+    /* À score égal dans une famille nommée en entier, l'ordre du catalogue est gardé. */
+    out.sort(function (a, b) {
+      if (a.tier === 4 && b.tier === 4) return a.at - b.at;
+      return b.tier - a.tier || b.n - a.n || b.score - a.score || a.at - b.at;
+    });
+    return {
+      out: out,
+      rare: words.some(function (w) { return w.df && w.df <= VAGUE; }),
+      missed: words.some(function (w) { return !w.df; })
+    };
+  }
+  function refs(l) { return l.map(function (r) { return { type: r.type, id: r.id }; }); }
 
   /* → [{ type: 'scenario' | 'goal', id }] du plus proche au moins proche. */
   function find(query) {
-    var phrase = norm(query);
-    var tokens = phrase.split(' ').filter(function (t) { return t && !STOP[t]; });
-    if (!tokens.length) return [];
-    var out = [];
-    build().forEach(function (d, at) {
-      var score = 0, typo = false;
-      for (var i = 0; i < tokens.length; i++) {
-        var m = match(tokens[i], d);
-        if (!m.q) return;
-        if (m.q === 1) typo = true;
-        score += m.q * 10 + m.w;
-      }
-      if (d.fam === phrase) score += 1000;
-      if (d.title === phrase) score += 500;
-      else if (d.phrases.indexOf(phrase) > -1) score += 300;
-      else if ((' ' + d.title + ' ').indexOf(' ' + phrase + ' ') > -1) score += 100;
-      out.push({ type: d.type, id: d.id, score: score, typo: typo, at: at });
-    });
-    if (out.some(function (r) { return !r.typo; })) out = out.filter(function (r) { return !r.typo; });
-    /* À score égal dans une famille nommée en entier, l'ordre du catalogue est gardé. */
-    out.sort(function (a, b) {
-      var fa = a.score >= 1000, fb = b.score >= 1000;
-      if (fa && fb) return a.at - b.at;
-      return b.score - a.score || a.at - b.at;
-    });
-    return out.map(function (r) { return { type: r.type, id: r.id }; });
+    var r = search(query);
+    /* Un mot précis dans la phrase : les résultats qui n'ont que des mots vagues sont écartés.
+       Que des mots vagues reconnus, et d'autres inconnus : rien de sûr (near propose les plus proches). */
+    if (r.rare) return refs(r.out.filter(function (x) { return x.useful || x.tier; }));
+    return r.missed ? refs(r.out.filter(function (x) { return x.tier; })) : refs(r.out);
+  }
+  /* Quand find ne rend rien : jusqu'à trois scénarios qui partagent un mot. */
+  function near(query) {
+    return refs(search(query).out.filter(function (x) { return x.type === 'scenario'; }).slice(0, 3));
   }
 
   SA.scenarios = {
     families: families,
     list: list,
     get: function (id) { return Object.prototype.hasOwnProperty.call(byId, id) ? byId[id] : null; },
-    find: find
+    find: find,
+    near: near
   };
 })();

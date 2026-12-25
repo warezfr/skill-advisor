@@ -169,6 +169,36 @@ ok(find('interface web').every((r) => r.type === 'scenario' || r.type === 'goal'
 ok(ids('page landing').join() === ids('landing page').join(), '3: word order does not matter');
 ok(find('cri').every((r) => r.id !== 'crm'), '3: no typo tolerance under 4 letters');
 
+/* Phrases d'un non-expert (attentes écrites avant le code) : un des identifiants dans les 3 premiers. */
+const PHRASES = [
+  ['site vitrine', 'site-vitrine'], ['faire un site internet', 'site-vitrine|page-web'], ['site web pour mon restaurant', 'site-vitrine'],
+  ['boutique en ligne', 'boutique'], ['boutique', 'boutique'], ['vendre mes produits en ligne', 'boutique|marketplace'],
+  ['application mobile', 'app-react-native|app-flutter|app-android|app-ios'], ['appli iphone', 'app-ios'], ['application android', 'app-android'],
+  ['logiciel windows', 'app-windows'], ['jeu vidéo', 'jeu-2d-3d'], ['faire une vidéo', 'image-video-ia'], ['écrire un livre', 'redaction'],
+  ['traduire un document', 'multilingue|document-word'], ['faire une facture', 'document-word|rapport-tableur|paiement'],
+  ['tableau excel', 'rapport-tableur'], ['présentation powerpoint', 'presentation'], ['analyser des données', 'analyse-donnees'],
+  ['graphique', 'dataviz'], ['chatbot', 'chatbot'], ['robot discord', 'chatbot|agent-ia|automatisation'], ['envoyer des mails', 'emailing'],
+  ['newsletter', 'emailing'], ['référencement google', 'seo'], ['logo', 'marque'], ['réparer un bug', 'debogage'],
+  ['mon code est lent', 'performance|debogage|refactoring'], ['tester mon site', 'tests-e2e'], ['sécuriser mon site', 'audit-securite|auth'],
+  ['sauvegarder ma base de données', 'migration-base|base-postgres|base-nosql'], ['mettre en ligne mon site', 'hebergement-edge'],
+  ['blog', 'blog'], ['cv', 'portfolio'], ['extension chrome', 'extension-navigateur'], ['automatiser une tâche', 'automatisation'],
+  ['scraper un site', 'scraping'], ['my portfolio website', 'portfolio'], ['online store', 'boutique'], ['fix my code', 'debogage'],
+  ['make a game', 'jeu-2d-3d'], ['resume builder', 'portfolio|document-word'], ['wordpress', 'wordpress'], ['raspberry pi', 'embarque-iot'],
+  ['résumer un pdf', 'document-word'], ['réseaux sociaux', 'reseaux-sociaux'],
+  ['page web', 'page-web'], ['landing page', 'landing-page'], ['application mac os', 'app-macos'], ['aplication macos', 'app-macos'],
+  ['jeu', 'jeu-2d-3d'], ['landign page', 'landing-page'], ['site internet', 'site-vitrine|page-web']
+];
+for (const [q, want] of PHRASES) {
+  const got = ids(q).slice(0, 3);
+  ok(want.split('|').some((w) => got.includes(w)), '3b (F5): « ' + q + ' » should give ' + want + ': ' + (got.join(', ') || 'rien'));
+}
+/* F10 : un mot connu n'est pas rapproché d'un autre ; « vidéo » seul crée des vidéos, « jeu vidéo » garde le jeu. */
+ok(!ids('livre').includes('ci-cd') && ids('livre')[0] === 'redaction', '3c (F10): « livre » is not « livrer »: ' + ids('livre').slice(0, 4).join(', '));
+ok(ids('vidéo')[0] === 'image-video-ia' && ids('faire une vidéo')[0] === 'image-video-ia', '3c (F10): « vidéo » alone prefers video creation: ' + ids('vidéo').slice(0, 3).join(', '));
+ok(ids('jeu vidéo')[0] === 'jeu-2d-3d', '3c (F10): « jeu vidéo » keeps the game: ' + ids('jeu vidéo').slice(0, 3).join(', '));
+/* F5 : un seul mot vague reconnu ne donne pas une longue liste. */
+for (const q of ['application zzzqqq', 'site zzzqqq', 'mon site xyzzy']) ok(ids(q).length <= 3, '3d (F5): « ' + q + ' » gives a short list: ' + ids(q).length);
+
 /* ======================================================= 4. écran Objectif et suite du parcours */
 {
   const { SA, T } = load();
@@ -304,6 +334,21 @@ ok(find('cri').every((r) => r.id !== 'crm'), '3: no typo tolerance under 4 lette
   ok(h.includes('data-id="' + id + '"'), '13: the tampered row is on screen');
   ok(!h.includes('<img src=x'), '13: results never write a raw note into the HTML');
   it[6] = note;
+}
+
+/* 4d (F6). Sans résultat : les scénarios proches, sinon les objectifs ; la bibliothèque seulement si elle a des résultats. */
+{
+  const { SA } = load();
+  SA.initState({ route: 'wizard', mine: [] });
+  const view = (q) => { SA.state.scq = q; return SA.views.objectif.render(); };
+  const near = view('site de poterie');
+  ok(/Aucun scénario pour “site de poterie”/.test(near) && /les plus proches/i.test(near), '4d (F6): says there is none and offers the closest ones');
+  ok((near.match(/role="option"/g) || []).length === 3, '4d (F6): three close scenarios: ' + (near.match(/role="option"/g) || []).length);
+  const none = view('zzzqqq');
+  ok(!/role="option"/.test(none) && !/id="sc-browse" hidden/.test(none) && /objectif/i.test((none.match(/id="sc-none"[^>]*>(.*?)<\/div>/) || ['', ''])[1]), '4d (F6): nothing shared: the goals stay on screen');
+  ok(!none.includes('data-sc-lib'), '4d (F6): no library button when the library has nothing either');
+  const lib = view('obsidian'), n = SA.views.recherche.count && SA.views.recherche.count('obsidian');
+  ok(n > 0 && lib.includes('data-sc-lib') && new RegExp(SA.nb(n) + ' (résultats?|skills?)').test(lib), '4d (F6): the library button says how many: ' + n);
 }
 
 /* ======================================================= 5. détail : le début du fichier n'est pas inclus */
