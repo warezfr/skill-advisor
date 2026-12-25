@@ -1,5 +1,6 @@
 // Registre des agents : ceux du paquet skills, les réglages et les agents personnalisés.
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { call } from './worker.mjs';
 import { readSettings } from './settings.mjs';
@@ -14,6 +15,15 @@ const OWN_GLOBAL_DIR = new Set(['antigravity', 'antigravity-cli']);
 // Vrai quand l'agent lit directement le dossier partagé ~/.agents/skills.
 export function readsShared(info) {
   return !!(info && info.universal && info.globalSkillsDir && !OWN_GLOBAL_DIR.has(info.id));
+}
+
+// Dossier propre d'un lecteur du dossier partagé, qu'il lit aussi ; null s'il n'en a pas.
+// Codex : le paquet ne donne plus son ancien dossier ~/.codex/skills, où ses skills restent lus.
+export function readerFolder(info, home) {
+  if (!readsShared(info)) return null;
+  const codex = (home === os.homedir() && process.env.CODEX_HOME?.trim()) || path.join(home, '.codex');
+  const dir = info.id === 'codex' ? path.join(codex, 'skills') : info.globalSkillsDir;
+  return path.resolve(dir) === sharedDir(home) ? null : dir;
 }
 
 // Nombre de skills (dossier ou lien vers un dossier, avec SKILL.md) dans un dossier.
@@ -37,7 +47,8 @@ export async function agentData(opts = {}) {
   return { supported: snap.supported, detected: snap.detected };
 }
 
-// Carte id → { name (nom affiché), dir propre (null pour un lecteur du dossier partagé), shared, custom, detected }.
+// Carte id → { name (nom affiché), dir propre (null pour un lecteur du dossier partagé), own, shared, custom, detected }.
+// own : dossier qu'un lecteur du dossier partagé lit aussi (~/.cursor/skills…). C'est un vrai emplacement de skills.
 export async function agentMap(opts = {}) {
   const home = homeOf(opts);
   const [{ supported, detected }, settings] = await Promise.all([agentData({ home }), readSettings({ home })]);
@@ -46,7 +57,8 @@ export async function agentMap(opts = {}) {
   for (const a of supported) {
     if (a.id === 'universal') continue;
     const shared = readsShared(a);
-    map[a.id] = { id: a.id, name: a.name || a.id, dir: shared ? null : a.globalSkillsDir || null, shared, custom: false, detected: det.has(a.id) };
+    map[a.id] = { id: a.id, name: a.name || a.id, dir: shared ? null : a.globalSkillsDir || null, shared, custom: false, detected: det.has(a.id),
+      own: readerFolder(a, home) };
   }
   for (const c of settings.custom) map[c.id] = { id: c.id, name: c.name, dir: c.dir, shared: false, custom: true, detected: true };
   return map;

@@ -4,8 +4,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import * as tar from 'tar';
-import { RESERVED, VERDICTS, VERDICT_TEXT, backupKind, defaultLabel, loadMeta, normalizeMeta, placeOf, pub, stamp, validCopy } from './backups.mjs';
-import { AGENT_RE, COPY_LIMIT, MAX_ENTRIES, NAME_RE, backupsDir, copyTree, fail, fsMessage, homeOf, isTrackedSource, renameRetry, rmOpts, safeJoin, scanOf, sweepTmp, tmpDir } from './util.mjs';
+import { RESERVED, VERDICTS, VERDICT_TEXT, backupKind, defaultLabel, loadMeta, normalizeMeta, placeOf, pub, slugOf, stamp, validCopy } from './backups.mjs';
+import { AGENT_RE, COPY_LIMIT, MAX_ENTRIES, backupsDir, copyTree, fail, fsMessage, homeOf, isFolderName, isTrackedSource, renameRetry, rmOpts, safeJoin, scanOf, sweepTmp, tmpDir } from './util.mjs';
 
 export const FORMAT = 'skill-advisor/backup/1';
 export const MANIFEST = 'skill-advisor-backup.json';
@@ -211,7 +211,7 @@ export async function checkSkillsMeta(root, m) {
   const items = [], seen = new Set(), warnings = [];
   for (const it of list) {
     const name = isObj(it) ? it.name : undefined;
-    if (typeof name !== 'string' || !NAME_RE.test(name) || name === '.' || name === '..' || RESERVED.has(name)) {
+    if (!isFolderName(name) || RESERVED.has(name)) {
       throw bad('Archive refusée : nom de skill invalide (' + String(name).slice(0, 80) + ').');
     }
     if (seen.has(name)) throw bad('Archive refusée : le skill ' + name + ' apparaît deux fois.');
@@ -240,6 +240,8 @@ export async function checkSkillsMeta(root, m) {
       places: places.map(placeOf),
       lock,
       skipped: Array.isArray(it.skipped) ? it.skipped.filter((s) => typeof s === 'string' && s.length <= 4096).slice(0, 1000) : [],
+      ...(Array.isArray(it.inner) ? { inner: it.inner.filter((s) => typeof s === 'string' && s.length <= 4096 && !CTRL.test(s)).slice(0, 1000) } : {}),
+      ...(Array.isArray(it.ownLinks) ? { ownLinks: it.ownLinks.filter((a) => typeof a === 'string' && AGENT_RE.test(a)).slice(0, 100) } : {}),
       copy: name,
       before: VERDICTS.includes(it.verdict) ? it.verdict : null,
     });
@@ -325,7 +327,7 @@ export async function importBackup(opts = {}) {
     await fs.mkdir(root2, { recursive: true });
     let t = Date.now();
     for (let tries = 0; ; tries++) {
-      const id = stamp(new Date(t)) + '-' + items[0].name;
+      const id = stamp(new Date(t)) + '-' + slugOf(items[0].name);
       const meta = { version: 2, id, label: man.label || defaultLabel(items.map((i) => i.name)), note: man.note, origin: 'import', at, size, items };
       const dest = safeJoin(root2, id);
       const taken = async () => !!(await fs.lstat(dest).catch(() => null));

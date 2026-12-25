@@ -10,7 +10,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { agentMap } from './registry.mjs';
-import { allSkillNames, checkId, collectSkills, createManualBackup, loadMetaAt, reserveDir, restoreSkillsAt, writeBackup } from './backups.mjs';
+import { allSkillNames, checkId, collectSkills, createManualBackup, folderFor, loadMetaAt, reserveDir, restoreSkillsAt, writeBackup } from './backups.mjs';
 import { CONFIG_KIND, PARTS, configLabel, normalizeConfigMeta, pubConfig } from './config-meta.mjs';
 import { checkMcpImport, cleanItems, whatRuns, fileFor, loadMcpAt, rawPlaces, restoreMcpItems, writeMcpBackup, writeMcpPart } from './mcp-backups.mjs';
 import { mcpState } from './mcp.mjs';
@@ -151,7 +151,8 @@ export async function createConfigBackup(opts = {}) {
       parts.settings = settingsSummary(data);
     }
     if (want.includes('skills')) {
-      const names = await allSkillNames(home, map);
+      const { names, refused } = await allSkillNames(home, map);
+      for (const name of refused) failed.push({ part: 'skills', name, message: 'Ce nom de dossier ne peut pas être sauvegardé. Renommez le dossier, puis recommencez.' });
       const { items, failed: f } = await collectSkills(home, map, names);
       for (const x of f) failed.push({ part: 'skills', name: x.name, message: x.message });
       let kept = items;
@@ -267,7 +268,7 @@ function remapSkill(it, idMap) {
 }
 
 async function restoreSkills(home, dir, id, idMap, opts) {
-  const out = { restored: [], skipped: [], held: [], failed: [], backups: [] };
+  const out = { restored: [], skipped: [], held: [], failed: [], backups: [], notes: [] };
   const sk = path.join(dir, 'skills');
   if (!(await hasFile(path.join(sk, 'meta.json')))) return out;
   const { meta } = await loadMetaAt(sk, id);
@@ -278,7 +279,7 @@ async function restoreSkills(home, dir, id, idMap, opts) {
   for (const raw of meta.items) {
     const it = remapSkill(raw, idMap);
     if (!it.places.length) { out.skipped.push({ name: it.name, reason: 'Les agents qui avaient ce skill ne sont pas sur cette machine.' }); continue; }
-    try { await one(it); out.restored.push(it.name); } catch (e) {
+    try { out.notes.push(...((await one(it)).notes || [])); out.restored.push(it.name); } catch (e) {
       if (e.code === 'ROUGE') out.held.push(it.name);
       else if (e.code === 'EXISTS') conflicts.push(it);
       else if (e.code === 'NOT_FOUND') out.skipped.push({ name: it.name, reason: e.message });
@@ -295,6 +296,14 @@ async function restoreSkills(home, dir, id, idMap, opts) {
   try {
     const b = await createManualBackup({ home, names, origin: 'replace', label: 'Avant restauration de la configuration' });
     out.backups.push(b.backup);
+    // Un skill sans copie de la version présente n'est pas touché.
+    const saved = new Set(b.backup.items.map((i) => i.name.normalize('NFC')));
+    for (let i = conflicts.length - 1; i >= 0; i--) {
+      const name = conflicts[i].name;
+      if (saved.has(name.normalize('NFC'))) continue;
+      out.failed.push({ name, message: 'Sauvegarde de la version présente impossible : rien n’a été remplacé. ' + (b.failed.find((x) => x.name.normalize('NFC') === name.normalize('NFC'))?.message || '') });
+      conflicts.splice(i, 1);
+    }
   } catch (e) {
     for (const n of names) out.failed.push({ name: n, message: 'Sauvegarde de la version présente impossible : rien n’a été remplacé.' + (e.code ? ' ' + e.message : '') });
     return out;
@@ -304,7 +313,7 @@ async function restoreSkills(home, dir, id, idMap, opts) {
     try {
       const r = await remove({ home, names: [it.name] });
       if (r.failed.length) throw fail('BACKUP_FAILED', r.failed[0].message);
-      await one(it);
+      out.notes.push(...((await one(it)).notes || []));
       out.restored.push(it.name);
     } catch (e) {
       if (e.code === 'ROUGE') out.held.push(it.name);
@@ -356,7 +365,12 @@ export async function restoreConfigBackup(opts = {}) {
     idMap = await sameCustom(home, cleanSettings(await readJson(path.join(dir, 'settings.json'), null))).catch(() => ({}));
   }
   if (want.includes('skills')) {
-    try { out.skills = await restoreSkills(home, dir, meta.id, idMap, { ...opts, conflict }); out.backups.push(...out.skills.backups); }
+    try {
+      const { notes = [], ...skills } = await restoreSkills(home, dir, meta.id, idMap, { ...opts, conflict });
+      out.skills = skills;
+      out.backups.push(...skills.backups);
+      out.warnings.push(...notes);
+    }
     catch (e) { out.skills = { restored: [], skipped: [], held: [], failed: [{ name: 'skills', message: why(e) }], backups: [] }; }
   }
   if (want.includes('mcp') && (await hasFile(path.join(dir, 'mcp', 'meta.json')))) {
@@ -399,7 +413,7 @@ export async function previewConfigBackup(opts = {}) {
       let exists = false;
       for (const p of places) {
         const a = map[p.agent];
-        const to = p.agent === 'universal' ? safeJoin(sharedDir(home), it.name) : a && !a.shared && a.dir ? safeJoin(a.dir, it.name) : null;
+        const to = p.agent === 'universal' ? safeJoin(sharedDir(home), it.name) : folderFor(a) ? safeJoin(folderFor(a), it.name) : null;
         if ((to && (await lstatOrNull(to))) || (await lstatOrNull(safeJoin(safeJoin(disabledDir(home), p.agent), it.name)))) exists = true;
       }
       // Retenu à la restauration si le verdict noté ou le contrôle d'une copie donne rouge (ou échoue).

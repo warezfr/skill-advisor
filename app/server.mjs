@@ -172,7 +172,7 @@ function nonEmpty(v, field) {
 
 function createBody(b) {
   return {
-    names: nonEmpty(list(b, 'names', NAME, 'BAD_NAME'), 'names'),
+    names: nonEmpty(list(b, 'names', FOLDER, 'BAD_NAME'), 'names'),
     label: optText(b, 'label', 80, LABEL_BAD),
     note: optText(b, 'note', 500, NOTE_BAD)
   };
@@ -225,10 +225,10 @@ function mcpInstallBody(b) {
 // Corps de apply. Le serveur contrôle le format ; le lib refuse un agent inconnu (NOT_FOUND) avant toute écriture.
 function applyBody(b) {
   const id = one(b, 'id', BACKUP, 'BAD_NAME');
-  const names = nonEmpty(list(b, 'names', NAME, 'BAD_NAME', { optional: true }), 'names');
+  const names = nonEmpty(list(b, 'names', FOLDER, 'BAD_NAME', { optional: true }), 'names');
   const agents = nonEmpty(list(b, 'agents', AGENT, 'BAD_NAME'), 'agents');
   if (b.conflict !== 'skip' && b.conflict !== 'replace') throw bad('BAD_INPUT', 'Le champ conflict vaut skip ou replace.');
-  const force = list(b, 'force', NAME, 'BAD_NAME', { optional: true });
+  const force = list(b, 'force', FOLDER, 'BAD_NAME', { optional: true });
   if (force && names) {
     const out = force.find((n) => !names.includes(n));
     if (out !== undefined) throw bad('BAD_INPUT', 'Le skill ' + short(out) + ' est dans force mais pas dans names.');
@@ -345,7 +345,7 @@ const ROUTES = [
   // Serveurs MCP des agents.
   ['POST', '/api/mcp/disable', W, async (b, lib) => withState(lib, await lib.mcpDisable(mcpBody(b)))],
   ['POST', '/api/mcp/enable', W, async (b, lib) => withState(lib, await lib.mcpEnable(mcpBody(b)))],
-  ['POST', '/api/mcp/remove', W, async (b, lib) => withState(lib, await lib.mcpRemove({ ...mcpBody(b), backup: flag(b, 'backup'), secrets: flag(b, 'secrets') }))],
+  ['POST', '/api/mcp/remove', W, async (b, lib) => withState(lib, await lib.mcpRemove({ ...mcpBody(b), backup: flag(b, 'backup') }))],
   ['POST', '/api/mcp/backup', W, async (b, lib) => withState(lib, await lib.mcpBackup(mcpBackupBody(b)))],
   ['POST', '/api/mcp/apply', W, async (b, lib) => withState(lib, await lib.mcpApply({
     id: one(b, 'id', BACKUP, 'BAD_NAME'), names: nonEmpty(list(b, 'names', MCP_NAME, 'BAD_NAME', { optional: true }), 'names'),
