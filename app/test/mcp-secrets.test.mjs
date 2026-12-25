@@ -122,7 +122,8 @@ test('aucune forme ne laisse le secret, ni dans la sauvegarde ni à l’écran',
 
 test('après un nom sensible, un secret court ou avec espaces, guillemets, / + = est remplacé', () => {
   const named = ['--token val', '--token=val', '--password=val en un argument', 'env NOM=val en un argument', '--password val', 'env', 'header perso', 'header Authorization', 'clé inconnue apiKey', 'oauth.clientSecret',
-    'commande en une chaîne', 'sh -c --token val', 'json en argument', 'command tableau', '-u utilisateur:secret', 'url ?token=', 'url user:pass'];
+    'commande en une chaîne', 'sh -c --token val', 'json en argument', 'command tableau', '-u utilisateur:secret', 'url ?token=', 'url user:pass',
+    'powershell $env:NOM=', 'powershell $NOM = à espaces', 'cmd set NOM=', 'cmd set "NOM=…"', 'cmd setx NOM', 'export NOM=', 'proxy sans schéma', 'json auth imbriqué', '--pw'];
   const bad = [];
   for (let round = 0; round < 20; round++) {
     for (const S of shaped()) {
@@ -360,4 +361,36 @@ test('identifiant secret d’une adresse (Zapier) et mot de passe qui commence p
   assert.ok(!run({ command: 'npx', args: ['-y', 'mcp-remote', 'https://h.example/s/' + id] }).includes(id));
   for (const pass of ['$uperS3cretPassw0rd', '%Sup3rSecret%']) assert.ok(!run({ env: { DB_PASSWORD: pass } }).includes(pass), pass);
   for (const ref of ['$DB_PASSWORD', '$dbPassword', '%DB_PASSWORD%', '${DB_PASSWORD}', '${env:DbPassword2}']) assert.equal(run({ env: { DB_PASSWORD: ref } }), JSON.stringify({ env: { DB_PASSWORD: ref } }), ref);
+
+});
+
+test('listes imbriquées, fragments masqués et variables, entrée pleine', () => {
+  for (const e of [{ command: 'x', extra: [[G]] }, { command: 'x', meta: [['Hunter2pass']] }, { command: 'x', meta: [[{ v: 'Hunter2pass' }]] }]) {
+    const out = JSON.stringify(scrub(e, 'claude-code').entry) + JSON.stringify(describe(e));
+    assert.ok(!out.includes('Hunter2pass') && !out.includes(G), JSON.stringify(e));
+  }
+  assert.deepEqual(scrub({ command: 'x', meta: [[1, true]] }, 'claude-code').entry.meta, [[1, true]]);
+  const slow = [];
+  for (const h of ['"' + 'set a='.repeat(1365) + '"', '$env:K=' + 'eyJ-'.repeat(2045) + 'x', 'set a='.repeat(1365)]) {
+    for (const e of [{ command: 'x', args: Array(100).fill(h) }, { command: 'sh', args: ['-c', ...Array(100).fill(h)] }]) {
+      const ms = spent(() => { scrub(e, 'claude-code'); });
+      if (ms > 1000) slow.push(h.slice(0, 12) + ' : ' + Math.round(ms) + ' ms');
+    }
+  }
+  assert.deepEqual(slow, []);
+});
+
+test('$(commande) : la commande reste entière ; un jeton écrit dedans est remplacé', () => {
+  const run = (e) => redact(e, () => 'X');
+  for (const line of ['GITHUB_TOKEN=$(gh auth token) npx -y srv', 'GITHUB_TOKEN="$(gh auth token)" npx -y srv', 'export GITHUB_TOKEN=$(gh auth token); npx -y srv',
+    'srv --token $(op read op://vault/item/field)', 'API_KEY=`pass show cle` srv', '(cd /srv && TOKEN=$(cat jeton.txt) ./run)']) {
+    const e = { command: 'sh', args: ['-c', line] };
+    assert.deepEqual(run(e), e, line);
+  }
+  const G = 'ghp_a1B2c3D4e5F6g7H8i9J0k1L2';
+  for (const line of ['TOKEN=$(echo ' + G + ') srv', 'TOKEN=`echo ' + G + '` srv', 'TOKEN=$(curl -H "X-Api-Key: Hunter2pass" https://h.example) srv']) {
+    const out = run({ command: 'sh', args: ['-c', line] }).args[1];
+    assert.ok(!/ghp_|Hunter2/.test(out), out);
+    assert.match(out, /^TOKEN=[$`].*[)`] srv$/, out);
+  }
 });
