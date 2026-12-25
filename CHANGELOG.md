@@ -22,7 +22,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The preview of an update also lists files that become executable, links and files under `.git/`. It is refused past 5,000 entries; so are installs and backups whose links lead to more than 5,000 entries.
 - Restoring a skill backup that fails no longer shows a path in its message.
 - An online skill base older than the copy shipped with the application no longer replaces it in the page.
+- Copies of a skill are compared on the whole folder, not on `SKILL.md` alone. Each copy goes through the security check, and a copy too large to read is shown as not compared. Files such as `.DS_Store` are ignored.
+- Updating skills offers to keep a copy of the current version, checked by default, with « Restaurer » right after.
+- Folder names with spaces or accents can be turned off and uninstalled.
+- A failed uninstall names the folder and the cause. Links that leave the skill folder are named before the uninstall.
+- Repairing a link shows its old target and can be undone. A link to an unplugged drive is reported as such.
+- Scenario search accepts full sentences, and proposes the closest scenarios instead of an empty page. A machine without any agent is told so on the first screen.
+- The static check recognises more ways to download a program and run it (`| python3`, `bash <(curl …)`, download then execute on the same line, PowerShell).
 - Lighter veil behind the skill detail; focus returns to the row last shown; the reduced-motion preference is followed without reloading.
+
+### Security
+
+- MCP secrets are looked for in the whole entry (arguments, addresses, headers, nested values, shell commands) with one set of rules, for the page, the backups and the settings preview. Two secrets no longer share one variable name.
+- Exporting an MCP backup made by 1.1.0 cleans the secrets that version left in it. A backup that cannot be read is no longer exported.
+- Importing an MCP backup lists the full command, the address and the variable names of every server, for each agent.
+- Docker images without a fixed version are held back at installation, like packages.
+- A new agent settings file is readable by its owner only, except in a project.
+- Folders the system starts programs from (`LaunchAgents`, `autostart`, `systemd`, `~/.local/bin`, `~/bin`, the Windows Start menu) are refused as agent folders, including from a restored backup.
+- The daily catalogue job builds with read-only rights; only the publishing step can write. Its actions are pinned by commit.
 
 ### Known limits
 

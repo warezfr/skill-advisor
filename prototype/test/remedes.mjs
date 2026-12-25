@@ -514,7 +514,7 @@ const risky = (s) => {
   const li = t.li(DIV);
   ok(/À traiter/.test(li) && /motif à risque/.test(li) && /~\/\.cursor\/skills\/other/.test(li) && /Téléchargement/.test(li), 'F2 : copie différente à risque : ' + text(li));
   ok(!/data-hm-do="keepcopy"/.test(t.html()), 'F2 : pas de « Garder cette copie » en un clic');
-  ok(/Cursor \(~\/\.cursor\/skills\/other\)/.test(t.li('risk:acme/t/other')), 'F3 : le point de risque nomme agent et chemin');
+  ok(/dans Cursor/.test(t.li(DIV)) && /~\/\.cursor\/skills\/other/.test(t.li(DIV)), 'F3 : le point de risque nomme agent et chemin');
   ok(/Motif à risque dans : Cursor \(~\/\.cursor\/skills\/other\)/.test(skills(SA).dyn()), 'F3 : la ligne de Mes skills aussi');
 }
 {
@@ -555,6 +555,14 @@ const risky = (s) => {
 {
   const { t } = await liveView((s) => { Object.assign(s.state.mine[1], { fixFrom: { cursor: '/Volumes/CLE/broken' }, offline: ['cursor'] }); });
   ok(/Disque débranché \?/.test(t.li(KO)) && !/Corriger ce qui est sans risque/.test(t.text()), 'F12 : disque débranché, hors du geste groupé');
+}
+
+{
+  /* Motif présent dans la seule copie différente de Cursor : une ligne, placée devant les liens cassés. */
+  const { t } = await liveView((s) => { const r = s.state.mine[0]; r.ag = { cursor: 'div' }; r.risks = [{ agent: 'cursor', at: '~/.cursor/skills/risky' }]; });
+  const D = 'div:acme/t/risky:cursor';
+  ok(!t.html().includes('data-hm-p="' + RISK + '"') && t.html().includes('data-hm-p="' + D + '"'), 'copie à risque : une seule ligne');
+  ok(t.html().indexOf('data-hm-p="' + D + '"') < t.html().indexOf('data-hm-p="' + KO + '"'), 'copie à risque : avant les liens cassés');
 }
 
 /* ======================================================= 4. corrections après relecture */

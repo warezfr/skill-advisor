@@ -57,7 +57,9 @@
   function points() {
     var m = mine(), out = [];
     var where = function (r) { var w = api().riskWhere(r); return w ? ' · dans : ' + w : ''; };
-    var risk = m.filter(function (r) { return r.warn === 2 && r.on !== false && !rev(r).risk; });
+    /* Motif présent seulement dans des copies différentes : la ligne de chaque copie le dit déjà, avec les mêmes gestes. */
+    var inCopies = function (r) { return !!(r.risks || []).length && r.risks.every(function (x) { return (r.ag || {})[x.agent] === 'div'; }); };
+    var risk = m.filter(function (r) { return r.warn === 2 && r.on !== false && !rev(r).risk && !inCopies(r); });
     var labels = function (r) { return (r.local || []).map(function (f) { return f.label; }).join(' · '); };
     risk.filter(function (r) { return !r.real; }).forEach(function (r) {
       out.push({ key: 'risk:' + r.id, type: 'risk', row: r, lvl: 'bad', t: r.name + ' : motifs à risque dans un skill ' + (r.kind === 'manuel' ? 'copié à la main' : 'installé'), d: labels(r) + where(r) });
@@ -93,7 +95,8 @@
     else long.forEach(function (r) {
       out.push({ key: 'long:' + r.id, type: 'long', row: r, lvl: 'no', t: r.name + ' : la description dépasse ' + SA.nb(SA.detail.CUT) + ' caractères', d: 'Claude Code la coupe dans sa liste.' });
     });
-    return out;
+    /* Copies à risque comprises : ce qui est à traiter passe devant (tri stable). */
+    return out.sort(function (x, y) { return (y.lvl === 'bad') - (x.lvl === 'bad'); });
   }
   var LVL = { bad: 'À traiter', tr: 'À regarder', up: 'Mise à jour', no: 'Pour information' };
 
