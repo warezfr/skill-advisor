@@ -34,6 +34,8 @@ const api = async (method, p, body) => {
   return { status: r.status, json: await r.json().catch(() => null) };
 };
 const js = (e) => page.js(e);
+// Préférence d'animation fixée par l'essai : les machines macOS et Windows de GitHub réduisent les animations.
+const motion = (value) => page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value }] });
 // Messages visibles de l'écran (statut, erreur) : joints au message d'échec d'une attente.
 const said = () => js(`[...document.querySelectorAll('#view [role=status], #view [role=alert], .gs-msg, .gs-err, .sv-msg, .sv-err, .dt [role=status], .dt [role=alert]')]
   .map((e) => e.textContent.trim()).filter(Boolean).slice(0, 4).join(' | ')`).catch(() => '');
@@ -80,6 +82,7 @@ before(async () => {
   br = await launch({ chrome: CHROME, profile: path.join(work, 'profil'), downloads: path.join(work, 'telechargements') });
   page = await br.tab();
   await page.size(1440, 900);
+  await motion('no-preference');
 });
 
 after(async () => {
@@ -488,7 +491,7 @@ test('tactile : le formulaire de configuration ne se ferme pas en glissant', { s
 test('mouvement réduit : aucune animation, contenu remplacé tout de suite', { skip: SKIP }, async () => {
   need();
   await search();
-  await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await motion('reduce');
   try {
     await until(() => js('SA.rm === true'), 'préférence suivie sans rechargement');
     const running = `document.getAnimations().filter((a) => { const t = a.effect && a.effect.target; return t && t.closest && t.closest('#drawer, #scrim, .dt-ghost'); }).length`;
@@ -497,7 +500,7 @@ test('mouvement réduit : aucune animation, contenu remplacé tout de suite', { 
     assert.equal(await js(running), 0);
     assert.equal(await js(`(() => { document.querySelector('[data-step-by="1"]').click(); return document.querySelector('.dt-name').textContent; })()`), (await js(NAMES))[1]);
   } finally {
-    await page.send('Emulation.setEmulatedMedia', { features: [] });
+    await motion('no-preference');
     await close();
   }
   await until(() => js('SA.rm === false'), 'préférence rétablie');
