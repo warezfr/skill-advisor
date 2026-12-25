@@ -6,7 +6,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { checkId, reserveDir } from './backups.mjs';
 import { scrub, toCanonical } from './mcp-convert.mjs';
-import { MASK, createNames, redact, redactText } from './mcp-secrets.mjs';
+import { MASK, MAX_TEXT, createNames, redact, redactText, variableNames } from './mcp-secrets.mjs';
 import { MCP_KIND, mcpLabel, normalizeMcpMeta, pubMcp, validServerName } from './mcp-meta.mjs';
 import { agentOf, checkServerName, mcpIdsFor, mcpPaths, mcpRemove, mcpState, mcpUpsert, stashFile } from './mcp.mjs';
 import { keyPathOf, readEntry, writeEntry } from './mcp-write.mjs';
@@ -17,14 +17,15 @@ const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 
 // Sauvegarde marquée « vars » écrite par une version précédente : des valeurs secrètes peuvent y rester.
 // Repasse le nettoyage sur des entrées lues. Rend { items (copies, avec vars ajoutées), count : emplacements changés }.
-export function cleanItems(items, meta) {
+// all : aussi les entrées marquées « kept ».
+export function cleanItems(items, meta, all = false) {
   const names = createNames();
   names.reserve(items);
   const marks = new Map(meta.items.map((i) => [i.scope + '\u0000' + i.name, i]));
   let count = 0;
   const out = items.map((it) => {
     const mark = marks.get(it.scope + '\u0000' + it.name);
-    if (mark && mark.secrets === 'kept') return it;
+    if (!all && mark && mark.secrets === 'kept') return it;
     const vars = new Set(mark ? mark.vars : []);
     const places = it.places.map((p) => {
       const s = scrub(p.entry, p.mcpId, names);
@@ -46,16 +47,29 @@ export async function cleanStagedMcp(dir, meta) {
   if (!(await fs.lstat(file).catch(() => null))) return 0;
   // Illisible : l'export s'arrête, plutôt que de laisser partir des valeurs non contrôlées.
   const b = await loadMcpAt(dir, id);
-  const c = cleanItems(b.items, b.meta);
+  // Les valeurs gardées ne partent que d'une sauvegarde faite à la demande : une copie automatique (avant retrait ou
+  // remplacement) ou importée est nettoyée.
+  const all = meta.origin !== 'manual' || b.meta.origin !== 'manual';
+  const c = cleanItems(b.items, b.meta, all);
   // Réécrit même sans remplacement : une entrée mal formée, ignorée à la lecture, ne part pas dans l'archive.
   await writePrivate(file, JSON.stringify({ version: 1, items: c.items.map((i) => ({ name: i.name, scope: i.scope, places: i.places })) }, null, 2) + '\n');
-  if (!c.count) return 0;
+  if (!c.count && !all) return 0;
   const vars = new Map(c.items.map((i) => [i.scope + '\u0000' + i.name, i.vars || []]));
-  const update = (m) => m.items.forEach((i) => { i.vars = vars.get(i.scope + '\u0000' + i.name) || i.vars; });
+  const update = (m) => m.items.forEach((i) => {
+    i.vars = vars.get(i.scope + '\u0000' + i.name) || i.vars;
+    if (all) i.secrets = 'vars';
+  });
   update(b.meta);
   await writeJsonAtomic(path.join(dir, 'meta.json'), b.meta);
   if (meta.kind === MCP_KIND) update(meta);
-  else if (meta.parts && meta.parts.mcp) meta.parts.mcp.vars = [...new Set(c.items.flatMap((i) => i.vars || []))].sort();
+  else if (meta.parts && meta.parts.mcp) {
+    meta.parts.mcp.vars = [...new Set(c.items.flatMap((i) => i.vars || []))].sort();
+    if (all) meta.parts.mcp.secrets = 'vars';
+    // La copie de meta.json de la configuration part aussi dans l'archive.
+    const file = path.join(dir, '..', 'meta.json');
+    const own = await readJson(file, null);
+    if (own?.parts?.mcp) await writeJsonAtomic(file, { ...own, parts: { ...own.parts, mcp: meta.parts.mcp } });
+  }
   return c.count;
 }
 
@@ -322,34 +336,78 @@ export async function writeMcpPart(dir, id, items, m) {
 // Caractères de contrôle et de direction du texte : écrits en clair (⟨U+202E⟩), jamais interprétés.
 const visible = (s) => s.replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g,
   (c) => '⟨U+' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0') + '⟩');
-// Variables qui changent ce que le programme lancé exécute.
-const RUN_VARS = /(?<![\w.])(NODE_OPTIONS|NODE_PATH|LD_PRELOAD|LD_LIBRARY_PATH|LD_AUDIT|DYLD_\w+|PATH|PYTHONPATH|PYTHONSTARTUP|PYTHONHOME|PERL5LIB|PERL5OPT|RUBYOPT|RUBYLIB|BASH_ENV|JAVA_TOOL_OPTIONS|_JAVA_OPTIONS|JDK_JAVA_OPTIONS|NPM_CONFIG_\w+|npm_config_\w+|UV_INDEX_URL|PIP_INDEX_URL|DOCKER_HOST|GIT_SSH_COMMAND)(?![\w.])/g;
-const cut = (s, max) => (s.length > max ? s.slice(0, max) + '… (coupé : ' + (s.length - max) + ' caractères de plus)' : s);
+// Variables qui changent ce que le programme lancé exécute, ou par où passent ses échanges.
+const RUN_VARS = /(?<![\w.])(NODE_OPTIONS|NODE_PATH|LD_PRELOAD|LD_LIBRARY_PATH|LD_AUDIT|DYLD_\w+|PATH|PYTHONPATH|PYTHONSTARTUP|PYTHONHOME|PERL5LIB|PERL5OPT|RUBYOPT|RUBYLIB|BASH_ENV|JAVA_TOOL_OPTIONS|_JAVA_OPTIONS|JDK_JAVA_OPTIONS|NPM_CONFIG_\w+|npm_config_\w+|UV_INDEX_URL|PIP_INDEX_URL|DOCKER_HOST|GIT_SSH_COMMAND|HTTPS_PROXY|HTTP_PROXY|ALL_PROXY|https_proxy|http_proxy|all_proxy|NODE_EXTRA_CA_CERTS|SSL_CERT_FILE|NODE_TLS_REJECT_UNAUTHORIZED)(?![\w.])/g;
+// Trop long : le début et la fin, avec le nombre de caractères cachés entre les deux.
+const cut = (s, max) => (s.length > max ? s.slice(0, max * 0.7) + ' … (coupé : ' + (s.length - max) + ' caractères cachés) … ' + s.slice(-max * 0.3) : s);
 
-// Ce qu'un emplacement lance ou contacte, valeurs masquées.
-function whatRuns(entry) {
+const COMMAND_KEY = /^(command|cmd)$/i;
+const URL_KEY = /^(url|http_?url|server_?url|uri|endpoint|base_?url)$/i;
+const AMBIGUOUS = 'Attention : plusieurs commandes ou adresses : l’agent peut en utiliser une autre que la première.';
+
+// Suites d'espaces comprimées : elles ne repoussent pas la suite hors de l'écran.
+const spaces = (s) => s.replace(/[^\S\r\n]{2,}/g, ' ');
+
+const argsOf = (e) => (Array.isArray(e.args) ? e.args : typeof e.args === 'string' ? [e.args] : []);
+const join = (list) => list.map((a) => (typeof a === 'string' ? a : JSON.stringify(a))).join(' ');
+
+// Toutes les commandes et adresses d'une entrée déjà masquée, quelles que soient la casse et la profondeur des clés.
+function targets(e, path = '', out = []) {
+  for (const [k, v] of Object.entries(e)) {
+    const key = path + k;
+    if (COMMAND_KEY.test(k)) {
+      let command = v, args = argsOf(e);
+      if (Array.isArray(command)) { args = command.slice(1).concat(args); command = command[0]; }
+      else if (isObj(command)) { args = argsOf(command).concat(args); command = command.path; }
+      if (typeof command === 'string' && command) out.push({ command: true, key, text: spaces(join([command, ...args])) });
+    } else if (URL_KEY.test(k) && typeof v === 'string') {
+      if (v) out.push({ command: false, key, text: spaces(v) });
+    } else if (isObj(v) && !/^(env|envs|environment|headers|http_headers|env_http_headers)$/i.test(k)) targets(v, key + '.', out);
+  }
+  return out;
+}
+
+// Longueur des textes qui dépassent la borne : ils sont masqués en entier, l'écran le dit.
+function tooLong(v, depth = 0, out = []) {
+  if (typeof v === 'string') { if (v.length > MAX_TEXT) out.push(v.length); }
+  else if (v && typeof v === 'object' && depth < 32) Object.values(v).forEach((x) => tooLong(x, depth + 1, out));
+  return out;
+}
+
+// Ce qu'un emplacement lance ou contacte, valeurs masquées. run : commandes et adresses seules (aperçu) ;
+// text : la phrase de l'avertissement d'import.
+export function whatRuns(entry) {
   const e = redact(entry, () => MASK);
-  let command = e.command ?? e.cmd;
-  let args = Array.isArray(e.args) ? e.args : typeof e.args === 'string' ? [e.args] : [];
-  if (Array.isArray(command)) { args = command.slice(1).concat(args); command = command[0]; }
-  if (isObj(command)) { args = (Array.isArray(command.args) ? command.args : []).concat(args); command = command.path; }
+  const found = targets(e);
+  const commands = found.filter((x) => x.command), urls = found.filter((x) => !x.command);
+  const label = (x, max) => (found.length > 1 ? x.key + ' = ' : '') + cut(x.text, max);
   const names = (...list) => [...new Set(list.flatMap((o) => (Array.isArray(o) ? o.map((x) => String(x).split('=')[0]) : isObj(o) ? Object.keys(o) : [])))];
   const env = names(e.env, e.envs, e.environment, e.env_vars, e.env_keys, isObj(e.command) ? e.command.env : null);
   const headers = names(e.headers, e.http_headers, e.env_http_headers, isObj(e.requestInit) ? e.requestInit.headers : null);
-  const url = ['url', 'httpUrl', 'serverUrl', 'uri'].map((k) => e[k]).find((v) => typeof v === 'string' && v);
-  const run = typeof command === 'string' && command ? [command, ...args.map((a) => (typeof a === 'string' ? a : JSON.stringify(a)))].join(' ') : '';
-  const parts = [];
-  if (run) parts.push('lance : ' + cut(run, 2000) + '.');
-  if (url) parts.push((run ? 'Adresse : ' : 'contacte : ') + cut(url, 500) + '.');
-  if (typeof e.headersHelper === 'string') parts.push('Commande pour les en-têtes : ' + cut(redactText(e.headersHelper, () => MASK), 500) + '.');
-  if (typeof e.cwd === 'string' && e.cwd) parts.push('Dossier : ' + cut(e.cwd, 300) + '.');
-  if (env.length) parts.push('Variables : ' + cut(env.join(', '), 500) + '.');
-  if (headers.length) parts.push('En-têtes : ' + cut(headers.join(', '), 500) + '.');
+  const helper = typeof e.headersHelper === 'string' ? e.headersHelper : Array.isArray(e.headersHelper) ? join(e.headersHelper) : '';
+  const parts = [], notes = [];
+  if (commands.length) parts.push('lance : ' + commands.map((x) => label(x, 2000)).join(' ; ') + '.');
+  if (urls.length) parts.push((commands.length ? 'Adresse : ' : 'contacte : ') + urls.map((x) => label(x, 500)).join(' ; ') + '.');
+  if (found.length > 1) notes.push(AMBIGUOUS);
+  if (helper) notes.push('Commande pour les en-têtes : ' + cut(redactText(helper, () => MASK), 500) + '.');
+  const vars = [...new Set(variableNames(entry).refs)];
+  if (vars.length) notes.push((urls.length ? 'Envoie à ce serveur la valeur de vos variables : ' : 'Lit vos variables : ') + cut(vars.join(', '), 1000) + '.');
+  for (const n of tooLong(entry)) notes.push('Attention : un texte de ' + n + ' caractères est trop long pour être vérifié : il est masqué ici. Regardez-le dans l’archive.');
+  const rest = [];
+  if (typeof e.cwd === 'string' && e.cwd) rest.push('Dossier : ' + cut(e.cwd, 300) + '.');
+  if (env.length) rest.push('Variables : ' + cut(env.join(', '), 500) + '.');
+  if (headers.length) rest.push('En-têtes : ' + cut(headers.join(', '), 500) + '.');
+  const run = commands.map((x) => x.text).join(' ');
   const risky = [...new Set((env.join(' ') + ' ' + run).match(RUN_VARS) || [])].filter((n) => env.includes(n) || run.includes(n + '='));
-  if (risky.length) parts.push('Attention, ces variables changent l’exécution : ' + risky.join(', ') + '.');
-  return parts.length ? parts.join(' ') : 'n’a ni commande ni adresse.';
+  if (risky.length) rest.push('Attention, ces variables changent l’exécution : ' + risky.join(', ') + '.');
+  const all = parts.concat(notes, rest);
+  const seen = found.map((x) => label(x, 2000)).join(' ; ');
+  return {
+    run: [seen].concat(notes).filter(Boolean).join(found.length > 1 || notes.length ? '. ' : ''),
+    long: found.some((x) => x.text.length > 2000),
+    text: all.length ? all.join(' ') : 'n’a ni commande ni adresse.',
+  };
 }
-
 // Vérifie servers.json d'une archive extraite, avec le meta du manifeste. Rend { items, warnings } ; lève BAD_ARCHIVE.
 export async function checkMcpImport(root, m) {
   const bad = (msg) => fail('BAD_ARCHIVE', msg);
@@ -373,7 +431,7 @@ export async function checkMcpImport(root, m) {
     // Un avertissement par emplacement différent.
     const seen = new Map();
     for (const p of places) {
-      const what = whatRuns(p.entry);
+      const what = whatRuns(p.entry).text;
       if (!seen.has(what)) seen.set(what, []);
       seen.get(what).push(p.agent);
     }

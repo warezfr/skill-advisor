@@ -65,6 +65,15 @@ const forms = (S) => ({
   'défaut ${K:-secret}': { command: 'x', env: { K: '${K:-' + S.replace(/}/g, '') + '}' } },
   'json en argument': { command: 'x', args: ['--config', JSON.stringify({ apiKey: S, port: 3 })] },
   'nombre et secret dans env': { command: 'x', env: { PORT: 8080, K: S } },
+  'powershell $env:NOM=': { command: 'powershell', args: ['-Command', "$env:API_KEY='" + S + "'; srv"] },
+  'powershell $NOM = à espaces': { command: 'pwsh', args: ['-Command', "$apiKey = '" + S + "'; srv"] },
+  'cmd set NOM=': { command: 'cmd', args: ['/c', 'set API_KEY=' + S + '&& srv'] },
+  'cmd set "NOM=…"': { command: 'cmd', args: ['/c', 'set "API_KEY=' + S + '" && srv'] },
+  'cmd setx NOM': { command: 'cmd', args: ['/c', 'setx API_KEY ' + quote(S) + ' && srv'] },
+  'export NOM=': { command: 'sh', args: ['-c', 'export API_KEY=' + quote(S) + '; srv'] },
+  'proxy sans schéma': { command: 'x', args: ['--proxy', 'u:' + enc(S) + '@h:80'] },
+  'json auth imbriqué': { command: 'x', args: [JSON.stringify({ auth: { value: S } })] },
+  '--pw': { command: 'x', args: ['--pw', S] },
 });
 const enc = (s) => encodeURIComponent(s);
 // Mot de shell entre guillemets quand le secret en a besoin.
@@ -176,7 +185,7 @@ test('deux secrets différents n’ont jamais le même nom de variable, noms par
   const names = createNames();
   const all = [];
   for (const S of tokens()) for (const e of Object.values(forms(S))) all.push(e);
-  all.push({ command: 'x', args: ['--api-key', '${API_KEY}', '--token', 'b'], env: { API_KEY: 'autre' } });
+  all.push({ command: 'x', args: ['--token', '${API_KEY}', '--api-key', 'b'] });
   names.reserve(all);
   const vars = all.flatMap((e) => scrub(e, 'claude-code', names).vars);
   const values = names.values();
@@ -194,7 +203,7 @@ const putBack = (v, values) => (typeof v === 'string' ? v.replace(/\$\{([A-Za-z_
     : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, putBack(x, values)])) : v);
 // Formes non réversibles : le défaut ${K:-…} devient ${K} ; dans un argument JSON, un secret avec " ou \ est échappé,
 // et la variable remise telle quelle ne l’est pas. Un nombre remplacé revient en texte.
-const oneWay = (n, S) => n === 'défaut ${K:-secret}' || n === 'nombre et secret dans env' || (n === 'json en argument' && /["\\]/.test(S));
+const oneWay = (n, S) => n === 'défaut ${K:-secret}' || n === 'nombre et secret dans env' || ((n === 'json en argument' || n === 'json auth imbriqué') && /["\\]/.test(S));
 
 test('une entrée nettoyée dont on remet les variables redonne l’entrée de départ', () => {
   for (const S of tokens().concat(shaped())) {
@@ -226,5 +235,120 @@ test('long texte hostile : le temps d’analyse reste court', () => {
     scrub({ command: 'x', args: [h], url: h, headers: { Accept: h }, description: h }, 'claude-code');
     const ms = Number(process.hrtime.bigint() - t) / 1e6;
     assert.ok(ms < 1500, h.slice(0, 12) + '… : ' + Math.round(ms) + ' ms');
+  }
+});
+
+// --- Contre-relecture : temps, noms de variables, shells, faux positifs ---
+
+const G = 'ghp_' + 'a1B2c3D4e5F6g7H8i9J0k1L2';
+
+// Motifs répétés : chacun, à la borne (8 Kio), juste au-dessus et à 1 Mio.
+const MOTIFS = ['a', 'aB', 'Aa', 'a1', 'eyJ-', 'eyJ', ';', 'a ${{', '${{ ', '${', '${a', '%a', '$a', '/?', '&a', '?=', '"', '" ', "'\\", '\\', ';&|', ' :', ':', '{"', '["', '"a\\', 'Bearer ', ':@', 'a=', '=', ' ', 'a ', '-', '--key', 'sk-',
+  'sha256-', 'ghp_', '%', '@', '#', 'x.', 'password=', 'token: ', '$env:a=', 'set a=', 'export a=', 'setx a ', '{"auth":', '[', '{', 'u:p@', 'V2', 'ById'];
+const hostile = (m, size) => [m.repeat(Math.ceil(size / m.length)).slice(0, size - 1) + 'x', 'a ' + m.repeat(Math.ceil(size / m.length)).slice(0, size - 4) + 'x'];
+const spent = (fn) => { const t = process.hrtime.bigint(); fn(); return Number(process.hrtime.bigint() - t) / 1e6; };
+
+test('motifs répétés à 8 Kio et à 1 Mio : le temps d’analyse reste court', () => {
+  const slow = [];
+  for (const m of MOTIFS) {
+    for (const size of [8192, 8193, 1 << 20]) {
+      for (const h of hostile(m, size)) {
+        for (const e of [{ command: 'x', args: [h] }, { command: h }, { url: h }]) {
+          const ms = spent(() => scrub(e, 'claude-code'));
+          if (ms > 1000) slow.push(JSON.stringify(m) + ' ' + size + ' ' + Object.keys(e)[0] + ' : ' + Math.round(ms) + ' ms');
+        }
+        if (slow.length > 3) break;
+      }
+    }
+  }
+  assert.deepEqual(slow, []);
+});
+
+test('entrée énorme ou très imbriquée : bornée, remplacée, sans erreur', () => {
+  const big = { command: 'x', args: Array.from({ length: 5000 }, (_, i) => 'eyJ-'.repeat(2047) + i) };
+  assert.ok(spent(() => { scrub(big, 'claude-code'); describe(big); }) < 3000, 'total par entrée borné');
+  const deep = JSON.parse('{"command":"x","meta":' + '['.repeat(20000) + '"' + G + '"' + ']'.repeat(20000) + '}');
+  const names = createNames();
+  names.reserve([deep]);
+  const out = scrub(deep, 'claude-code', names).entry;
+  assert.equal(out.command, 'x');
+  assert.ok(!JSON.stringify(out).includes(G));
+  describe(deep);
+  const chain = scrub({ command: 'x', args: ['a='.repeat(4000) + G] }, 'claude-code');
+  assert.ok(!JSON.stringify(chain.entry).includes(G));
+  const long = 'x'.repeat(8193);
+  assert.ok(!JSON.stringify(scrub({ command: 'x', args: [long] }, 'claude-code').entry).includes(long), 'au-delà de 8 Kio : remplacé en entier');
+  assert.ok(!maskIdentity(long).includes('xxxx'));
+});
+
+test('un nom déjà référencé, sous toutes ses formes, n’est pas repris pour une autre valeur', () => {
+  const table = {
+    '$NOM': [{ args: ['--a', '$MCP_TOKEN', G] }, 'MCP_TOKEN'],
+    '%NOM%': [{ args: ['%MCP_TOKEN%', G] }, 'MCP_TOKEN'],
+    '${NOM:-}': [{ args: ['${MCP_TOKEN:-}', G] }, 'MCP_TOKEN'],
+    '${{ secrets.NOM }}': [{ args: ['${{ secrets.MCP_TOKEN }}', G] }, 'MCP_TOKEN'],
+    env_vars: [{ env_vars: ['API_KEY'], args: ['--api-key', G] }, 'API_KEY'],
+    env_keys: [{ env_keys: ['API_KEY'], args: ['--api-key', G] }, 'API_KEY'],
+    bearer_token_env_var: [{ bearer_token_env_var: 'MCP_TOKEN', headers: { Authorization: 'Bearer ' + G } }, 'MCP_TOKEN'],
+    env_http_headers: [{ env_http_headers: { 'X-A': 'MCP_TOKEN' }, args: [G] }, 'MCP_TOKEN'],
+    'env.NOM = référence': [{ env: { MCP_TOKEN: '${OTHER}' }, args: [G] }, 'MCP_TOKEN'],
+    'envs en liste': [{ envs: ['MCP_TOKEN=${OTHER}'], args: [G] }, 'MCP_TOKEN'],
+    'sh -c $NOM': [{ command: 'sh', args: ['-c', 'echo $API_KEY; srv --api-key ' + G] }, 'API_KEY'],
+  };
+  for (const [n, [e, name]] of Object.entries(table)) {
+    const s = scrub(e, 'claude-code');
+    assert.ok(s.vars.length && !s.vars.includes(name), n + ' : ' + s.vars.join());
+  }
+  assert.deepEqual(scrub({ args: ['--api-key', G], env: { API_KEY: 'autre' } }, 'claude-code').entry.env, { API_KEY: '${API_KEY}' });
+  assert.deepEqual(scrub({ env: { K: 'v1' } }, 'claude-code').entry.env, { K: '${K}' });
+});
+
+test('shells : set, setx, export et les variables de PowerShell', () => {
+  const P = 'Hunter2pass';
+  for (const a of ["$env:API_KEY='" + P + "'; srv", '$env:API_KEY = "' + P + '"; srv', "$API_KEY='" + P + "';srv", '$token = ' + P, 'set API_KEY=' + P + '&& srv', 'setx API_KEY ' + P,
+    'setx /M API_KEY "' + P + '"', 'export API_KEY=' + P + ' && srv']) {
+    const e = { command: 'powershell', args: ['-Command', a] };
+    assert.ok(!JSON.stringify(scrub(e, 'claude-code').entry).includes(P), a);
+    assert.ok(!JSON.stringify(describe(e)).includes(P), 'écran ' + a);
+  }
+});
+
+test('faux positifs de la contre-relecture : l’entrée ressort identique', () => {
+  const same = [
+    { command: 'npx', args: ['srv', '/Users/bob/Library/Application Support/Code2Projects', '~/My Projects/Src2Main', 'C:\\Program Files\\Server2Data\\x'] },
+    { command: 'x', args: ['/var/folders/x9/8kq2vJd0Tn3pLm5rWs7YbHc40000gn/T/x', 'getUserAccountSettingsV2ById'] },
+    { command: 'docker', args: ['run', '-u', '1000:staff', 'img'] },
+    { command: 'x', args: ['--auth', 'none', '--auth=oauth2', '--auth', 'basic', 'Basic', 'usage'] },
+    { command: 'x', args: ['--monkey', 'banana', '--keystroke', 'enter', '--turkey-mode', 'on'] },
+    { command: 'x', oauth: { callbackPort: 8080, enabled: true }, timeoutSeconds: 60, autoStart: true },
+    { command: 'x', description: 'API key: required', title: 'token: optional' },
+  ];
+  for (const e of same) {
+    const s = scrub(e, 'claude-code');
+    assert.equal(JSON.stringify(s.entry), JSON.stringify(e));
+    assert.equal(describe(e).secrets, 0, JSON.stringify(e));
+  }
+});
+
+test('ce qui doit toujours partir, à côté des exceptions', () => {
+  const P = 'Hunter2pass';
+  for (const e of [
+    { command: '/usr/local/bin/srv --token ' + P }, { command: 'sh', args: ['-c', '/usr/bin/srv --token ' + P] },
+    { command: 'x', args: ['--proxy', 'u:' + P + '@h:80'] }, { command: 'x', args: ['--proxy=u:' + P + '@h:80'] },
+    { command: 'x', args: ['{"auth":{"value":"' + P + '"}}'] }, { command: 'x', args: ['{"credentials":[{"v":"' + P + '"}]}'] },
+    { command: 'x', args: ['--pw', P] }, { command: 'x', args: ['Basic', 'dXNlcjpIdW50ZXIycGFzcw==', 'YTpi'] },
+    { command: 'x', credentials: { pin: 12345678 } }, { command: 'x', password: 12345678 }, { command: 'x', meta: { n: 'Hunter2pass' } },
+    { command: 'x', title: 'token=' + P }, { command: 'x', description: 'password: ' + P },
+  ]) {
+    const out = JSON.stringify(scrub(e, 'claude-code').entry);
+    for (const v of [P, 'dXNlcjpIdW50ZXIycGFzcw', '12345678']) assert.ok(!out.includes(v), JSON.stringify(e) + ' → ' + out);
+  }
+  for (const k of ['apikey', 'APIKEY', 'privatekey', 'secretkey', 'x-apikey', 'apiKey', 'OPENAIKEY', 'X-TickDB-Key', 'subscriptionKey', 'key', 'api_keys']) {
+    assert.ok(!JSON.stringify(scrub({ command: 'x', args: ['--' + k, P] }, 'claude-code').entry).includes(P), k);
+  }
+  for (const e of [{ env: { [G]: '1' } }, { headers: { [G]: 'x' } }, { meta: { [G]: { a: 1 } } }]) {
+    const s = scrub(e, 'claude-code');
+    assert.ok(!JSON.stringify(s).toUpperCase().includes(G.toUpperCase()), JSON.stringify(s));
+    assert.ok(!JSON.stringify(describe(e)).toUpperCase().includes(G.toUpperCase()));
   }
 });
