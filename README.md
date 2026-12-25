@@ -98,13 +98,13 @@ All screenshots show the real application on a test machine with four agents: Cl
 
 ### 1. My machine
 
-"Ma machine" counts your skills and agents, the updates, the skills to review and the context they cost. The list below says what needs your attention first.
+"Ma machine" counts your skills and agents, the updates, the skills to review and the context they cost. The list below says what needs your attention first. Each point offers actions, such as disable, uninstall, repair a link or keep your version.
 
 ![My machine](docs/assets/screenshots/01-ma-machine.png)
 
 ### 2. Advice: a goal, then a few questions
 
-"Conseil" (Advice) offers 17 goals: a website, an application, data analysis, a backend, tests, security, documents and more. Then it asks a few short questions about your project. The panel on the right keeps your answers.
+"Conseil" (Advice) offers 17 goals: a website, an application, data analysis, a backend, tests, security, documents and more. Then it asks a few short questions about your project. The panel on the right keeps your answers. You can also search 112 scenarios, such as a landing page or a macOS app.
 
 | Goal | Questions |
 |---|---|
@@ -157,7 +157,7 @@ Skill Advisor knows 78 agents and finds the ones installed on your machine. Choo
 
 ### 8. Search, in light or dark
 
-"Recherche" (Search) looks among the 1,551 most installed skills, with filters by project type, installs and warnings. The screen shows the date and the source of the base: "Base du 12/11/2026 · copie fournie" means the copy shipped with the application. The moon button switches to the dark theme.
+"Recherche" (Search) looks among 1,862 skills, with filters by project type, installs and warnings. The screen shows the date and the source of the base: "Base du 24/12/2026 · copie fournie" means the copy shipped with the application. The moon button switches to the dark theme.
 
 | Search | Dark theme |
 |---|---|
@@ -198,9 +198,9 @@ The 11 rules look for: download-and-run commands, hidden code, prompt injection,
 
 ## The catalogue
 
-- 242 rated skills in 16 project types feed the advice. Each has a score, an install count, the stars of its repository and its warnings. A warning never removes a skill from the list: it is shown, and you decide.
-- The search covers the 1,551 most installed skills of the 92,899 listed by skills.sh.
-- The base is a copy dated 12 November 2026, shipped with the application.
+- 618 rated skills in 16 project types feed the advice. Each has a score, an install count, the stars of its repository and its warnings. A warning never removes a skill from the list: it is shown, and you decide.
+- The search covers 1,862 of the 92,899 skills listed by skills.sh: the most installed ones, plus the ones picked for the scenarios.
+- The base is a copy dated 24 December 2026, shipped with the application.
 - Read it here: [catalog/CATALOGUE.md](catalog/CATALOGUE.md) (in French). Raw data: [catalog/catalog.json](catalog/catalog.json).
 
 ## Tested systems

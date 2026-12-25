@@ -101,8 +101,13 @@
 
 <div class="scrim" id="scrim" hidden></div>
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
+  <span class="drawer-grip" aria-hidden="true"></span>
   <header class="drawer-head">
     <h2 class="h2" id="drawer-title"></h2>
+    <!-- Détail seulement (tiroir.js) : note et ajout quand l'en-tête est replié, puis les skills voisins. -->
+    <span class="dt-h-extra" id="drawer-extra" hidden></span>
+    <div class="dt-h-nav" id="drawer-nav" role="group" aria-label="Skills voisins" hidden></div>
+    <p class="vh" id="drawer-status" role="status"></p>
     <button type="button" class="btn quiet drawer-close" id="drawer-close" aria-label="Fermer le détail"></button>
   </header>
   <div class="drawer-body" id="drawer-body"></div>

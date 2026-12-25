@@ -103,6 +103,20 @@ select.fld { padding-right: 8px; }
 
 /* ---------- détail (tiroir) ---------- */
 .dt { display: grid; gap: 8px; }
+/* Ligne d'origine du détail ouvert. Le fond et le filet débordent en ombre : rien ne se décale. */
+[data-row].is-held, .cf-row.is-held, .ct-row.is-held { background: var(--accent-soft); box-shadow: -8px 0 0 var(--accent-soft), -10px 0 0 var(--accent), 8px 0 0 var(--accent-soft); }
+tr.gs-r.is-held { background: var(--accent-soft); }
+/* Sur la ligne tenue et sous le voile, le texte secondaire monte d'un cran pour rester lisible (4,5:1). */
+.is-held .mut, .is-held .gs-src { color: var(--ink-2); }
+/* Tableau : la première cellule porte la case à cocher, le filet se pose dans la marge du conteneur (4 px pris et rendus). */
+.gs-tablewrap { margin-left: -4px; padding-left: 4px; }
+tr.gs-r.is-held > :first-child, tr.gs-r.was-held > :first-child { position: relative; }
+tr.gs-r.is-held > :first-child::before, tr.gs-r.was-held > :first-child::before { content: ""; position: absolute; left: -4px; top: 0; bottom: 0; width: 2px; background: var(--accent); box-shadow: 2px 0 0 var(--accent-soft); }
+tr.gs-r.was-held > :first-child::before { opacity: 0; animation: dt-unheld 600ms var(--ease); }
+@keyframes dt-unheld { from { opacity: 1; } }
+[data-row].was-held, .cf-row.was-held, .ct-row.was-held, tr.gs-r.was-held { transition: background-color 600ms var(--ease), box-shadow 600ms var(--ease); }
+@media (forced-colors: active) { [data-row].is-held, .cf-row.is-held, .ct-row.is-held, tr.gs-r.is-held { outline: 2px solid Highlight; outline-offset: -2px; } }
+
 .dt-name { margin: 8px 0 0; font-size: 1.5rem; font-weight: 500; overflow-wrap: anywhere; color: var(--ink); }
 .dt-src { margin: 0; }
 .dt-desc { margin: 12px 0 0; line-height: 1.6; }
@@ -201,11 +215,47 @@ select.fld { padding-right: 8px; }
 .hm-ss { font-size: 12px; }
 .hm-sec { margin-top: 40px; }
 .hm-sec .h2 { margin: 0 0 8px; }
-.hm-is { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 10px 0; }
-.hm-is .bdg { justify-self: start; }
+.hm-is { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 6px 16px; align-items: start; padding: 12px 0; }
+.hm-is .bdg { justify-self: start; margin-top: 3px; }
 .hm-is-t { min-width: 0; }
 .hm-is-l { margin: 0; font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
 .hm-is-d { margin: 0; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.hm-iss .hm-is + .hm-more, .hm-iss .hm-more { padding: 8px 0 8px 128px; }
+/* Remèdes : un bouton principal, un second discret, « Autres actions », puis le lien « Voir ». */
+.hm-acts { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.hm-acts .btn { min-height: 36px; padding: 0 12px; font-size: 13.5px; }
+.hm-see { min-height: 36px; font-size: 13.5px; }
+.hm-mw { position: relative; display: inline-flex; }
+.hm-menu {
+  position: absolute; top: calc(100% + 4px); right: 0; z-index: 20; display: flex; flex-direction: column; min-width: 220px; padding: 4px;
+  border: 1px solid var(--line-2); border-radius: var(--r2); background: var(--bg); box-shadow: 0 8px 24px rgb(0 0 0 / .16);
+}
+.hm-menu button { min-height: 40px; padding: 0 12px; border: 0; border-radius: var(--r1); background: transparent; color: var(--ink); font-size: 14px; text-align: left; }
+.hm-menu button:hover, .hm-menu button:focus-visible { background: var(--bg-2); }
+/* Confirmation et erreur : sous le texte de la ligne, sur toute la largeur restante. */
+.hm-cf { grid-column: 2 / -1; }
+/* Trait rouge pour un geste qui efface ou remplace ; neutre pour les autres. */
+.hm-cf:not(.is-danger) { border-left-color: var(--line-2); }
+.hm-err { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--bad); }
+.hm-gl { margin: 4px 0 8px; padding-left: 20px; font-size: 13.5px; line-height: 1.6; }
+.hm-safe { margin: 0 0 4px; }
+.hm-safe p { margin: 0; }
+.hm-safe .cfm { margin-top: 8px; }
+.hm-msg { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 12px; padding: 10px 16px; border-radius: var(--r1); background: var(--bg-2); }
+.hm-msg p { margin: 0; font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
+.hm-msg.is-ask { border-left: 2px solid var(--bad); }
+.hm-msg-a { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+.hm-busy { margin: 0 0 12px; font-size: 14px; }
+.hm-alert { margin: 0 0 12px; }
+.hm-relus { margin-top: 8px; }
+.hm-relus p { margin: 0; }
+.hm-relus .lnk { min-height: 36px; font-size: 13.5px; }
+.hm-ru { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 0; }
+.hm-ru .sub { min-width: 0; font-size: 13.5px; overflow-wrap: anywhere; }
+@media (pointer: coarse) {
+  .hm-acts .btn, .hm-see, .hm-menu button, .hm-more .lnk, .hm-relus .lnk, .hm-ru .btn, .hm-msg .btn, .hm-safe .btn, .hm-cf .btn, .hm-safe .cfm .btn { min-height: 44px; }
+  .hm-see, .hm-more .lnk, .hm-relus .lnk { min-width: 44px; }
+}
 .hm-row {
   display: grid; grid-template-columns: 40px minmax(0, 1fr) auto 20px; align-items: center; column-gap: 16px;
   width: calc(100% + 16px); min-height: 72px; margin: 0 -8px; padding: 12px 8px;
@@ -227,8 +277,13 @@ select.fld { padding-right: 8px; }
   .hm-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hm-stat:nth-child(3) { padding-left: 0; border-left: 0; }
   .hm-stat:nth-child(n + 3) { border-top: 1px solid var(--line); }
-  .hm-is { grid-template-columns: minmax(0, 1fr) auto; }
+  .hm-is { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .hm-is .bdg { grid-column: 1 / -1; }
+  .hm-acts, .hm-cf { grid-column: 1 / -1; }
+  /* Menu dans le flux, sur sa propre ligne : il ne sort jamais de l’écran. */
+  .hm-mw { display: contents; }
+  .hm-menu { position: static; order: 1; flex: 1 0 100%; box-shadow: none; }
+  .hm-iss .hm-is + .hm-more, .hm-iss .hm-more { padding-left: 0; }
 }
 
 /* ---------- Mes skills : vue dense ---------- */
@@ -365,3 +420,7 @@ select.fld { padding-right: 8px; }
   .gs-table:not(.gs-grid) { min-width: 580px; }
 }
 @media (max-width: 900px) { .gs-all { margin-left: 0; } }
+
+/* Résultats d'un scénario : son nom et le retour aux réponses, au-dessus de la liste. */
+.rs-scen { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 12px 0 0; }
+.rs-few { margin: 12px 0 16px; }

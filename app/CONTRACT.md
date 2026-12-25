@@ -36,6 +36,7 @@ npm start [-- <options>]
 - `~/.skill-advisor/settings.json`: `{ "version": 1, "custom": [{ "id": "custom-1", "name": "...", "dir": "/abs/path" }], "hidden": ["agent-id"], "targets": ["agent-id"] }`
 - `~/.skill-advisor/backups/<YYYYMMDD-HHMMSS>-<name>/`: the main copy in `<name>/`, every other distinct real copy that was removed in `copies/<n>/<name>/`, and `meta.json` = `{ "id", "name", "src", "agents": [id], "at": ISO date, "size": bytes, "places": [{ "agent", "off", "copy" }], "skipped": [path], "lock" }`. Links inside the skill are followed; links leaving the skill, broken links and cycles are skipped and listed in `skipped`. Over 200 MB or 100000 entries: refused (`BACKUP_FAILED`). The backup `id` is the folder name (UTC time). Restore puts each copy back where it came from and refuses (`EXISTS`) when a destination exists.
 - `~/.skill-advisor/disabled/<agentId>/<name>`: the skill folder or link moved out of the agent folder while disabled.
+- `~/.skill-advisor/reviewed.json` (0600, atomic writes): what the user marked as reviewed, `{ "version": 1, "items": [{ "kind", "name", "hash", "agent"?, "shared"? }] }`, 2000 entries at most (oldest dropped). Stale marks (skill gone, content changed, update applied) are removed at the next write of the file, never during a read; a skill with a disabled copy, or a folder name held by two rows, keeps its marks. A missing or damaged file, or a bad entry, counts as no mark; a file over 2 MB counts as damaged. Duplicate marks: the last one counts. Before the first write over a damaged or oversized file (or one with a bad entry), it is moved to `reviewed.json.bak` (0600, one only, replaced). It is not part of the full configuration backup (`config-backups.mjs` saves only the parts it names).
 
 ## Module interfaces (`app/lib/`)
 
@@ -56,7 +57,8 @@ All functions are `async`, take an options object, and use `opts.home` (default 
 ```
 Agent  = { id, name, detected: bool, top: bool, universal: bool, globalDir: string|null, projectDir: string|null, custom: bool, hidden: bool, target: bool, count: number }
 Row    = { id, name, src, real: bool, st: "ok"|"maj"|"ng", on: bool, ag: { [agentId]: "ok"|"div"|"ko" }, chars: number|null, desc: string|null, warn: 0|1|2, note: number|null,
-           scan: { verdict, findings: [{ rule, sev, label, file, line, excerpt }] } | null, path: string, scope: "global"|"project", diff?: { from, to, scan: { level: 0|2, text } } }
+           scan: { verdict, findings: [{ rule, sev, label, file, line, excerpt }] } | null, path: string, scope: "global"|"project", diff?: { from, to, scan: { level: 0|2, text } },
+           reviewed?: { risk: bool, copy: [agentId], update: hash|null }, mark?: { risk?: hash|null, copy?: { [agentId]: hash|null } }, ambiguous?: true, copies?: [agentId], fix?: { [agentId]: "relink"|"unlink" } }   (reviewed, mark, ambiguous and fix: global rows only, see "Repair and « relu »")
 Backup = { id, label, note, origin: "remove"|"manual"|"import"|"replace", at, size, items: [{ name, src, agents: [id], verdict }], name, src, agents: [id] }
 State  = { mode: "live", os: "mac"|"win"|"linux", home, cwd, agents: Agent[], mine: Row[], backups: Backup[], settings }
 ```
@@ -88,7 +90,7 @@ State  = { mode: "live", os: "mac"|"win"|"linux", home, cwd, agents: Agent[], mi
 
 ## HTTP API (`app/server.mjs`)
 
-All requests to `/api/*` need the header `X-SA-Token: <token>`, a `Host` header equal to `127.0.0.1:<port>` or `localhost:<port>`, and, when an `Origin` header is present, an origin equal to `http://127.0.0.1:<port>` or `http://localhost:<port>`. Otherwise: `403 { "error": "forbidden" }`. Bodies: JSON, at most 1 MB. Errors: `{ "error": "<code>", "message": "<French text>" }`: 400 (`BAD_ARCHIVE`, `BAD_INPUT`, `BAD_JSON`, `BAD_NAME`, `BAD_SOURCE`), 403 (`forbidden`), 404 (`NOT_FOUND`, `SOURCE_NOT_FOUND`), 409 (`EXISTS`, `ROUGE`, `SHARED`), 413 (`TOO_LARGE`), 415 (`UNSUPPORTED_TYPE`), 500 (`INTERNAL`, `CLI_FAILED`, `BACKUP_FAILED`), 502 (`GITHUB_LIMIT`, `NETWORK`).
+All requests to `/api/*` need the header `X-SA-Token: <token>`, a `Host` header equal to `127.0.0.1:<port>` or `localhost:<port>`, and, when an `Origin` header is present, an origin equal to `http://127.0.0.1:<port>` or `http://localhost:<port>`. Otherwise: `403 { "error": "forbidden" }`. Bodies: JSON, at most 1 MB. Errors: `{ "error": "<code>", "message": "<French text>" }`: 400 (`BAD_ARCHIVE`, `BAD_INPUT`, `BAD_JSON`, `BAD_NAME`, `BAD_SOURCE`), 403 (`forbidden`), 404 (`NOT_FOUND`, `SOURCE_NOT_FOUND`), 409 (`EXISTS`, `ROUGE`, `SHARED`, `NOT_REPAIRABLE`), 413 (`TOO_LARGE`), 415 (`UNSUPPORTED_TYPE`), 500 (`INTERNAL`, `CLI_FAILED`, `BACKUP_FAILED`), 502 (`GITHUB_LIMIT`, `NETWORK`).
 
 | Method, path | Body | Response |
 |---|---|---|
@@ -99,10 +101,12 @@ All requests to `/api/*` need the header `X-SA-Token: <token>`, a `Host` header 
 | `POST /api/skills/install` | `{ items: [{ source, skill }], agents: [id], scope: "global"\|"project" }` | `{ installed: [name], skipped: [name], failed: [{ name, message }], state }` |
 | `POST /api/skills/remove` | `{ names: [name], agents?: [id], backup: bool }` | `{ removed: [name], backups: [Backup], failed, state }` |
 | `POST /api/skills/update` | `{ names?: [name], force?: [name] }` | `{ updated: [name], held: [name], failed, state }` |
+| `POST /api/skills/repair` | `{ name, agent, mode: "relink"\|"unlink"\|"align" }` | `{ repaired: { name, agent, mode, backup: id\|null }, warnings?: [text], state }` (see "Repair" below) |
+| `POST /api/reviewed` | `{ kind: "risk"\|"copy"\|"update", name, agent?, hash (required when `on`), on: bool }` | `{ state }` (see "Reviewed" below) |
 | `GET /api/skills/check` | – | `{ outdated: [{ name, scanNew: null }] }` (the new content is checked during `update`, which holds a `rouge` version back) |
 | `POST /api/skills/disable` | `{ names: [name], agents?: [id] }` | `{ done: [name], failed, state }` |
 | `POST /api/skills/enable` | `{ names: [name], agents?: [id] }` | `{ done: [name], failed, state }` |
-| `POST /api/backups/restore` | `{ id, force?: [name] }` | `{ state }`; `409 { error: "ROUGE", message, names }` when an item is rouge and not in `force` |
+| `POST /api/backups/restore` | `{ id, force?: [name], over?: "link" }` (see "Restore over a link") | `{ state }`; `409 { error: "ROUGE", message, names }` when an item is rouge and not in `force` |
 | `POST /api/backups/delete` | `{ id }` | `{ state }` |
 | `POST /api/backups/create` | `{ names: [name], label?, note? }` | `{ backup, failed, state }` |
 | `POST /api/backups/apply` | `{ id, names?: [name], agents: [id], conflict: "skip"\|"replace", force?: [name] }` | `{ applied: [{ name, agent }], skipped: [{ name, agent, reason }], failed: [{ name, agent, message }], backups: [Backup], warnings: [text], state }` |
@@ -179,7 +183,11 @@ These rules replace any earlier text they contradict. Review findings are in `do
 - After an update, the set of agents that see the skill is exactly the set from before the update: no agent gains it.
 - The new version is resolved into a temporary folder and checked before anything is written. `rouge` and not in `force` → `held` (no write, no rollback needed).
 - `names` are folder names; a skill whose lock name differs from its folder name updates correctly.
-- `GET /api/skills/preview?name=<folder>` → `{ name, files: [{ path, status: "added"|"removed"|"changed", added, removed }], scan: { verdict, findings }, scanOld: { verdict }, same: boolean }`, computed from the temporary folder against the installed content. The "Ce qui change" drawer shows this.
+- `POST /api/skills/enable` with `agents` re-enables those agents only: each own-folder agent listed gets its disabled entry back, and the shared folder is re-enabled only when `shared` or an agent that reads it is listed. Without `agents`, every disabled entry comes back.
+- `GET /api/skills/preview` lists in `files` what lines cannot show, as a label in parentheses at the end of `path`: executable bit (not on Windows), link (internal links are followed and their content compared; a link that leaves the folder or is broken is not), special file (never opened), `.git/` (one entry, `path` = `.git/ (dossier caché de git)`). Over 5,000 entries or 200 MB per version: `400 BAD_INPUT`. `treeHash` refuses (`BAD_INPUT`) over 5,000 entries read behind folder links.
+- Restore over a link: with `over: "link"`, a saved copy whose place holds the skill link (`…/skills/<name>` or `…/universal/<name>`) that leads to the shared copy replaces that link (`swapIn`), after every check, red pattern included (`ROUGE` without `force`). The shared copy and the other agents are never touched, and on failure the link stays. Anything else at that place, or no `over`: `EXISTS`. This is how the page undoes `align`; it does not call `/api/skills/remove` first.
+- The online search data is refused (the shipped copy is used) unless in every row installs and trend are finite numbers, and score and warning level finite numbers or `null`.
+- `GET /api/skills/preview?name=<folder>` → `{ name, hash, files: [{ path, status: "added"|"removed"|"changed", added, removed }], scan: { verdict, findings }, scanOld: { verdict }, same: boolean }`, computed from the temporary folder against the installed content. `hash` is the fingerprint of the new version (64 lowercase hex characters, `reviewHash`), or `null` when the new version cannot carry a mark (a link leaves its folder, or it is over the limits). The "Ce qui change" drawer shows this.
 
 ### Backups
 
@@ -346,3 +354,49 @@ Hardening after the ECC review (16/11/2026):
 - The MCP backup made before a replace keeps the replaced values (0600, local), so the replace can be undone.
 - If a marketplace added from a recipe registers under another name, it is removed again and nothing is installed.
 - The interface has no « reinstall all » button. Each click on « Réinstaller » is the consent for the source shown, because Gemini CLI receives `--consent`. `Backup` of kind `config` = `{ id, kind: "config", label, note, origin, at, size, parts, items: [] }`.
+
+## Repair and « relu » (25/12/2026)
+
+`name` is the folder name of the skill (last segment of `Row.path`). The server computes every path; none comes from the request. Skills installed for the user only, never project or plugin skills; the folder of a custom agent may be outside the home folder, and it is then written where it is. Error messages hold no file path.
+
+**Fingerprint** (`reviewScan` / `reviewHash` in `util.mjs`; `treeHash` gives the same output as before, backups use it). The root is resolved when it is a link; no inner link is followed: a link counts by its path and target, a file by its path, content (read in chunks) and executable bit (not on Windows), a special file by its path and type. Fields carry their length. Limits: 50 MB and 5,000 entries; over them, or on a read error, there is no fingerprint (so `align` is refused there with `BACKUP_FAILED`). For the state, fingerprints are cached in memory per folder; the content is read again only when the `lstat` walk (path, type, size, mtime, ctime, mode, link targets) changes. A link that leaves the folder (broken ones included, by their written target) means the skill cannot carry a `risk` or `copy` mark, and an earlier mark no longer holds. `align` compares the two copies with this fingerprint.
+
+`ag` says `div` only when `SKILL.md` differs: a copy that differs by another file alone is shown `ok` (existing behaviour), though `align` accepts it.
+
+### Repair
+
+`POST /api/skills/repair` (`app/lib/repair.mjs`, write queue). Only agents with their own skills folder (known or custom).
+
+| Mode | Required on disk | What happens | `backup` |
+|---|---|---|---|
+| `relink` | the entry is a skill link without `SKILL.md` at its end, and `~/.agents/skills/<name>/SKILL.md` exists | the link is replaced by a link (junction on Windows) to the shared copy; the old link stays if the new one cannot be made | `null` |
+| `unlink` | the entry is a broken skill link | the link alone is removed, never its target | `null` |
+| `align` | the entry is a real folder with `SKILL.md`, the shared copy exists, and their contents differ (all files, not only `SKILL.md`) | a backup of the agent copy (origin `replace`) first, then the folder is replaced by a link to the shared copy | the backup id |
+
+- `align` is refused (`NOT_REPAIRABLE`, « Cette copie contient des liens vers d’autres dossiers… ») when the backup would leave something out: a link leaving the folder, a broken link, a link loop, a special file, even as `SKILL.md`. Nothing is changed and no backup is left.
+- A skill link is a link whose target ends with `…/skills/<name>` or `…/universal/<name>`. Other links are never touched.
+- The state is checked again just before writing.
+- Refused, nothing written: `NOT_REPAIRABLE` 409 (the disk does not match the mode, the agent reads the shared folder, or its folder is the shared folder through a link); `NOT_FOUND` (unknown agent, or the agent has no such entry: this is the answer for a project skill); `BAD_NAME`; `BAD_INPUT` (unknown mode); `BACKUP_FAILED` (the backup failed, nothing changed); `WRITE_FAILED`.
+- A backup made by `align` is restored with `over: "link"` (see "Restore over a link"). Without it the place must be free (`EXISTS`).
+- `align` that fails after its backup removes that backup when the agent copy is unchanged; otherwise the backup is kept and the message says so.
+
+### Reviewed
+
+`POST /api/reviewed` (`app/lib/reviewed.mjs`, write queue). `on: true` records, `on: false` forgets; `on` is required. `hash` (64 lowercase hex characters) is required with `on: true` for the three kinds, not asked with `on: false`.
+
+- `risk`: « Relu, je le garde » for a risky skill. `hash` is `mark.risk`; the server computes the fingerprint of the folder the inventory reads (`Row.path`).
+- `copy` (`agent` required): « Garder cette copie ». `hash` is `mark.copy[agent]`, one value for the agent copy and the shared copy together; both must still match.
+- `update`: « Garder ma version ». `hash` is the one returned by `GET /api/skills/preview`; it is not checked against the disk (it is the new version). It does not change `update`: a version with a risk pattern is still held without `force`.
+- `409 CHANGED` (« Le contenu a changé depuis l’affichage. Relisez-le avant de le garder. »): `hash` differs from the present content, nothing written (`risk`, `copy`).
+- `409 AMBIGUOUS` (« Deux skills différents portent ce nom de dossier. Gérez-les depuis Mes skills. »): two global rows have this folder name; they carry `ambiguous: true`.
+- Refused: `NOT_FOUND` (unknown skill, plugin skill, or no own copy to compare); `BAD_INPUT` (project skill, bad `kind`, `on` or `hash`; content that cannot carry a mark: a link leaving the folder, over the limits, unreadable); `BAD_NAME`.
+
+### State
+
+Every row of `mine` with `scope: "global"` gains (project rows do not):
+
+- `reviewed: { risk: bool, copy: [agentId], update: hash|null }`. `risk` and `copy` are true only when the recorded fingerprint matches the present content; `update` is the recorded hash as it is, and the interface compares it with the preview. A failure never breaks the state.
+- `mark` (absent when empty): what the page can mark, with the fingerprint to send back. `risk` only on a row whose local check gives a high warning (`warn: 2`); `copy` only for agents whose `ag` value is `div`. `null`: cannot be marked (link leaving the folder, over the limits).
+- `ambiguous: true`: two global rows share this folder name.
+- `copies: [agentId]` (ambiguous rows only): the agents that hold this row's copy (same front matter name at their place, plus the readers of the shared folder when the row comes from it). The agent at the row's own place is always listed; an agent of `ag` that no row of the folder holds (broken link) is listed on each of them. `ag` stays filled by folder name, so it mixes both rows; the page uses `copies` to name the copies a gesture touches.
+- `fix: { [agentId]: "relink"|"unlink" }`: only gestures `repair` accepts. An agent whose `ag` value is `ko` is listed when its entry is a skill link that leads to nothing and its folder is not the shared folder: `relink` when the shared copy exists, else `unlink`. No entry for any other link, or for a link that still leads to a folder; `{}` otherwise.

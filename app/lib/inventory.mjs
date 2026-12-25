@@ -10,7 +10,8 @@ import { catalogInfo as catalogOf } from './catalog.mjs';
 import { mcpState } from './mcp.mjs';
 import { pluginState } from './plugins.mjs';
 import { verbsOf } from './plugins-cli.mjs';
-import { AGENT_RE, NAME_RE, disabledDir, homeOf, keyIn, lockPath, lstatOrNull, osName, readJson, saDir, scanOf, sharedDir, statOrNull } from './util.mjs';
+import { addReviewed } from './reviewed.mjs';
+import { AGENT_RE, NAME_RE, disabledDir, frontName, homeOf, keyIn, lockPath, lstatOrNull, osName, readJson, realish, saDir, scanOf, sharedDir, skillLink, statOrNull, within } from './util.mjs';
 
 const CATALOG = fileURLToPath(new URL('../../catalog/catalog.json', import.meta.url));
 const PACKAGE = fileURLToPath(new URL('../../package.json', import.meta.url));
@@ -83,6 +84,17 @@ async function readDisabled(home) {
     }
   }
   return out;
+}
+
+// Geste de réparation que repair.mjs acceptera pour ce lien cassé, ou null. Mêmes règles : lien posé pour un skill,
+// qui ne mène plus à rien, hors d'un dossier d'agent qui serait le dossier partagé.
+async function fixOf(dir, shared, name) {
+  if (!dir || !NAME_RE.test(name)) return null;
+  const at = path.join(dir, name);
+  if (!(await skillLink(at, name)) || (await statOrNull(at))) return null;
+  const own = await realish(dir), common = await realish(shared);
+  if (within(own, common) || within(common, own)) return null;
+  return (await statOrNull(path.join(shared, name, 'SKILL.md')))?.isFile() ? 'relink' : 'unlink';
 }
 
 export async function getState(opts = {}) {
@@ -210,6 +222,43 @@ export async function getState(opts = {}) {
     if (r.off && Object.keys(r.ag).length === 0) r.on = false;
     delete r.off; delete r._extra;
   }
+  // Skills personnels : ce qui a été relu, et la réparation possible de chaque lien cassé.
+  const personal = mine.filter((r) => r.scope === 'global');
+  const dirs = new Map(ownDirs.map((a) => [a.id, a.dir]));
+  for (const r of personal) {
+    r.fix = {};
+    const broken = Object.keys(r.ag).filter((id) => r.ag[id] === 'ko');
+    for (const id of broken) {
+      const mode = await fixOf(dirs.get(id), shared, path.basename(r.path));
+      if (mode) r.fix[id] = mode;
+    }
+  }
+  await addReviewed(home, personal, dirs);
+  // Deux skills pour un nom de dossier : ag mêle leurs agents. copies cite ceux qui tiennent cette copie (même nom
+  // de front matter à leur place), lecteurs du dossier partagé compris quand la ligne en vient.
+  // Lecteurs du dossier partagé détectés compris : certains gardent aussi des skills dans leur propre dossier (Cursor).
+  const holders = ownDirs.concat(infos.filter((a) => det.has(a.id) && readsShared(a) && a.globalSkillsDir && a.globalSkillsDir !== shared)
+    .map((a) => ({ id: a.id, dir: a.globalSkillsDir })));
+  const nameAt = async (dir) => frontName(await readOrNull(path.join(dir, 'SKILL.md')));
+  const twins = personal.filter((x) => x.ambiguous);
+  for (const r of twins) {
+    const folder = path.basename(r.path), mineName = await nameAt(r.path);
+    const copies = new Set(path.dirname(r.path) === shared ? sharedReaders : []);
+    for (const a of holders) {
+      // La place de la ligne compte toujours, même sans nom de front matter.
+      const at = path.join(a.dir, folder);
+      if (at === r.path || (mineName !== null && (await nameAt(at)) === mineName)) copies.add(a.id);
+    }
+    r.copies = [...copies];
+  }
+  // Ce qu'aucune ligne du dossier ne tient (lien cassé) reste cité : un geste sur ce dossier le touche.
+  for (const r of twins) {
+    const same = twins.filter((x) => path.basename(x.path) === path.basename(r.path));
+    const held = new Set(same.flatMap((x) => x.copies));
+    const rest = same.flatMap((x) => Object.keys(x.ag)).filter((id) => !held.has(id));
+    r.rest = [...new Set(rest)];
+  }
+  for (const r of twins) { r.copies = [...r.copies, ...r.rest].sort(); delete r.rest; }
   mine.sort((a, b) => a.name.localeCompare(b.name) || a.scope.localeCompare(b.scope));
   // Écran Agents : nombre de serveurs MCP de chaque agent (tous ses fichiers de réglages, global et projet).
   const mcpCount = {};

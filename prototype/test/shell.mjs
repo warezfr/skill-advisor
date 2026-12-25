@@ -361,6 +361,7 @@ function makeWin(o = {}) {
   const clock = o.clock || { t: 1800000000000 };
   const FakeDate = function (...a) { return a.length ? new Date(...a) : new Date(clock.t); };
   FakeDate.now = () => clock.t;
+  FakeDate.parse = Date.parse;
   const errors = [];
   const win = {
     _l: {}, document: doc, sessionStorage: session, localStorage: local, Date: FakeDate, Promise, JSON, setTimeout, clearTimeout,
@@ -758,6 +759,31 @@ const win0 = (o) => makeWin(Object.assign({ bootCode }, o));
     const h = win0({ live: { token: TOKEN }, srv });
     await h.ready();
     ok(h.SA._started === true && h.SA.search.total === 92899 && h.SA.catalogInfo.source === 'bundled' && h.SA.catalogInfo.generatedAt === EMBEDDED, 'search-data ' + label + ': embedded copy kept, interface started');
+  }
+}
+
+{
+  /* Base en ligne plus ancienne que la copie embarquée : ignorée, et annoncée comme telle. Même date ou plus récente : prise. */
+  const zeta = ['new/repo/zeta', 'zeta', 'new/repo', 10, [0], 0, 50, 0, 0];
+  for (const [label, date, taken] of [
+    ['older date', '2026-11-11T23:59:59.000Z', false],
+    ['equal date', EMBEDDED, true],
+    ['same instant, shorter form', '2026-11-12T17:23:56.759+00:00', true],
+    ['newer date', '2026-12-01T00:00:00.000Z', true],
+    ['no date', undefined, false],
+    ['unreadable date', 'bientôt', false],
+    ['date that is not a string', 20270101, false]
+  ]) {
+    const srv = makeServer({ catalog: { source: 'online', generatedAt: typeof date === 'string' ? date : '' } });
+    const search = searchData({ total: 5, items: searchData().items.concat([zeta]) });
+    if (date === undefined) delete search.generatedAt; else search.generatedAt = date;
+    srv.searchData = { source: 'online', generatedAt: date, search };
+    const h = win0({ live: { token: TOKEN }, srv });
+    await h.ready();
+    ok(h.SA._started === true && (h.SA.search.total === 5) === taken && !!h.SA.item('new/repo/zeta') === taken, 'search-data ' + label + ': ' + (taken ? 'replaces the embedded copy' : 'embedded copy kept'));
+    const want = taken ? { source: 'online', generatedAt: date } : { source: 'bundled', generatedAt: EMBEDDED };
+    ok(JSON.stringify(h.SA.catalogInfo) === JSON.stringify(want), 'search-data ' + label + ': catalogInfo ' + JSON.stringify(h.SA.catalogInfo));
+    if (!taken) ok(h.text(h.q('.rail-sample')) === 'Base du 12/11/2026 · copie fournie', 'search-data ' + label + ': rail says « copie fournie »: ' + h.text(h.q('.rail-sample')));
   }
 }
 
@@ -1269,6 +1295,67 @@ const summary = (h) => {
   const x = win0({ live: { token: null }, srv: makeServer() });
   await x.ready();
   ok(x.doc.title === 'Session expirée · Skill Advisor', 'finding 52: session expired screen: ' + x.doc.title);
+}
+
+{
+  /* Détail ancré à sa ligne (tiroir.js) : ligne tenue, voisins, focus rendu à la ligne courante, repaint, autres genres. */
+  const h = win0({ extra: ['tiroir.js', 'views/detail.js'] });
+  await h.ready();
+  const SA = h.SA;
+  const ids = ['acme/kit/alpha', 'acme/kit/beta', 'acme/kit/gamma'];
+  SA.views.recherche = { render: () => '<h1>R</h1><ul>' + ids.map((id) => '<li data-row><button type="button" data-detail="' + id + '"><span class="sr-name">' + id.split('/')[2] + '</span></button></li>').join('') + '</ul>' };
+  SA.setRoute('recherche'); await tick(20);
+  const btn = (id) => h.$('view').querySelector('[data-detail="' + id + '"]');
+  const held = () => Array.from(h.doc.querySelectorAll('.is-held')).map((r) => r.querySelector('[data-detail]').getAttribute('data-detail').split('/')[2]).join();
+  const pos = () => h.text(h.q('.dt-pos'));
+  const name = () => h.text(h.q('.dt-name'));
+  const nav = (by) => h.q('[data-step-by="' + by + '"]');
+
+  btn(ids[1]).click(); await tick();
+  ok(SA.drawerOpen && held() === 'beta' && h.$('scrim').classList.contains('soft'), 'detail: the row of origin is held and the veil is light: ' + held());
+  ok(!h.$('drawer-nav').hidden && pos() === '2 / 3', 'detail: neighbours and position: ' + pos());
+  ok(h.$('drawer').getAttribute('aria-label') === 'Détail du skill beta' && !h.$('drawer').hasAttribute('aria-labelledby'), 'detail: stable dialog name: ' + h.$('drawer').getAttribute('aria-label'));
+  ok(h.press('ArrowRight', { altKey: true }).defaultPrevented === false && name() === 'beta', 'arrow with a modifier: nothing');
+  h.press('ArrowRight'); await tick();
+  ok(name() === 'gamma' && pos() === '3 / 3' && held() === 'gamma', 'ArrowRight: next skill, held row follows: ' + name() + ' ' + pos() + ' ' + held());
+  ok(h.text(h.$('drawer-status')) === 'gamma, 3 sur 3', 'status announces the skill: ' + h.text(h.$('drawer-status')));
+  ok(nav(1).getAttribute('aria-disabled') === 'true' && !nav(1).hasAttribute('disabled'), 'end of list: aria-disabled, never disabled');
+  h.press('ArrowRight'); await tick();
+  ok(name() === 'gamma', 'end of list: ArrowRight stays');
+  nav(-1).focus(); nav(-1).click(); await tick();
+  ok(name() === 'beta' && h.active() === nav(-1), 'previous button: content changes, focus stays on it');
+  h.press('ArrowRight'); await tick();
+  SA.repaint(); await tick();
+  ok(held() === 'gamma' && pos() === '3 / 3', 'repaint: the held row is put back: ' + held());
+  h.press('Escape'); await tick();
+  ok(!SA.drawerOpen && h.active() === btn(ids[2]), 'close: focus on the trigger of the CURRENT row, found again after a redraw: ' + h.active().getAttribute('data-detail'));
+  await tick(40);
+  ok(held() === '' && !h.doc.querySelector('.was-held'), 'close: the row is released');
+
+  btn(ids[0]).click(); await tick();
+  SA.openDrawer('<p>x</p>', 'Sélection', 'cart'); await tick();
+  ok(h.text(h.$('drawer-title')) === 'Sélection' && h.$('drawer-title').children.length === 0 && h.$('drawer-nav').hidden && h.$('drawer-extra').hidden && held() === '',
+    'another kind over the detail: plain title, no neighbours, no held row');
+  ok(h.$('drawer').getAttribute('aria-labelledby') === 'drawer-title' && !h.$('drawer').hasAttribute('aria-label') && !h.$('scrim').classList.contains('soft') && !h.$('drawer').classList.contains('is-detail'),
+    'another kind: dialog name, veil and speed as before');
+  ok(h.press('ArrowRight').defaultPrevented === false && h.text(h.$('drawer-title')) === 'Sélection', 'another kind: arrows do nothing');
+  SA.closeDrawer(); await tick(40);
+
+  SA.cart.add(ids[0]); SA.openCart(); await tick();
+  h.$('drawer-body').querySelector('[data-detail]').click(); await tick();
+  ok(name() === 'alpha' && h.$('drawer-nav').hidden && held() === '', 'detail opened from the selection drawer: no neighbours');
+  SA.closeDrawer(); await tick(40);
+
+  ids.splice(1);
+  SA.repaint(); await tick();
+  btn(ids[0]).click(); await tick();
+  ok(h.$('drawer-nav').hidden && held() === 'alpha', 'a single row: no neighbours, the row is still held');
+  /* La note de l'en-tête du détail est un nombre, jamais du HTML venu de la base. */
+  SA.closeDrawer(); await tick(40);
+  SA.item = () => [ids[0], 'alpha', 'acme/kit', 1, [], 0, '<img src=x onerror=1>', 0];
+  btn(ids[0]).click(); await tick();
+  ok(!h.$('drawer-extra').querySelector('img') && !h.$('drawer-extra').querySelector('.dt-h-score'), 'detail: a note that is not a number is not written: ' + h.$('drawer-extra').children.length);
+  ok(h.errors.length === 0, 'detail: no error logged: ' + h.errors.join(' | '));
 }
 
 console.log(fails ? `${fails} FAILED on ${checks} checks` : `ok: ${checks} checks`);

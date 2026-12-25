@@ -1,0 +1,5 @@
+{
+ "front-astro": ["tech-leads-club/agent-skills/perf-astro"],
+ "app-electron": ["jwynia/agent-skills/electron-best-practices"],
+ "reseaux-sociaux": ["kostja94/marketing-skills/linkedin-posts", "samber/cc-skills/linkedin-ghostwriting"]
+}

@@ -123,6 +123,16 @@ function fakeLib() {
     async saveCheck(a) { log.push(['saveCheck', a]); },
     async disable(a) { log.push(['disable', a]); maybeThrow(a.names); return { done: a.names, failed: [] }; },
     async enable(a) { log.push(['enable', a]); return { done: a.names, failed: [] }; },
+    async repairSkill(a) {
+      log.push(['repairSkill', a]);
+      if (a.name === 'sain') throw err('NOT_REPAIRABLE', 'Ce skill n’a rien à réparer.');
+      return { repaired: { name: a.name, agent: a.agent, mode: a.mode, backup: null } };
+    },
+    async setReviewed(a) {
+      log.push(['setReviewed', a]);
+      if (lib.fail) throw err(lib.fail, 'refus');
+      return lib.ready ? { state: lib.ready } : {};
+    },
     async restoreBackup(a) {
       log.push(['restoreBackup', a]);
       if (a.id === 'absent') throw err('NOT_FOUND', 'Sauvegarde introuvable.');
@@ -821,11 +831,85 @@ test('remove, update, check, disable, enable', async () => {
   assert.equal(r.status, 400);
 });
 
+test('POST /api/skills/repair : corps contrôlé, résultat et état', async () => {
+  lib.log.length = 0;
+  let r = await api('POST', '/api/skills/repair', { body: { name: 'pdf', agent: 'claude-code', mode: 'relink', chemin: '/x' } });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.json.repaired, { name: 'pdf', agent: 'claude-code', mode: 'relink', backup: null });
+  assert.ok(r.json.state);
+  assert.deepEqual(lib.log.find((l) => l[0] === 'repairSkill')[1], { name: 'pdf', agent: 'claude-code', mode: 'relink' });
+  lib.log.length = 0;
+  for (const [body, code] of [
+    [{ name: '../x', agent: 'cursor', mode: 'unlink' }, 'BAD_NAME'], [{ name: 'pdf', agent: 'A B', mode: 'unlink' }, 'BAD_NAME'],
+    [{ name: 'pdf', agent: 'cursor' }, 'BAD_INPUT'], [{ name: 'pdf', agent: 'cursor', mode: 'Relink' }, 'BAD_INPUT'], [{ agent: 'cursor', mode: 'align' }, 'BAD_INPUT']]) {
+    r = await api('POST', '/api/skills/repair', { body });
+    assert.equal(r.status, 400, JSON.stringify(body));
+    assert.equal(r.json.error, code, JSON.stringify(body));
+  }
+  assert.equal(lib.log.filter((l) => l[0] === 'repairSkill').length, 0);
+  r = await api('POST', '/api/skills/repair', { body: { name: 'sain', agent: 'cursor', mode: 'align' } });
+  assert.equal(r.status, 409);
+  assert.deepEqual(r.json, { error: 'NOT_REPAIRABLE', message: 'Ce skill n’a rien à réparer.' });
+  r = await req(port, 'POST', '/api/skills/repair', { body: { name: 'pdf', agent: 'cursor', mode: 'align' } });
+  assert.equal(r.status, 403);
+});
+
+test('POST /api/reviewed : corps contrôlé et état', async () => {
+  const hash = 'b'.repeat(64);
+  const sent = async (body) => {
+    lib.log.length = 0;
+    const r = await api('POST', '/api/reviewed', { body });
+    assert.equal(r.status, 200, JSON.stringify(body));
+    assert.deepEqual(Object.keys(r.json), ['state']);
+    return lib.log.find((l) => l[0] === 'setReviewed')[1];
+  };
+  assert.deepEqual(await sent({ kind: 'risk', name: 'pdf', on: true, hash, agent: 'cursor' }), { kind: 'risk', name: 'pdf', hash, on: true });
+  assert.deepEqual(await sent({ kind: 'copy', name: 'pdf', agent: 'cursor', hash, on: true }), { kind: 'copy', name: 'pdf', agent: 'cursor', hash, on: true });
+  assert.deepEqual(await sent({ kind: 'copy', name: 'pdf', agent: 'cursor', on: false }), { kind: 'copy', name: 'pdf', agent: 'cursor', on: false });
+  assert.deepEqual(await sent({ kind: 'update', name: 'pdf', hash, on: true }), { kind: 'update', name: 'pdf', hash, on: true });
+  assert.deepEqual(await sent({ kind: 'update', name: 'pdf', on: false }), { kind: 'update', name: 'pdf', on: false });
+  lib.log.length = 0;
+  for (const [body, code] of [
+    [{ kind: 'risk', name: 'pdf' }, 'BAD_INPUT'], [{ kind: 'risk', name: 'pdf', on: 'oui' }, 'BAD_INPUT'], [{ kind: 'x', name: 'pdf', on: true }, 'BAD_INPUT'],
+    [{ kind: 'risk', name: '../x', on: true }, 'BAD_NAME'], [{ kind: 'copy', name: 'pdf', on: true }, 'BAD_INPUT'],
+    [{ kind: 'update', name: 'pdf', on: true }, 'BAD_INPUT'],
+    [{ kind: 'risk', name: 'pdf', on: true }, 'BAD_INPUT'], [{ kind: 'copy', name: 'pdf', agent: 'cursor', on: true }, 'BAD_INPUT'], [{ kind: 'update', name: 'pdf', hash: 'B'.repeat(64), on: true }, 'BAD_INPUT']]) {
+    const r = await api('POST', '/api/reviewed', { body });
+    assert.equal(r.status, 400, JSON.stringify(body));
+    assert.equal(r.json.error, code, JSON.stringify(body));
+  }
+  assert.equal(lib.log.filter((l) => l[0] === 'setReviewed').length, 0);
+  // Codes du lib : 409 ; état rendu par le lib : pas de seconde lecture.
+  for (const code of ['CHANGED', 'AMBIGUOUS']) {
+    lib.fail = code;
+    const r = await api('POST', '/api/reviewed', { body: { kind: 'risk', name: 'pdf', hash, on: true } });
+    assert.equal(r.status, 409);
+    assert.deepEqual(r.json, { error: code, message: 'refus' });
+  }
+  lib.fail = null;
+  lib.ready = { mine: [] };
+  lib.log.length = 0;
+  const r = await api('POST', '/api/reviewed', { body: { kind: 'risk', name: 'pdf', hash, on: true } });
+  lib.ready = null;
+  assert.deepEqual(r.json, { state: { mine: [] } });
+  assert.equal(lib.log.filter((l) => l[0] === 'state').length, 0);
+});
+
 test('sauvegardes : restore et delete', async () => {
   let r = await api('POST', '/api/backups/restore', { body: { id: '20261113-101500-pdf' } });
   assert.equal(r.status, 200);
   assert.ok(r.json.state);
   assert.deepEqual(Object.keys(r.json), ['state']);
+  lib.log.length = 0;
+  r = await api('POST', '/api/backups/restore', { body: { id: '20261113-101500-pdf', over: 'link' } });
+  assert.equal(r.status, 200);
+  assert.deepEqual(lib.log.find((l) => l[0] === 'restoreBackup')[1], { id: '20261113-101500-pdf', over: 'link' });
+  for (const over of ['copy', true, '', null]) {
+    r = await api('POST', '/api/backups/restore', { body: { id: '20261113-101500-pdf', over } });
+    assert.equal(r.status, 400, JSON.stringify(over));
+    assert.equal(r.json.error, 'BAD_INPUT');
+    assert.equal(r.json.message, 'Le champ over vaut link.');
+  }
   r = await api('POST', '/api/backups/delete', { body: { id: '20261113-101500-pdf' } });
   assert.equal(r.status, 200);
   assert.deepEqual(lib.log.find((l) => l[0] === 'deleteBackup')[1], { id: '20261113-101500-pdf' });

@@ -40,7 +40,7 @@ const A = (id, name, o = {}) => Object.assign({ id, name, detected: true, top: t
 function baseState(over = {}) {
   return Object.assign({
     mode: 'live', os: 'mac', home: HOME, cwd: HOME + '/ailleurs', version: '1.0.0', project: null,
-    catalog: { source: 'bundled', generatedAt: '2026-11-12T17:23:56.759Z' },
+    catalog: { source: 'bundled', generatedAt: '2026-12-24T00:00:00.000Z' },
     agents: [
       A('claude-code', 'Claude Code', { globalDir: HOME + '/.claude/skills' }),
       A('cursor', 'Cursor', { universal: true, globalDir: HOME + '/.agents/skills' }),
@@ -160,13 +160,13 @@ const stubGo = (SA) => { SA.go = (n) => { SA.wentTo.push(n); return true; }; SA.
     ok(l.filter(off).every((r) => r.off.every((x) => typeof x === 'string' && x)), `1: ${tag}: the other option is named`);
   }
 
-  /* Trois premiers, figés le 15/11/2026 sur la copie de la base du 12/11/2026 : à mettre à jour exprès quand le catalogue ou les règles changent. */
+  /* Trois premiers, figés le 25/12/2026 sur la copie de la base du 24/12/2026 : à mettre à jour exprès quand le catalogue ou les règles changent. */
   const TOP3 = [
     ['devops', { cloud: 'aws', tool: 'k8s', needs: ['monitor'] }, ['aws-containers', 'kubernetes-patterns', 'aws-serverless']],
     ['site', { type: 'vitrine', tech: 'next', host: 'vercel', needs: ['design'] }, ['web-design-guidelines', 'vercel-react-best-practices', 'next-dev-loop']],
-    ['database', { engine: 'mongo', tool: 'nsp', needs: ['nsp'] }, ['prisma-mongodb-upgrade', 'claude-api', 'prisma-client-api']],
-    ['desktop-jeu', { engine: 'unity', type: 'nsp', needs: ['nsp'] }, ['unity-ecs-patterns', 'game-engine', 'game-feel']],
-    ['ecommerce', { platform: 'wordpress', pay: 'nsp', needs: ['nsp'] }, ['wp-plugin-directory-guidelines', 'cross-border-ecommerce', 'agent-payment-x402']],
+    ['database', { engine: 'mongo', tool: 'nsp', needs: ['nsp'] }, ['prisma-mongodb-upgrade', 'mongodb-connection', 'mongodb-query-optimizer']],
+    ['desktop-jeu', { engine: 'unity', type: 'nsp', needs: ['nsp'] }, ['unity-ecs-patterns', 'router', 'game-developer']],
+    ['ecommerce', { platform: 'wordpress', pay: 'nsp', needs: ['nsp'] }, ['blueprint', 'wp-plugin-directory-guidelines', 'wp-abilities-audit']],
     ['frontend', { fw: 'next', host: 'vercel', needs: ['perf'] }, ['next-cache-components-adoption', 'vercel-react-best-practices', 'next-dev-loop']],
     ['backend', { lang: 'go', api: 'rest', needs: ['tests'] }, ['golang-testing', 'tdd', 'test-driven-development']]
   ];
@@ -214,6 +214,19 @@ const stubGo = (SA) => { SA.go = (n) => { SA.wentTo.push(n); return true; }; SA.
   }
 }
 
+/* ======================================================= 1 bis. rapports d’audit sans risque, date ni résumé */
+{
+  const { SA, win } = load();
+  const pop = { innerHTML: '', isConnected: true, setAttribute() {}, addEventListener() {}, showModal() {} };
+  win.document.createElement = () => pop;
+  win.document.body = { appendChild() {} };
+  const id = Object.keys(SA.search.details).find((x) => { const d = SA.search.details[x]; return d.a.some((r) => r[1] === 'warn' && !r[2] && !r[3] && !r[4]); });
+  ok(!!id, '1 bis: a fiche with a bare audit warning exists');
+  SA.detail.warnings(id);
+  clean('1 bis: warnings window of ' + id, pop.innerHTML);
+  ok(/Niveau de risque : non précisé<\/p>/.test(pop.innerHTML) && !/audit du|Invalid Date|<p[^>]*><\/p>/.test(pop.innerHTML), '1 bis: no empty date nor empty line: ' + text(pop.innerHTML).slice(0, 300));
+}
+
 /* ======================================================= 2. entrées « Installation à la main » (constat 6) */
 {
   const { SA } = load();
@@ -224,7 +237,7 @@ const stubGo = (SA) => { SA.go = (n) => { SA.wentTo.push(n); return true; }; SA.
   const can = (it) => NAME.test(it[1]) && ((SRC.test(it[2]) && !it[2].split('/').some((s) => s.charAt(0) === '.')) || /^https:\/\/[^\/\s]+/.test(it[2]));
   const wrong = SA.search.items.filter((it) => !!SA.reco.manual(it[0]) === can(it));
   ok(wrong.length === 0, '2: manual() follows the contract rules on every catalogue entry: ' + wrong.slice(0, 3).map((it) => it[0]).join(', '));
-  ok(SA.search.items.filter((it) => SA.reco.manual(it[0])).length === 60, '2: 60 entries of this catalogue cannot be installed by the app');
+  ok(SA.search.items.filter((it) => SA.reco.manual(it[0])).length === 73, '2: 73 entries of this catalogue cannot be installed by the app');
   for (const id of [ios, taste, comp]) {
     const r = SA.reco.manual(id);
     ok(r.split(/\s+/).length <= 20 && !/—/.test(r) && /\.$/.test(r), '2: reason is one short sentence: ' + r);
@@ -235,6 +248,8 @@ const stubGo = (SA) => { SA.go = (n) => { SA.wentTo.push(n); return true; }; SA.
   ok(SA.cart.add(fine) === true && SA.cart.count() === 1, '2: an installable entry still can');
   /* Conseil : marqué, case coupée, jamais présélectionné (parcours du constat). */
   SA.initState({ route: 'wizard', step: 3, goal: 'mobile', answers: { os: 'ios', tech: 'swift', needs: ['design'] }, dbReady: true, mine: [] });
+  /* Liste dépliée : ios-design n’a plus que 12 installations sur skills.sh (note 40 → 10), il passe sous la douzième ligne. */
+  SA.state.recoShown = 60;
   const html = SA.views.resultats.render();
   const row = (html.match(new RegExp('<li class="rs-row[^>]*data-id="' + ios.replace(/[.]/g, '\\.') + '"[\\s\\S]*?</li>')) || [''])[0];
   ok(row && /Installation à la main/.test(row), '2: results: the row is marked « Installation à la main »');
@@ -336,13 +351,14 @@ const stubGo = (SA) => { SA.go = (n) => { SA.wentTo.push(n); return true; }; SA.
   const { SA } = load();
   SA.initState({ route: 'recherche', dbReady: true });
   let h = text(SA.views.recherche.render());
-  ok(/Chercher parmi les 1 551 skills les plus installés/.test(h), '5: the title counts the searchable skills: ' + h.slice(0, 120));
+  ok(/Chercher parmi 1 862 skills/.test(h) && !/les 1 862 skills les plus installés/.test(h), '5: the title counts the searchable skills: ' + h.slice(0, 120));
+  ok(/les plus installés de skills\.sh, plus ceux retenus par scénario/.test(h), '5: the help sentence says where they come from');
   ok(!/parmi 92 899/.test(h) && /92 899/.test(h) && /skills\.sh/.test(h), '5: the skills.sh total is given as such');
-  ok(/Base du 12\/11\/2026 · copie fournie/.test(h), '5: date and source of the base (embedded copy)');
+  ok(/Base du 24\/12\/2026 · copie fournie/.test(h), '5: date and source of the base (embedded copy)');
   SA.state.search = { q: 'zzzz-aucun', cat: '', min: 0, off: false, warn: 'tous', sort: 'note', shown: 30 };
   const raw = SA.views.recherche.render();
   h = text(raw);
-  ok(/Aucun résultat parmi ces 1 551 skills/.test(h) && /href="https:\/\/skills\.sh/.test(raw), '5: empty state says the skill may exist on skills.sh');
+  ok(/Aucun résultat parmi ces 1 862 skills/.test(h) && /href="https:\/\/skills\.sh/.test(raw), '5: empty state says the skill may exist on skills.sh');
   ok((raw.match(/data-sr-reset/g) || []).length === 1, '5: « Effacer les filtres » appears once');
   clean('5: search empty', raw);
   /* Conseil : le nombre annoncé est celui des skills notés, pas le total de skills.sh. */
@@ -350,19 +366,19 @@ const stubGo = (SA) => { SA.go = (n) => { SA.wentTo.push(n); return true; }; SA.
   ok(!/92 899/.test(text(SA.views.resultats.render())), '5: the loading text of the advice does not announce 92 899 skills');
 }
 {
-  const srv = makeServer(baseState({ catalog: { source: 'online', generatedAt: '2026-11-12T17:23:56.759Z' } }));
+  const srv = makeServer(baseState({ catalog: { source: 'online', generatedAt: '2026-12-24T00:00:00.000Z' } }));
   const { SA } = load(srv);
   ok(await SA.live.ready === true, '5: live state loaded');
   SA.state.route = 'recherche'; SA.state.dbReady = true;
-  ok(/Base du 12\/11\/2026 · en ligne/.test(text(SA.views.recherche.render())), '5: live, online catalogue: « en ligne »');
-  srv.state.catalog = { source: 'bundled', generatedAt: '2026-11-12T17:23:56.759Z' };
+  ok(/Base du 24\/12\/2026 · en ligne/.test(text(SA.views.recherche.render())), '5: live, online catalogue: « en ligne »');
+  srv.state.catalog = { source: 'bundled', generatedAt: '2026-12-24T00:00:00.000Z' };
   await SA.live.refresh();
-  ok(/Base du 12\/11\/2026 · copie fournie/.test(text(SA.views.recherche.render())), '5: live, bundled catalogue: « copie fournie »');
+  ok(/Base du 24\/12\/2026 · copie fournie/.test(text(SA.views.recherche.render())), '5: live, bundled catalogue: « copie fournie »');
   /* Une base en ligne plus récente que la copie de la page : la page n'annonce pas « en ligne » pour sa propre copie. */
   srv.state.catalog = { source: 'online', generatedAt: '2027-01-05T08:00:00.000Z' };
   await SA.live.refresh();
   const t = text(SA.views.recherche.render());
-  ok(/Base du (12\/11\/2026 · copie fournie|05\/01\/2027 · en ligne)/.test(t), '5: date and source always describe the same base: ' + (t.match(/Base du [^.]+/) || [''])[0]);
+  ok(/Base du (24\/12\/2026 · copie fournie|05\/01\/2027 · en ligne)/.test(t), '5: date and source always describe the same base: ' + (t.match(/Base du [^.]+/) || [''])[0]);
 }
 
 /* ======================================================= 6. étape 4 : cibles, dossier partagé, liens ou copies (constats 7 et 24) */
@@ -708,7 +724,7 @@ async function liveStep4(over, pickNames = ['find-skills', 'pdf']) {
   /* Détail d'un skill noté sans extrait de fichier. */
   const noFile = Object.keys(SA.search.details).find((id) => !(SA.files || {})[id] && !SA.reco.manual(id));
   look('detail without file', SA.detail.html(noFile));
-  ok(/n’est pas dans la copie de la base/.test(text(SA.detail.html(noFile))), '13: detail says the file is not in the copy of the base');
+  ok(/n’est pas inclus dans cette copie de la base/.test(text(SA.detail.html(noFile))), '13: detail says the file is not in the copy of the base');
   look('detail with file', SA.detail.html(Object.keys(SA.files)[0]));
   /* Chaque écran du parcours. */
   SA.state.route = 'wizard'; SA.state.step = 1; look('objectif', SA.views.objectif.render());
@@ -790,7 +806,7 @@ const section = (html, title) => { const m = String(html).match(new RegExp('<h3 
   const cr = SA.crumbHtml ? SA.crumbHtml() : '';
   ok(/Recherche/.test(text(cr)) && !/Conseil/.test(text(cr)) && text(cr).includes(SA.baseLabel()), '15: search crumb: « Recherche » and the base label: ' + text(cr));
   const pan = SA.panelHtml();
-  ok(!/Base en ligne/.test(pan) && text(pan).includes('Base du 12/11/2026 · copie fournie'), '15: search panel: date and source of the base: ' + text(pan).slice(0, 300));
+  ok(!/Base en ligne/.test(pan) && text(pan).includes('Base du 24/12/2026 · copie fournie'), '15: search panel: date and source of the base: ' + text(pan).slice(0, 300));
   ok(!/Copie du/.test(text(pan)), '15: search panel: no « Copie du » line');
   const sr = SA.views.recherche.render();
   ok(text(sr).includes(SA.baseLabel()) && !/Base en ligne/.test(sr), '15: search view: the shared base label');
@@ -806,6 +822,7 @@ const section = (html, title) => { const m = String(html).match(new RegExp('<h3 
   ok((row.match(/href="https:\/\/skills\.sh\//g) || []).length === 1, '15: search: one skills.sh link per manual row: ' + (row.match(/href="https:\/\/skills\.sh\/[^"]*"/g) || []).join(' '));
   ok((row.match(/Installation à la main/g) || []).length === 1, '15: search: one badge per manual row');
   SA.initState({ route: 'wizard', step: 3, goal: 'mobile', answers: { os: 'ios', tech: 'swift', needs: ['design'] }, dbReady: true, mine: [] });
+  SA.state.recoShown = 60;
   const html = SA.views.resultats.render();
   const rows = html.split('<li class="rs-row').slice(1).filter((r) => / rs-man/.test(r.slice(0, 80)));
   ok(rows.length > 0, '15: results: at least one manual row');

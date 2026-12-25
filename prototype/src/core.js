@@ -35,7 +35,13 @@ window.SA = window.SA || {};
   }
   function wait(ms, fn) { return setTimeout(fn, SA.rm ? 0 : ms); }
 
-  SA.rm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  /* Mouvement réduit : suit la préférence, même changée après le chargement. */
+  var rmq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  SA.rm = !!(rmq && rmq.matches);
+  if (rmq) {
+    var onRm = function (e) { SA.rm = !!e.matches; };
+    if (rmq.addEventListener) rmq.addEventListener('change', onRm); else if (rmq.addListener) rmq.addListener(onRm);
+  }
 
   /* Stockages du navigateur : absents, refusés ou pleins, l'interface marche sans eux. */
   function store(kind) { try { return window[kind] || null; } catch (e) { return null; } }
@@ -145,6 +151,11 @@ window.SA = window.SA || {};
     return SA.state.goal ? g[SA.state.goal] || null : null;
   }
   SA.goalObj = goalObj;
+  /* Scénario en cours : seulement s'il appartient à l'objectif choisi (un autre objectif, ou aucun, l'efface). */
+  SA.scen = function () {
+    var s = SA.state, x = s && s.scen && SA.scenarios ? SA.scenarios.get(s.scen) : null;
+    return x && x.goal === s.goal ? x : null;
+  };
 
   /* ---- base réelle ---- */
   SA.item = function (id) { return SA.reco ? SA.reco.item(id) : null; };
@@ -298,6 +309,9 @@ window.SA = window.SA || {};
     return value == null ? '' : one(value);
   };
 
+  /* « À relire » : un avertissement, sauf l’avertissement élevé déjà relu. La tuile, le filtre et les comptes partagent la règle. */
+  SA.toReview = function (r) { return (r.warn === 1 || r.warn === 2) && !(r.warn === 2 && r.reviewed && r.reviewed.risk); };
+
   SA.answered = function () {
     var s = SA.state, g = goalObj();
     if (!s.goal || !g) return false;
@@ -335,7 +349,7 @@ window.SA = window.SA || {};
     var mine = (D().mine || []).map(function (r) { return Object.assign({}, r, { ag: Object.assign({}, r.ag) }); });
     SA.state = Object.assign({
       route: mine.length ? 'accueil' : 'wizard', step: 1, dir: 1,
-      goal: null, answers: {}, qi: 0,
+      goal: null, scen: null, answers: {}, qi: 0,
       os: 'mac', agents: agents, custom: [], scope: 'global', scanned: {},
       cart: [], preselected: {}, lastInstall: [], telemetryOff: false, installing: false, guideTab: 0,
       mine: mine, backups: [],
@@ -679,11 +693,14 @@ window.SA = window.SA || {};
   var opener = null, dOpen = false, dT = null, lastBtn = null, dKind = '';
   SA.drawerOpen = false;
 
-  SA.openDrawer = function (html, title, kind) {
-    var d = $('drawer'), sc = $('scrim'), b = $('drawer-body');
+  /* id (facultatif) : le skill montré par un détail. SA.tiroir (tiroir.js) s'en sert pour retrouver sa ligne. */
+  SA.openDrawer = function (html, title, kind, id) {
+    var d = $('drawer'), sc = $('scrim'), b = $('drawer-body'), T = SA.tiroir, was = dOpen;
+    var nav = $('drawer-nav'), onNav = was && kind === 'detail' && !!nav && nav.contains(document.activeElement);
     if (!dOpen) opener = lastBtn && lastBtn.isConnected ? lastBtn : document.activeElement;
     clearTimeout(dT);
     dKind = kind || '';
+    if (T) safe(function () { T.before(dKind, was, opener, id); });
     $('drawer-title').textContent = title || '';
     b.classList.remove('swap-in');
     b.innerHTML = html || '';
@@ -693,6 +710,8 @@ window.SA = window.SA || {};
     d.hidden = false;
     sc.hidden = false;
     void d.offsetWidth;
+    /* Encore une fois : sur un tiroir caché, le navigateur ignore scrollTop et rend l'ancienne position. */
+    b.scrollTop = 0;
     d.classList.add('open');
     sc.classList.add('open');
     b.classList.add('swap-in');
@@ -700,6 +719,9 @@ window.SA = window.SA || {};
     dOpen = true;
     SA.drawerOpen = true;
     SA.countUp(b);
+    if (T) safe(function () { T.opened(dKind, was, id); });
+    /* Passage au skill voisin depuis « Précédent » ou « Suivant » : le focus reste sur le bouton. */
+    if (onNav && !nav.hidden) return;
     var c = $('drawer-close');
     safe(function () { c.focus({ preventScroll: true }); });
   };
@@ -710,15 +732,18 @@ window.SA = window.SA || {};
     dOpen = false;
     dKind = '';
     SA.drawerOpen = false;
+    /* Détail : le retour vers la ligne se mesure avant que le tiroir ne parte. */
+    var back = SA.tiroir ? safe(function () { return SA.tiroir.closing(); }, null) : null;
     d.classList.remove('open');
     sc.classList.remove('open');
     $('app').removeAttribute('inert');
-    dT = wait(360, function () {
+    dT = wait(back ? back.delay : 360, function () {
       d.hidden = true;
       sc.hidden = true;
       b.innerHTML = '';
     });
-    var o = opener;
+    /* Le focus revient à la ligne montrée en dernier, pas forcément à celle qui a ouvert le tiroir. */
+    var o = (back && back.focus) || opener;
     opener = null;
     if (o && document.contains(o) && typeof o.focus === 'function') safe(function () { o.focus({ preventScroll: true }); });
   };
@@ -727,7 +752,9 @@ window.SA = window.SA || {};
     var d = $('drawer');
     var f = Array.prototype.slice.call(d.querySelectorAll(
       'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-    )).filter(function (el) { return el.getClientRects().length > 0; });
+    )).filter(function (el) {
+      return el.getClientRects().length > 0 && !(window.getComputedStyle && window.getComputedStyle(el).visibility === 'hidden');
+    });
     if (!f.length) { e.preventDefault(); return; }
     var first = f[0], last = f[f.length - 1], a = document.activeElement;
     if (!d.contains(a)) { e.preventDefault(); first.focus(); return; }
@@ -1168,7 +1195,7 @@ window.SA = window.SA || {};
   function saveJourney() {
     if (!SA._started || !restored) return;
     var s = SA.state;
-    var j = JSON.stringify({ v: 1, route: s.route, step: s.step, goal: s.goal, answers: s.answers, qi: s.qi, cart: s.cart,
+    var j = JSON.stringify({ v: 1, route: s.route, step: s.step, goal: s.goal, scen: SA.scen() ? s.scen : null, answers: s.answers, qi: s.qi, cart: s.cart,
       preselected: s.preselected, auto: s.auto || {}, lastInstall: s.lastInstall, scope: s.scope, guideTab: s.guideTab });
     if (j === lastJ) return;
     lastJ = j;
@@ -1191,6 +1218,8 @@ window.SA = window.SA || {};
         else if (typeof v === 'string' && ids.indexOf(v) > -1) ok[q.id] = v;
       });
       s.answers = ok;
+      var sc = typeof j.scen === 'string' && SA.scenarios ? SA.scenarios.get(j.scen) : null;
+      if (sc && sc.goal === j.goal) s.scen = sc.id;
       if (typeof j.qi === 'number' && j.qi >= 0 && j.qi % 1 === 0) s.qi = j.qi;
     }
     s.cart = [];
@@ -1228,6 +1257,7 @@ window.SA = window.SA || {};
     safe(renderActions);
     safe(renderBand);
     safe(refreshAdd);
+    if (SA.tiroir) safe(SA.tiroir.sync);
   };
 
   /* ------------------------------------------------------------------ events */
@@ -1328,6 +1358,7 @@ window.SA = window.SA || {};
       if (dOpen) {
         if (e.key === 'Escape') { e.preventDefault(); SA.closeDrawer(); }
         else if (e.key === 'Tab') trapTab(e);
+        else if (dKind === 'detail' && SA.tiroir && SA.tiroir.key(e)) e.preventDefault();
         return;
       }
       var t = e.target && e.target.closest ? e.target : document.body;

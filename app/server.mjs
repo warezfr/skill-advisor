@@ -29,9 +29,11 @@ const REPO = /^[\w.-]+\/[\w.-]+$/;
 const BACKUP = /^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/;
 // Nom de serveur MCP : 1 à 200 caractères, sans caractère de contrôle (les agents acceptent presque tout).
 const MCP_NAME = /^[^\u0000-\u001f\u007f]{1,200}$/;
+// Empreinte SHA-256 d'un dossier de skill, telle que rendue par l'aperçu.
+const HASH = /^[0-9a-f]{64}$/;
 
 // Codes du lib et statut HTTP. Les autres codes deviennent 500.
-const STATUS = { BAD_ARCHIVE: 400, BAD_INPUT: 400, BAD_NAME: 400, BAD_SOURCE: 400, NOT_FOUND: 404, SOURCE_NOT_FOUND: 404, EXISTS: 409, ROUGE: 409, SHARED: 409,
+const STATUS = { BAD_ARCHIVE: 400, BAD_INPUT: 400, BAD_NAME: 400, BAD_SOURCE: 400, NOT_FOUND: 404, SOURCE_NOT_FOUND: 404, EXISTS: 409, ROUGE: 409, SHARED: 409, NOT_REPAIRABLE: 409, CHANGED: 409, AMBIGUOUS: 409,
   GITHUB_LIMIT: 502, NETWORK: 502, BACKUP_FAILED: 500,
   // Réglages MCP : fichier mal formé, changé pendant l'écriture, agent qui ne sait pas, écriture impossible.
   BROKEN_CONFIG: 409, CONFLICT: 409, UNSUPPORTED: 400, WRITE_FAILED: 500 };
@@ -87,6 +89,25 @@ function flag(body, field) {
   if (v === undefined) return false;
   if (typeof v !== 'boolean') throw bad('BAD_INPUT', 'Le champ ' + field + ' doit valoir true ou false.');
   return v;
+}
+
+// Valeur exacte parmi une liste.
+function oneOf(body, field, values) {
+  const v = body[field];
+  if (!values.includes(v)) throw bad('BAD_INPUT', 'Le champ ' + field + ' vaut ' + values.slice(0, -1).join(', ') + ' ou ' + values.at(-1) + '.');
+  return v;
+}
+
+// Corps de « relu » : on est obligatoire ; agent pour copy seulement ; hash (empreinte affichée) requis quand on enregistre.
+function reviewedBody(b) {
+  const args = { kind: oneOf(b, 'kind', ['risk', 'copy', 'update']), name: one(b, 'name', NAME, 'BAD_NAME') };
+  if (typeof b.on !== 'boolean') throw bad('BAD_INPUT', 'Le champ on doit valoir true ou false.');
+  if (args.kind === 'copy') args.agent = one(b, 'agent', AGENT, 'BAD_NAME');
+  if (b.on) {
+    if (typeof b.hash !== 'string' || !HASH.test(b.hash)) throw bad('BAD_INPUT', 'Le champ hash doit être l’empreinte du contenu affiché.');
+    args.hash = b.hash;
+  }
+  return { ...args, on: b.on };
 }
 
 function text(body, field, max) {
@@ -287,10 +308,20 @@ const ROUTES = [
   }],
   ['POST', '/api/skills/disable', W, async (b, lib) => withState(lib, await lib.disable({ names: list(b, 'names', NAME, 'BAD_NAME'), agents: list(b, 'agents', AGENT, 'BAD_NAME', { optional: true }) }))],
   ['POST', '/api/skills/enable', W, async (b, lib) => withState(lib, await lib.enable({ names: list(b, 'names', NAME, 'BAD_NAME'), agents: list(b, 'agents', AGENT, 'BAD_NAME', { optional: true }) }))],
+  ['POST', '/api/skills/repair', W, async (b, lib) => withState(lib, await lib.repairSkill({
+    name: one(b, 'name', NAME, 'BAD_NAME'), agent: one(b, 'agent', AGENT, 'BAD_NAME'), mode: oneOf(b, 'mode', ['relink', 'unlink', 'align']) }))],
+  // Le lib rend l'état qu'il a lu : pas de seconde lecture.
+  ['POST', '/api/reviewed', W, async (b, lib) => {
+    const r = await lib.setReviewed(reviewedBody(b));
+    return obj(r) && r.state ? r : withState(lib, r);
+  }],
   ['POST', '/api/backups/restore', W, async (b, lib) => {
     const id = one(b, 'id', BACKUP, 'BAD_NAME');
     const force = list(b, 'force', NAME, 'BAD_NAME', { optional: true });
-    await lib.restoreBackup(force ? { id, force } : { id });
+    // over : « link » remplace le lien posé vers la copie commune (retour d'un « Aligner »).
+    const over = b.over;
+    if (over !== undefined && over !== 'link') throw bad('BAD_INPUT', 'Le champ over vaut link.');
+    await lib.restoreBackup({ id, ...(force ? { force } : {}), ...(over ? { over } : {}) });
     return withState(lib);
   }],
   ['POST', '/api/backups/delete', W, async (b, lib) => { await lib.deleteBackup({ id: one(b, 'id', BACKUP, 'BAD_NAME') }); return withState(lib); }],
@@ -752,6 +783,8 @@ export const WIRING = {
   enable: ['actions', 'enable', 'all'],
   removeAgentSkills: ['actions', 'removeAgentSkills', 'all'],
   applyBackup: ['actions', 'applyBackup', 'all'],
+  repairSkill: ['repair', 'repairSkill', 'all'],
+  setReviewed: ['reviewed', 'setReviewed', 'all'],
   restoreBackup: ['backups', 'restoreBackup', 'all'],
   deleteBackup: ['backups', 'deleteBackup', 'all'],
   createManualBackup: ['backups', 'createManualBackup', 'all'],

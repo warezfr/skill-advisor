@@ -6,6 +6,33 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Skill detail stays anchored to its row: the row is held, the name travels into the drawer, previous / next (arrow keys) walk the list, the header folds on scroll, and a swipe closes the drawer on touch and pen.
+- « Ce qui demande votre attention » now offers a fix on each point: turn off, uninstall, repair or remove a broken link, align a diverging copy with the shared one, keep the current version, or mark as read. Anything that writes is confirmed in place first; most actions can be undone or restored. « Corriger ce qui est sans risque » runs the harmless repairs in one go.
+- A point marked as read comes back when the content of the skill changes. A skill with a link that leaves its folder cannot be marked. The marks are kept in `reviewed.json` and are not part of the full configuration backup.
+- Advice: 112 project scenarios in 16 families (landing page, front end, macOS app, API, RAG, shop…) with a search that accepts synonyms and typing mistakes. A scenario fills in the answers and goes straight to the recommendations; the answers can still be changed. The 17 goals are unchanged.
+- Library: 376 skills added to the rated ones (618 instead of 242), 1,862 searchable (instead of 1,551). Every added skill passed the full static check; those that download and run programs, ask for elevated rights or read credential files were left out.
+- API: `POST /api/skills/repair`, `POST /api/reviewed`, `hash` in `GET /api/skills/preview`, `over: "link"` in `POST /api/backups/restore`, the row fields `reviewed`, `fix`, `mark`, `ambiguous` and `copies`, and the 409 codes `NOT_REPAIRABLE`, `CHANGED` and `AMBIGUOUS`.
+
+### Changed
+
+- « Mettre à jour » on several skills leaves out the versions you chose to keep, and says how many.
+- When two different skills share a folder name, turning off or uninstalling one names every copy it touches.
+- The preview of an update also lists files that become executable, links and files under `.git/`. It is refused past 5,000 entries; so are installs and backups whose links lead to more than 5,000 entries.
+- Restoring a skill backup that fails no longer shows a path in its message.
+- An online skill base older than the copy shipped with the application no longer replaces it in the page.
+- Lighter veil behind the skill detail; focus returns to the row last shown; the reduced-motion preference is followed without reloading.
+
+### Known limits
+
+- Install counts and audits of the added skills date from 24 December 2026; the external audits of the first 242 and the counts of unrated skills still date from 12 November 2026.
+- 120 of the added skills carry a warning from an external audit, shown on their page; 13 can only be installed by hand.
+- skills.sh now reports 12 to 14 installs for five skills of the first set that had 125,000 to 1.4 million: their score dropped accordingly.
+- « Corriger ce qui est sans risque » only repairs links on a real machine: the new version of an update is checked when it is applied, not before.
+- A skill over 50 MB or 5,000 files can be neither marked as read nor aligned.
+- Electron and Tauri have a single retained skill each; the page says so.
+
 ## [1.1.0] - 2026-11-18
 
 MCP servers, plugins and a full configuration backup, next to the skills.

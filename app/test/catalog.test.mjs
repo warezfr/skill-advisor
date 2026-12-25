@@ -11,7 +11,7 @@ import { getSearchData, catalogInfo, catalogBase, toSearch, SEARCH_TTL } from '.
 import { makeHome, assertInHome, rmHome } from './helpers.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const BUNDLED_AT = '2026-11-12T17:23:56.759Z';
+const BUNDLED_AT = '2026-12-24T00:00:00.000Z';
 const BASE = 'https://catalogue.example.org';
 const homes = [];
 async function home() { const h = await makeHome(); homes.push(h); return h; }
@@ -75,6 +75,20 @@ test('sans adresse : copie fournie, aucun appel réseau', async () => {
 test('date de la copie fournie : celle de prototype/src/search-data.js', async () => {
   const text = await fs.readFile(path.join(repo, 'prototype', 'src', 'search-data.js'), 'utf8');
   assert.equal(/"generatedAt":"([^"]+)"/.exec(text)[1], BUNDLED_AT);
+});
+
+test('conversion : « cats », quand la fiche le donne, fixe les catégories et les installations de la ligne', () => {
+  const { cat, idx } = fixture();
+  const before = toSearch(cat, idx).items;
+  cat.skills['a/b/one'].cats = ['tests', 'inconnue'];
+  cat.skills['a/b/one'].installs = 11;
+  cat.skills['a/b/two'].cats = [];
+  const items = toSearch(cat, idx).items;
+  assert.deepEqual(items[0], ['a/b/one', 'one', 'a/b', 11, [1], 1, 81, 1, 0], 'ligne de l’index : valeurs de la fiche');
+  assert.deepEqual(items[2], ['a/b/two', 'two', 'a/b', 3, [], 0, 40, 2, 0], 'fiche hors index : « cats » passe avant les listes');
+  assert.deepEqual(items[1], before[1], 'ligne sans fiche : inchangée');
+  // Catalogue en ligne sans « cats » : rien ne change.
+  assert.deepEqual(before.map((r) => r[4]), [[0], [], [0]]);
 });
 
 test('conversion : lignes, catégories, tendance, détails comme make-search-data.mjs', async () => {
@@ -255,7 +269,7 @@ test('données réelles : catalog/catalog.json se convertit, la copie fournie pa
   vm.runInNewContext(await fs.readFile(path.join(repo, 'prototype', 'src', 'search-data.js'), 'utf8'), ctx);
   const ref = ctx.window.SA.search;
   for (const id of Object.keys(s.details)) assert.deepEqual(Object.keys(s.details[id]), Object.keys(ref.details[id] || s.details[id]), id);
-  // Sortie : les 1 551 lignes de la copie fournie, mises en cache, sont acceptées telles quelles.
+  // Sortie : les 1 862 lignes de la copie fournie, mises en cache, sont acceptées telles quelles.
   const h = await home();
   const t = Date.parse('2026-11-14T12:00:00Z');
   await fs.mkdir(path.dirname(cachePath(h)), { recursive: true });
@@ -292,4 +306,14 @@ test('getState : catalogue du cache en ligne, sans téléchargement', async () =
     assert.deepEqual(st.catalog, await catalogInfo({ home: h }));
   } finally { globalThis.fetch = saved; }
   assert.equal(calls, 0);
+});
+
+test('recherche : installations, note, avertissement et tendance sont des nombres, ou null pour note et avertissement', async () => {
+  const { toSearch } = await import('../lib/catalog.mjs');
+  const cat = { generatedAt: '2026-01-01', totalSkillsListed: 1, categories: [], skills: {} };
+  const row = { id: 'a/b/c', n: 'c', s: 'a/b', i: 5, c: [], o: 0, t: 10, w: 0 };
+  const run = (o) => toSearch(cat, { skills: [{ ...row, ...o }] });
+  assert.equal(run({}).items.length, 1);
+  assert.equal(run({ t: null, w: null }).items.length, 1);
+  for (const bad of [{ i: '<img>' }, { i: null }, { i: Infinity }, { t: '12' }, { t: NaN }, { w: 'x' }, { w: {} }]) assert.throws(() => run(bad), /résultat/, JSON.stringify(Object.keys(bad)) + String(Object.values(bad)));
 });

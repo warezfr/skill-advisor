@@ -4,7 +4,7 @@ import path from 'node:path';
 import { agentMap } from './registry.mjs';
 import { MCP_KIND, normalizeMcpMeta, pubMcp } from './mcp-meta.mjs';
 import { CONFIG_KIND, normalizeConfigMeta, pubConfig } from './config-meta.mjs';
-import { AGENT_RE, COPY_LIMIT, MAX_ENTRIES, NAME_RE, backupsDir, checkAgentId, checkName, copyTree, disabledDir, exists, fail, fsMessage, homeOf, isSkillEntry, linkDir, lockKeyFor, lockOf, lstatOrNull, lockPath, mkdirp, readJson, rmOpts, safeJoin, scanOf, sharedDir, statOrNull, treeHash, writeJsonAtomic } from './util.mjs';
+import { AGENT_RE, COPY_LIMIT, MAX_ENTRIES, NAME_RE, backupsDir, checkAgentId, checkName, copyTree, disabledDir, exists, fail, fsMessage, homeOf, isSkillEntry, linkDir, lockKeyFor, lockOf, lstatOrNull, lockPath, mkdirp, readJson, rmOpts, safeJoin, scanOf, sharedDir, statOrNull, treeHash, writeJsonAtomic, skillLink, realish, within } from './util.mjs';
 
 const ID_RE = /^(\d{8}-\d{6})-(.+)$/;
 const COPY_RE = /^copies\/\d{1,6}$/;
@@ -336,11 +336,13 @@ export async function restoreBackup(opts = {}) {
   if (opts.force !== undefined && opts.force !== null && !Array.isArray(opts.force)) throw fail('BAD_NAME', 'La liste des skills à restaurer quand même est invalide.');
   const force = (opts.force || []).map(checkName);
   const { dir, meta } = await loadMeta(home, opts.id);
-  return restoreSkillsAt(home, dir, meta, { force });
+  return restoreSkillsAt(home, dir, meta, { force, over: opts.over === 'link' ? 'link' : undefined });
 }
 
 // Restaure les skills de meta, rangés dans dir. onlyDetected : les agents absents de cette machine sont passés
 // (sauvegarde complète restaurée sur une autre machine), jamais de dossier créé pour eux.
+// over: 'link' (après « Aligner ») : le lien posé vers la copie commune, à la place d'un agent, est remplacé par la
+// copie sauvegardée. La copie commune et les autres agents ne sont jamais touchés.
 export async function restoreSkillsAt(home, dir, meta, opts = {}) {
   const force = opts.force || [];
   const map = opts.map || await agentMap({ home });
@@ -374,7 +376,8 @@ export async function restoreSkillsAt(home, dir, meta, opts = {}) {
   // Où se trouve le skill, avec le nom affiché de l'agent, jamais son identifiant.
   const where = (id) => (id === UNIVERSAL ? 'dans le dossier partagé' : map[id] ? 'pour l’agent ' + map[id].name : 'pour un agent retiré');
   for (const p of plan) {
-    if (await exists(p.to)) {
+    if (opts.over === 'link' && p.active) p.link = await replaceableLink(home, map, p);
+    if (!p.link && (await exists(p.to))) {
       throw fail('EXISTS', !p.active ? 'Le skill ' + p.name + ' est déjà désactivé ' + where(p.agent) + '. Activez-le ou désinstallez-le avant de restaurer.'
         : 'Le skill ' + p.name + ' est déjà installé ' + where(p.agent) + '. Désinstallez-le avant de restaurer.');
     }
@@ -399,9 +402,10 @@ export async function restoreSkillsAt(home, dir, meta, opts = {}) {
       if (!used.has(at) && !(await exists(at))) links.push({ dir: a.dir, at, target });
     }
   }
-  const made = [], wrote = [];
+  const made = [], wrote = [], swapped = [];
   try {
     for (const p of plan) {
+      if (p.link) continue;
       await mkdirp(path.dirname(p.to));
       made.push(p.to);
       // Les dossiers de la sauvegarde sont privés (0700) : la copie remise a des dossiers ordinaires (0755),
@@ -412,6 +416,17 @@ export async function restoreSkillsAt(home, dir, meta, opts = {}) {
       await fs.mkdir(l.dir, { recursive: true });
       await linkDir(l.target, l.at);
       made.push(l.at);
+    }
+    // Les liens à remplacer en dernier : swapIn prépare la copie à côté, le lien reste tant qu'elle n'est pas prête.
+    if (plan.some((p) => p.link)) {
+      const { swapIn } = await import('./actions.mjs');
+      for (const p of plan.filter((x) => x.link)) {
+        await swapIn(p.to, async (tmp) => {
+          await copyTree(p.src, tmp, { ordinary: true, limit: Infinity, maxEntries: Infinity });
+          if ((await replaceableLink(home, map, p)) !== p.link) throw fail('BACKUP_FAILED', 'Le lien a changé.');
+        }, { home });
+        swapped.push(p);
+      }
     }
     // Entrée du verrou remise sous la clé du paquet (nom du front matter), jamais en double sous le nom du dossier.
     for (const it of locks) {
@@ -424,9 +439,26 @@ export async function restoreSkillsAt(home, dir, meta, opts = {}) {
     // Restauration annulée : rien de partiel ne reste, entrées de verrouillage comprises.
     for (const n of wrote) await writeLockEntry(home, n, null).catch(() => {});
     for (const p of made.reverse()) await fs.rm(p, rmOpts()).catch(() => {});
-    throw fail('BACKUP_FAILED', 'La restauration de ' + meta.items.map((i) => i.name).join(', ') + ' a échoué : ' + fsMessage(e) + '.');
+    // Liens remplacés : remis avec leur cible d'origine.
+    for (const p of swapped) {
+      await fs.rm(p.to, rmOpts()).then(() => fs.symlink(p.link, p.to, process.platform === 'win32' ? 'junction' : 'dir')).catch(() => {});
+    }
+    throw fail('BACKUP_FAILED', 'La restauration de ' + meta.items.map((i) => i.name).join(', ') + ' a échoué : ' + fsMessage({ code: e.code }) + '.');
   }
   return pub(meta);
+}
+
+// Cible écrite du lien que la restauration peut remplacer, ou null : lien posé pour ce skill, à la place d'un agent
+// qui a son propre dossier, et qui mène à la copie commune. Dossier d'agent mêlé au dossier partagé : jamais.
+async function replaceableLink(home, map, p) {
+  const a = map[p.agent];
+  if (p.agent === UNIVERSAL || !a || a.shared || !a.dir) return null;
+  const l = await lstatOrNull(p.to);
+  if (!l || !l.isSymbolicLink() || !(await skillLink(p.to, p.name))) return null;
+  const own = await realish(a.dir), common = await realish(sharedDir(home));
+  if (within(own, common) || within(common, own)) return null;
+  const target = await realish(p.to), shared = await realish(safeJoin(sharedDir(home), p.name));
+  return within(target, shared) && within(shared, target) ? fs.readlink(p.to) : null;
 }
 
 export async function deleteBackup(opts = {}) {

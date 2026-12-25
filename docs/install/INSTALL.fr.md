@@ -148,7 +148,7 @@ Le bas du menu indique « En local · 127.0.0.1 » et la date de la base. « Act
 > [!WARNING]
 > L'étape 5.4 écrit dans les vrais dossiers de vos agents.
 
-**5.1 Choisir un objectif.** Cliquez sur « Conseil » dans le menu de gauche. Choisissez un des 17 objectifs, par exemple « Créer un site ».
+**5.1 Choisir un objectif.** Cliquez sur « Conseil » dans le menu de gauche. Choisissez un des 17 objectifs, par exemple « Créer un site ». Vous pouvez aussi chercher un scénario en haut de la page, comme une landing page : il mène directement à l'étape 5.3.
 
 ![Choisir un objectif](../assets/screenshots/02-objectif.png)
 
@@ -241,7 +241,7 @@ Un skill qui contient un motif à risque n'est appliqué que si vous cochez « A
 
 ## Étape 9 · Chercher dans la base
 
-« Recherche » cherche parmi les 1 551 skills les plus installés des 92 899 recensés par skills.sh, avec des filtres par type de projet, installations et avertissements. La barre de titre montre la date et la source de la base : « Base du 12/11/2026 · copie fournie » désigne la copie livrée avec Skill Advisor. « Ajouter » met un skill dans votre sélection, prêt pour l'étape 5.4.
+« Recherche » cherche parmi 1 862 des 92 899 skills recensés par skills.sh, avec des filtres par type de projet, installations et avertissements. La barre de titre montre la date et la source de la base : « Base du 24/12/2026 · copie fournie » désigne la copie livrée avec Skill Advisor. « Ajouter » met un skill dans votre sélection, prêt pour l'étape 5.4.
 
 ![Recherche](../assets/screenshots/10-recherche.png)
 

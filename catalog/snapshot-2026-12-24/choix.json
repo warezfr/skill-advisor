@@ -1,0 +1,691 @@
+{
+ "page-web": [
+  "nextlevelbuilder/ui-ux-pro-max-skill/ui-ux-pro-max",
+  "vercel-labs/agent-skills/web-design-guidelines",
+  "emilkowalski/skills/apple-design",
+  "wshobson/agents/web-component-design",
+  "github/awesome-copilot/web-design-reviewer"
+ ],
+ "landing-page": [
+  "anthropics/skills/frontend-design",
+  "coreyhaines31/marketingskills/copywriting",
+  "coreyhaines31/marketingskills/cro"
+ ],
+ "site-vitrine": [
+  "anthropics/skills/frontend-design",
+  "vercel-labs/agent-skills/web-design-guidelines",
+  "leonxlnx/taste-skill/high-end-visual-design"
+ ],
+ "portfolio": [
+  "anthropics/skills/frontend-design",
+  "mengto/skills/editorial-portfolio-chapters",
+  "mengto/skills/build-awwwards-quality-sites",
+  "juliobsz/skills/awwwards",
+  "juliobsz/skills/jury",
+  "motionsites-ai/claude-skill/motionsites-web-builder"
+ ],
+ "blog": [
+  "coreyhaines31/marketingskills/copywriting",
+  "coreyhaines31/marketingskills/copy-editing",
+  "coreyhaines31/marketingskills/content-strategy",
+  "getsentry/skills/blog-writing-guide"
+ ],
+ "site-doc": [
+  "mattpocock/skills/perfect-docs",
+  "anthropics/knowledge-work-plugins/documentation",
+  "antfu/skills/vitepress"
+ ],
+ "site-evenement": [
+  "anthropics/skills/frontend-design",
+  "coreyhaines31/marketingskills/copywriting",
+  "coreyhaines31/marketingskills/launch"
+ ],
+ "wordpress": [
+  "wordpress/agent-skills/blueprint",
+  "wordpress/agent-skills/wp-plugin-directory-guidelines",
+  "wordpress/agent-skills/wp-abilities-audit",
+  "wordpress/agent-skills/wp-patterns",
+  "wordpress/agent-skills/wp-playground",
+  "wordpress/agent-skills/wp-abilities-verify"
+ ],
+ "webflow-framer": [
+  "webflow/webflow-skills/webflow-clidesigner-extension",
+  "webflow/webflow-skills/webflow-clicloud"
+ ],
+ "multilingue": [
+  "daymade/claude-code-skills/i18n-expert",
+  "formatjs/formatjs/localization-review",
+  "vudovn/ag-kit/i18n-localization",
+  "travisjneuman/.claude/i18n-localization"
+ ],
+ "refonte": [
+  "anthropics/skills/frontend-design",
+  "vercel-labs/agent-skills/web-design-guidelines",
+  "leonxlnx/taste-skill/high-end-visual-design",
+  "dammyjay93/interface-design/interface-design"
+ ],
+ "front-react": [
+  "vercel-labs/agent-skills/vercel-react-best-practices",
+  "vercel-labs/agent-skills/vercel-react-view-transitions",
+  "affaan-m/ecc/frontend-patterns",
+  "asyrafhussin/agent-skills/react-vite-best-practices"
+ ],
+ "front-next": [
+  "vercel-labs/agent-skills/vercel-react-best-practices",
+  "vercel/next.js/next-dev-loop",
+  "wshobson/agents/nextjs-app-router-patterns",
+  "sickn33/agentic-awesome-skills/nextjs-best-practices",
+  "sickn33/agentic-awesome-skills/nextjs-supabase-auth",
+  "mindrally/skills/nextjs-react-typescript",
+  "giuseppe-trisciuoglio/developer-kit/nextjs-app-router",
+  "wsimmonds/claude-nextjs-skills/nextjs-app-router-fundamentals"
+ ],
+ "front-vue": [
+  "affaan-m/ecc/nuxt4-patterns",
+  "vuejs-ai/skills/vue-best-practices",
+  "vuejs-ai/skills/vue-debug-guides",
+  "vuejs-ai/skills/vue-router-best-practices",
+  "onmax/nuxt-skills/nuxt"
+ ],
+ "front-svelte": [
+  "greensock/gsap-skills/gsap-frameworks",
+  "mindrally/skills/svelte",
+  "travisjneuman/.claude/svelte-development"
+ ],
+ "front-angular": [
+  "wshobson/agents/angular-migration",
+  "angular/angular/angular-developer"
+ ],
+ "front-astro": [
+  "clerk/skills/clerk-astro-patterns",
+  "tech-leads-club/agent-skills/perf-astro"
+ ],
+ "tailwind": [
+  "shadcn/ui/shadcn",
+  "wshobson/agents/tailwind-design-system",
+  "google-labs-code/stitch-skills/shadcn-ui",
+  "giuseppe-trisciuoglio/developer-kit/tailwind-css-patterns",
+  "giuseppe-trisciuoglio/developer-kit/shadcn-ui"
+ ],
+ "dashboard": [
+  "anthropics/skills/frontend-design",
+  "vercel-labs/agent-skills/web-design-guidelines",
+  "dammyjay93/interface-design/interface-design"
+ ],
+ "animation-web": [
+  "greensock/gsap-skills/gsap-core",
+  "greensock/gsap-skills/gsap-scrolltrigger",
+  "greensock/gsap-skills/gsap-timeline",
+  "greensock/gsap-skills/gsap-performance"
+ ],
+ "pwa": [
+  "sickn33/agentic-awesome-skills/progressive-web-app",
+  "alinaqi/maggy/pwa-development",
+  "curiositech/some_claude_skills/pwa-expert",
+  "secondsky/claude-skills/progressive-web-app",
+  "mindrally/skills/pwa-development",
+  "jwynia/agent-skills/pwa-development"
+ ],
+ "extension-navigateur": [
+  "googlechrome/modern-web-guidance/chrome-extensions",
+  "samber/cc-skills/crxjs",
+  "mindrally/skills/chrome-extension-development",
+  "samber/cc-skills/chrome-extension"
+ ],
+ "saas": [
+  "better-auth/skills/better-auth-best-practices",
+  "better-auth/skills/organization-best-practices",
+  "wshobson/agents/stripe-integration",
+  "mblode/agent-skills/multi-tenant-architecture"
+ ],
+ "outil-interne": [
+  "dammyjay93/interface-design/interface-design",
+  "educlopez/ui-craft/ui-craft-dense-dashboard",
+  "travisjneuman/.claude/low-code-platforms"
+ ],
+ "crm": [
+  "coreyhaines31/marketingskills/revops",
+  "anthropics/knowledge-work-plugins/account-research",
+  "anthropics/knowledge-work-plugins/call-summary",
+  "anthropics/knowledge-work-plugins/pipeline-review",
+  "claude-office-skills/skills/pipedrive-automation"
+ ],
+ "reservation": [
+  "calcom/cal.diy/calcom-api",
+  "ericrisco/rsc-harness/calendar-scheduling",
+  "rampstackco/claude-skills/scheduler-and-booking-design",
+  "louisblythe/sales-skills/appointment-booking"
+ ],
+ "marketplace": [
+  "wshobson/agents/stripe-integration",
+  "stripe/ai/connect-required-verification-information"
+ ],
+ "temps-reel": [
+  "rohitg00/awesome-claude-code-toolkit/websocket-realtime",
+  "microsoftdocs/agent-skills/azure-web-pubsub",
+  "secondsky/claude-skills/websocket-implementation",
+  "ancoleman/ai-design-components/implementing-realtime-sync"
+ ],
+ "auth": [
+  "firebase/agent-skills/firebase-auth-basics",
+  "better-auth/skills/better-auth-best-practices",
+  "better-auth/skills/two-factor-authentication-best-practices"
+ ],
+ "app-ios": [
+  "affaan-m/ecc/liquid-glass-design",
+  "affaan-m/ecc/swiftui-patterns",
+  "wshobson/agents/mobile-ios-design",
+  "avdlee/swiftui-agent-skill/swiftui-expert-skill",
+  "wondelai/skills/ios-hig-design"
+ ],
+ "app-android": [
+  "affaan-m/ecc/android-clean-architecture",
+  "jeffallan/claude-skills/kotlin-specialist",
+  "minimax-ai/skills/android-native-dev",
+  "alinaqi/maggy/android-kotlin",
+  "drjacky/claude-android-ninja/claude-android-ninja"
+ ],
+ "app-react-native": [
+  "emilkowalski/skills/animate-expo",
+  "vercel-labs/agent-skills/vercel-react-native-skills",
+  "expo/skills/expo-dev-client",
+  "expo/skills/expo-module",
+  "expo/skills/expo-native-ui",
+  "expo/skills/expo-ui"
+ ],
+ "app-flutter": [
+  "flutter/agent-plugins/flutter-apply-architecture-best-practices",
+  "flutter/agent-plugins/flutter-build-responsive-layout",
+  "flutter/agent-plugins/flutter-fix-layout-issues",
+  "flutter/agent-plugins/flutter-add-widget-test",
+  "flutter/agent-plugins/flutter-add-integration-test",
+  "flutter/agent-plugins/flutter-implement-json-serialization"
+ ],
+ "kmp": [
+  "affaan-m/ecc/android-clean-architecture",
+  "jeffallan/claude-skills/kotlin-specialist",
+  "travisjneuman/.claude/kotlin-multiplatform"
+ ],
+ "app-store": [
+  "coreyhaines31/marketingskills/aso",
+  "expo/skills/eas-app-stores",
+  "rorkai/app-store-connect-cli-skills/asc-aso-audit"
+ ],
+ "montre-widget": [
+  "android/skills/wear-compose-m3",
+  "dpearson2699/swift-ios-skills/widgetkit",
+  "dpearson2699/swift-ios-skills/activitykit",
+  "dpearson2699/swift-ios-skills/relevancekit"
+ ],
+ "app-macos": [
+  "affaan-m/ecc/swiftui-patterns",
+  "avdlee/swiftui-agent-skill/swiftui-expert-skill",
+  "dpearson2699/swift-ios-skills/ios-accessibility",
+  "github/awesome-copilot/macos-golden-gate-design",
+  "daveebbelaar/bama/swift-swiftui"
+ ],
+ "app-windows": [
+  "microsoft/winappcli/winui-wpf-migration",
+  "microsoft/winappcli/winapp-ui-automation",
+  "managedcode/dotnet-skills/winui"
+ ],
+ "app-linux": [
+  "theqtcompanyrnd/agent-skills/qt-qml",
+  "theqtcompanyrnd/agent-skills/qt-qml-review",
+  "theqtcompanyrnd/agent-skills/qt-qml-docs",
+  "theqtcompanyrnd/agent-skills/qt-qml-test",
+  "theqtcompanyrnd/agent-skills/qt-qml-profiler"
+ ],
+ "app-electron": [
+  "mindrally/skills/electron-development"
+ ],
+ "app-tauri": [
+  "mindrally/skills/tauri-development"
+ ],
+ "outil-cli": [
+  "samber/cc-skills-golang/golang-cli",
+  "wshobson/agents/bats-testing-patterns",
+  "wshobson/agents/bash-defensive-patterns"
+ ],
+ "extension-vscode": [
+  "github/awesome-copilot/vscode-ext-commands",
+  "github/awesome-copilot/vscode-ext-localization"
+ ],
+ "api-rest": [
+  "addyosmani/agent-skills/api-and-interface-design",
+  "wshobson/agents/nodejs-backend-patterns",
+  "affaan-m/ecc/api-design",
+  "wshobson/agents/api-design-principles",
+  "secondsky/claude-skills/rest-api-design",
+  "aj-geddes/useful-ai-prompts/rest-api-design"
+ ],
+ "graphql": [
+  "samber/cc-skills-golang/golang-graphql",
+  "apollographql/skills/graphql-schema",
+  "apollographql/skills/graphql-operations"
+ ],
+ "back-node": [
+  "wshobson/agents/nodejs-backend-patterns",
+  "affaan-m/ecc/nestjs-patterns",
+  "mcollina/skills/fastify-best-practices",
+  "jeffallan/claude-skills/nestjs-expert",
+  "kadajett/agent-nestjs-skills/nestjs-best-practices",
+  "giuseppe-trisciuoglio/developer-kit/nestjs"
+ ],
+ "back-python": [
+  "affaan-m/ecc/django-patterns",
+  "affaan-m/ecc/django-security",
+  "affaan-m/ecc/django-tdd",
+  "wshobson/agents/fastapi-templates",
+  "fastapi/fastapi/fastapi",
+  "mindrally/skills/fastapi-python"
+ ],
+ "back-php": [
+  "affaan-m/ecc/laravel-patterns",
+  "affaan-m/ecc/laravel-tdd",
+  "affaan-m/ecc/laravel-security",
+  "jeffallan/claude-skills/php-pro",
+  "jeffallan/claude-skills/laravel-specialist"
+ ],
+ "back-java": [
+  "affaan-m/ecc/springboot-patterns",
+  "affaan-m/ecc/java-coding-standards",
+  "affaan-m/ecc/springboot-security",
+  "github/awesome-copilot/create-spring-boot-java-project",
+  "github/awesome-copilot/java-springboot"
+ ],
+ "back-dotnet": [
+  "dotnet/skills/dotnet-webapi",
+  "dotnet/skills/create-datadriven-aspnetcore",
+  "rmyndharis/antigravity-skills/dotnet-architect",
+  "mindrally/skills/dotnet"
+ ],
+ "back-go": [
+  "samber/cc-skills-golang/golang-code-style",
+  "samber/cc-skills-golang/golang-testing",
+  "samber/cc-skills-golang/golang-error-handling",
+  "samber/cc-skills-golang/golang-design-patterns",
+  "samber/cc-skills-golang/golang-concurrency"
+ ],
+ "back-rust": [
+  "affaan-m/ecc/rust-testing",
+  "affaan-m/ecc/rust-patterns",
+  "wshobson/agents/rust-async-patterns",
+  "apollographql/skills/rust-best-practices",
+  "jeffallan/claude-skills/rust-engineer",
+  "leonardomso/rust-skills/rust-skills"
+ ],
+ "back-rails": [
+  "affaan-m/ecc/rails-patterns",
+  "affaan-m/ecc/rails-security",
+  "midudev/autoskills/ruby-on-rails-best-practices",
+  "mindrally/skills/ruby-rails",
+  "pproenca/dot-skills/rails-hotwire"
+ ],
+ "microservices": [
+  "wshobson/agents/microservices-patterns",
+  "wshobson/agents/saga-orchestration",
+  "tech-leads-club/agent-skills/nestjs-modular-monolith",
+  "rohitg00/awesome-claude-code-toolkit/microservices-design",
+  "zxkane/aws-skills/aws-serverless-eda"
+ ],
+ "webhooks": [
+  "jezweb/claude-skills/stripe-payments",
+  "aj-geddes/useful-ai-prompts/webhook-integration"
+ ],
+ "base-postgres": [
+  "supabase/agent-skills/supabase-postgres-best-practices",
+  "prisma/skills/prisma-postgres-setup",
+  "neondatabase/agent-skills/neon-postgres",
+  "supabase/agent-skills/supabase",
+  "prisma/skills/prisma-postgres-upgrade"
+ ],
+ "base-nosql": [
+  "mongodb/agent-skills/mongodb-connection",
+  "mongodb/agent-skills/mongodb-query-optimizer",
+  "mongodb/agent-skills/mongodb-search-and-ai",
+  "redis/agent-skills/redis-core"
+ ],
+ "migration-base": [
+  "affaan-m/ecc/database-migrations",
+  "wshobson/agents/database-migration",
+  "prisma/skills/prisma-postgres-upgrade"
+ ],
+ "analyse-donnees": [
+  "jeffallan/claude-skills/pandas-pro",
+  "davila7/claude-code-templates/senior-data-scientist",
+  "mindrally/skills/data-analysis-jupyter",
+  "mindrally/skills/pandas-best-practices",
+  "mindrally/skills/data-analyst"
+ ],
+ "rapport-tableur": [
+  "anthropics/skills/xlsx",
+  "wshobson/agents/startup-financial-modeling",
+  "claude-office-skills/skills/xlsx-manipulation",
+  "claude-office-skills/skills/financial-modeling"
+ ],
+ "dataviz": [
+  "openai/plugins/d3-data-visualization",
+  "community-access/accessibility-agents/data-visualization-accessibility",
+  "lyndonkl/claude/d3-visualization",
+  "calesthio/generative-media-skills/d3-animated-data-visualization",
+  "ntcoding/claude-skillz/data-visualization"
+ ],
+ "pipeline-data": [
+  "wshobson/agents/airflow-dag-patterns",
+  "wshobson/agents/dbt-transformation-patterns",
+  "davila7/claude-code-templates/senior-data-engineer",
+  "alirezarezvani/claude-skills/senior-data-engineer",
+  "astronomer/agents/authoring-dags",
+  "astronomer/agents/testing-dags"
+ ],
+ "scraping": [
+  "firecrawl/cli/firecrawl-scrape",
+  "firecrawl/skills/firecrawl-build-scrape",
+  "apify/agent-skills/apify-ultimate-scraper",
+  "firecrawl/skills/firecrawl-scrape",
+  "parcadei/continuous-claude-v3/firecrawl-scrape"
+ ],
+ "modele-ml": [
+  "midudev/autoskills/machine-learning",
+  "beita6969/scienceclaw/scikit-learn-ml",
+  "ericrisco/rsc-harness/machine-learning",
+  "aj-geddes/useful-ai-prompts/ml-model-training"
+ ],
+ "recherche-sci": [
+  "k-dense-ai/scientific-agent-skills/literature-review",
+  "bytedance/deer-flow/academic-paper-review",
+  "davila7/claude-code-templates/literature-review",
+  "kalarislabs/research-agent-skills/bgpt-paper-search",
+  "leonchaox/qinyan-academic-skills/literature-review"
+ ],
+ "agent-ia": [
+  "anthropics/skills/mcp-builder",
+  "affaan-m/ecc/eval-harness",
+  "wshobson/agents/prompt-engineering-patterns",
+  "langchain-ai/langchain-skills/langchain-build-agent"
+ ],
+ "chatbot": [
+  "vercel/ai-elements/ai-elements",
+  "patternsdev/skills/ai-ui-patterns",
+  "vercel-labs/chat-sdk-form-bot/chat-sdk"
+ ],
+ "rag": [
+  "wshobson/agents/rag-implementation",
+  "wshobson/agents/hybrid-search-implementation",
+  "redis/agent-skills/redis-search",
+  "giuseppe-trisciuoglio/developer-kit/chunking-strategy"
+ ],
+ "serveur-mcp": [
+  "anthropics/skills/mcp-builder",
+  "alirezarezvani/claude-skills/mcp-server-builder",
+  "composiohq/awesome-claude-skills/mcp-builder",
+  "jezweb/claude-skills/mcp-builder",
+  "mcp-use/skills/mcp-builder"
+ ],
+ "prompt-eval": [
+  "github/awesome-copilot/ai-prompt-engineering-safety-review",
+  "wshobson/agents/prompt-engineering-patterns",
+  "wshobson/agents/llm-evaluation",
+  "neolabhq/context-engineering-kit/prompt-engineering",
+  "giuseppe-trisciuoglio/developer-kit/prompt-engineering"
+ ],
+ "creer-skill": [
+  "anthropics/skills/skill-creator",
+  "softaworks/agent-toolkit/command-creator"
+ ],
+ "image-video-ia": [
+  "remotion-dev/skills/remotion-create",
+  "remotion-dev/skills/remotion-studio",
+  "affaan-m/ecc/remotion-video-creation",
+  "iart-ai/motion-design-skills/remotion-video"
+ ],
+ "voix": [
+  "google-gemini/gemini-skills/gemini-api-dev",
+  "openmontageinc/openmontage/azure-speech-to-text",
+  "davila7/claude-code-templates/voice-ai-development",
+  "openrouterteam/skills/openrouter-stt",
+  "deepgram/deepgram-js-sdk/deepgram-js-speech-to-text",
+  "noizai/skills/speech-to-text"
+ ],
+ "tests-e2e": [
+  "affaan-m/ecc/e2e-testing",
+  "wshobson/agents/e2e-testing-patterns",
+  "clerk/skills/clerk-testing",
+  "jeffallan/claude-skills/playwright-expert",
+  "fugazi/test-automation-skills-agents/playwright-e2e-testing",
+  "asyrafhussin/agent-skills/e2e-playwright-testing"
+ ],
+ "tests-unitaires": [
+  "mattpocock/skills/tdd",
+  "obra/superpowers/test-driven-development",
+  "addyosmani/agent-skills/test-driven-development",
+  "wshobson/agents/python-testing-patterns",
+  "antfu/skills/vitest",
+  "wshobson/agents/javascript-testing-patterns"
+ ],
+ "revue-code": [
+  "obra/superpowers/requesting-code-review",
+  "mattpocock/skills/code-review",
+  "obra/superpowers/receiving-code-review",
+  "addyosmani/agent-skills/code-review-and-quality",
+  "bmad-code-org/bmad-method/bmad-code-review"
+ ],
+ "debogage": [
+  "obra/superpowers/systematic-debugging",
+  "anthropics/skills/webapp-testing",
+  "addyosmani/agent-skills/debugging-and-error-recovery"
+ ],
+ "performance": [
+  "cloudflare/skills/web-perf",
+  "sickn33/agentic-awesome-skills/web-performance-optimization",
+  "dembrandt/dembrandt-skills/performance-and-web-vitals",
+  "plugin87/ux-ui-agent-skills/performance",
+  "secondsky/claude-skills/web-performance-optimization",
+  "giuseppe-trisciuoglio/developer-kit/nextjs-performance"
+ ],
+ "accessibilite": [
+  "jakubkrehel/skills/better-accessibility",
+  "wshobson/agents/accessibility-compliance",
+  "addyosmani/agent-skills/accessibility-engineering",
+  "wshobson/agents/wcag-audit-patterns",
+  "anthropics/knowledge-work-plugins/accessibility-review"
+ ],
+ "refactoring": [
+  "wondelai/skills/refactoring-patterns",
+  "wondelai/skills/working-with-legacy-code",
+  "wondelai/skills/architecture-optimization"
+ ],
+ "audit-securite": [
+  "addyosmani/agent-skills/security-and-hardening",
+  "onewave-ai/claude-skills/code-review-pro"
+ ],
+ "rgpd": [
+  "github/awesome-copilot/gdpr-compliant",
+  "wshobson/agents/gdpr-data-handling",
+  "alirezarezvani/claude-skills/gdpr-dsgvo-expert",
+  "davila7/claude-code-templates/gdpr-dsgvo-expert",
+  "phuryn/pm-skills/privacy-policy"
+ ],
+ "docker": [
+  "affaan-m/ecc/docker-patterns",
+  "github/awesome-copilot/multi-stage-dockerfile",
+  "github/awesome-copilot/containerize-aspnetcore",
+  "docker/skills/docker-compose-patterns"
+ ],
+ "kubernetes": [
+  "affaan-m/ecc/kubernetes-patterns",
+  "wshobson/agents/gitops-workflow",
+  "aws/agent-toolkit-for-aws/aws-containers",
+  "wshobson/agents/helm-chart-scaffolding"
+ ],
+ "ci-cd": [
+  "github/awesome-copilot/create-github-action-workflow-specification",
+  "wshobson/agents/github-actions-templates"
+ ],
+ "infra-code": [
+  "wshobson/agents/terraform-module-library",
+  "hashicorp/agent-skills/terraform-style-guide",
+  "hashicorp/agent-skills/terraform-test",
+  "hashicorp/agent-skills/terraform-stacks",
+  "hashicorp/agent-skills/terraform-search-import"
+ ],
+ "cloud-aws": [
+  "microsoft/azure-skills/azure-ai",
+  "microsoft/azure-skills/azure-storage",
+  "microsoft/azure-skills/azure-resource-lookup",
+  "aws/agent-toolkit-for-aws/aws-containers",
+  "wshobson/agents/terraform-module-library"
+ ],
+ "hebergement-edge": [
+  "cloudflare/skills/nextjs-on-cloudflare",
+  "vercel-labs/agent-skills/deploy-to-vercel",
+  "cloudflare/skills/workers-profiling",
+  "cloudflare/skills/workers-development"
+ ],
+ "supervision": [
+  "samber/cc-skills-golang/golang-observability",
+  "getsentry/sentry-for-ai/sentry-sdk-setup",
+  "getsentry/sentry-for-ai/sentry-node-sdk",
+  "grafana/skills/dashboarding",
+  "tech-leads-club/agent-skills/sentry",
+  "omer-metin/skills-for-antigravity/observability"
+ ],
+ "design-system": [
+  "nextlevelbuilder/ui-ux-pro-max-skill/design-system",
+  "google-labs-code/stitch-skills/design-md",
+  "wshobson/agents/tailwind-design-system",
+  "arvindrk/extract-design-system/extract-design-system"
+ ],
+ "maquette-figma": [
+  "figma/mcp-server-guide/figma-code-connect",
+  "figma/mcp-server-guide/figma-generate-design",
+  "figma/mcp-server-guide/figma-generate-library"
+ ],
+ "marque": [
+  "kostja94/marketing-skills/branding",
+  "arnabbagxd/brand-building-skills/brand-voice",
+  "leonxlnx/imagegen-skills/brandkit",
+  "travisjneuman/.claude/brand-identity",
+  "claude-office-skills/skills/brand-guidelines-generator"
+ ],
+ "design-ux": [
+  "wondelai/skills/lean-ux",
+  "alirezarezvani/claude-skills/ux-researcher-designer",
+  "rampstackco/claude-skills/ux-research",
+  "content-designer/ux-writing-skill/ux-writing",
+  "cuellarfr/design-skills/ux-research"
+ ],
+ "boutique": [
+  "shopify/shopify-ai-toolkit/shopify-storefront-graphql",
+  "shopify/shopify-ai-toolkit/shopify-use-shopify-cli",
+  "shopify/shopify-ai-toolkit/shopify-liquid",
+  "shopify/shopify-ai-toolkit/shopify-dev",
+  "shopify/shopify-ai-toolkit/shopify-custom-data"
+ ],
+ "paiement": [
+  "wshobson/agents/stripe-integration",
+  "alirezarezvani/claude-skills/stripe-integration-expert",
+  "jezweb/claude-skills/stripe-payments",
+  "secondsky/claude-skills/payment-gateway-integration"
+ ],
+ "seo": [
+  "coreyhaines31/marketingskills/seo-audit",
+  "coreyhaines31/marketingskills/site-architecture",
+  "coreyhaines31/marketingskills/schema",
+  "coreyhaines31/marketingskills/programmatic-seo",
+  "coreyhaines31/marketingskills/ai-seo",
+  "firecrawl/firecrawl-workflows/firecrawl-seo-audit"
+ ],
+ "redaction": [
+  "coreyhaines31/marketingskills/copywriting",
+  "coreyhaines31/marketingskills/copy-editing",
+  "coreyhaines31/marketingskills/content-strategy",
+  "miqdadbadjuber/anti-slop/antislop-copywriting"
+ ],
+ "emailing": [
+  "coreyhaines31/marketingskills/emails",
+  "resend/react-email/react-email",
+  "claude-office-skills/skills/email-marketing"
+ ],
+ "reseaux-sociaux": [
+  "jimliu/baoyu-skills/baoyu-xhs-images",
+  "samber/cc-skills/linkedin-ghostwriting"
+ ],
+ "publicite": [
+  "coreyhaines31/marketingskills/ads",
+  "agricidaniel/claude-ads/ads",
+  "agricidaniel/claude-ads/ads-creative",
+  "agricidaniel/claude-ads/ads-audit",
+  "agricidaniel/claude-ads/ads-budget"
+ ],
+ "presentation": [
+  "anthropics/skills/pptx",
+  "minimax-ai/skills/pptx-generator",
+  "gabberflast/academic-pptx-skill/academic-pptx",
+  "zarazhangrui/frontend-slides/frontend-slides"
+ ],
+ "document-word": [
+  "anthropics/skills/pdf",
+  "anthropics/skills/docx",
+  "claude-office-skills/skills/pdf-extraction"
+ ],
+ "jeu-2d-3d": [
+  "gamedev-skills/awesome-gamedev-agent-skills/router",
+  "wshobson/agents/unity-ecs-patterns",
+  "jeffallan/claude-skills/game-developer",
+  "scenario-labs/skills/scenario-game-assets"
+ ],
+ "scene-3d": [
+  "cloudai-x/threejs-skills/threejs-animation",
+  "cloudai-x/threejs-skills/threejs-fundamentals",
+  "cloudai-x/threejs-skills/threejs-geometry",
+  "cloudai-x/threejs-skills/threejs-lighting",
+  "freshtechbro/claudedesignskills/threejs-webgl"
+ ],
+ "blockchain": [
+  "wshobson/agents/solidity-security",
+  "wshobson/agents/web3-testing",
+  "trailofbits/skills/entry-point-analyzer",
+  "elementalsouls/claude-bughunter/web3-audit",
+  "mindrally/skills/solidity",
+  "pashov/skills/solidity-auditor"
+ ],
+ "embarque-iot": [
+  "alirezarezvani/claude-skills/embedded-iot-mentor",
+  "actionbook/rust-skills/domain-embedded",
+  "magnus919/agent-skills/esp32-development",
+  "travisjneuman/.claude/embedded-iot"
+ ],
+ "domotique": [
+  "aahl/skills/mcp-hass",
+  "sammcj/agentic-coding/home-assistant",
+  "claude-office-skills/skills/home-assistant-automation"
+ ],
+ "automatisation": [
+  "davila7/claude-code-templates/workflow-automation",
+  "proffesor-for-testing/agentic-qe/n8n-workflow-testing-fundamentals",
+  "sundial-org/awesome-openclaw-skills/n8n-workflow-automation"
+ ],
+ "cahier-charges": [
+  "bmad-code-org/bmad-method/bmad-brainstorming",
+  "anthropics/knowledge-work-plugins/product-brainstorming",
+  "sickn33/agentic-awesome-skills/brainstorming",
+  "nexu-io/open-design/brainstorming",
+  "snarktank/ralph/prd",
+  "asyrafhussin/agent-skills/prd-writing"
+ ],
+ "git-equipe": [
+  "addyosmani/agent-skills/git-workflow-and-versioning",
+  "github/awesome-copilot/git-commit"
+ ],
+ "documentation": [
+  "anthropics/skills/doc-coauthoring",
+  "mattpocock/skills/perfect-docs",
+  "anthropics/knowledge-work-plugins/documentation"
+ ],
+ "gestion-projet": [
+  "rampstackco/claude-skills/integration-orchestrator",
+  "seb1n/awesome-ai-agent-skills/project-management"
+ ]
+}

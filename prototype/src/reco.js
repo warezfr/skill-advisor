@@ -4,7 +4,10 @@
    de l'auteur (2 points), ou si le skill est dans une catégorie liée à la réponse (2 points).
    Les mots-clés sont comparés mot entier : « ios » ne correspond pas à « axios ».
    Un mot-clé précédé de « = » n'est cherché que dans le nom : il est trop courant pour une description.
-   Options qui s'excluent (EXCL) : un skill nommé d'après une autre option que celle choisie passe après tous les autres. */
+   Options qui s'excluent (EXCL) : un skill nommé d'après une autre option que celle choisie passe après tous les autres.
+   Avec un scénario (scenarios.js) : un skill retenu pour lui (picks) gagne 5 points et n'est jamais relégué ; un skill
+   qui répond à ses mots-clés en gagne 2 ou 3 ; le titre du scénario ouvre alors la liste des raisons.
+   Une réponse déterminante du scénario remplacée (DECIDING) : le classement est celui des réponses seules. */
 (function () {
   window.SA = window.SA || {};
   var SA = window.SA;
@@ -454,6 +457,21 @@
     return (rule.kw || []).map(bare).filter(function (k) { return re(k).test(nm); });
   }
 
+  /* Réponses du scénario remplacées par une autre valeur. « nsp » dans le scénario : toute réponse le précise.
+     Les besoins (choix multiples) ne sont pas regardés. */
+  function replaced(scen, answers) {
+    var was = (scen && scen.ans) || {};
+    return Object.keys(was).filter(function (k) {
+      var now = (answers || {})[k];
+      return typeof was[k] === 'string' && was[k] !== 'nsp' && now != null && now !== '' && now !== was[k];
+    });
+  }
+  /* Questions qui décident du projet : une réponse remplacée là, et le scénario ne pèse plus sur le classement. */
+  var DECIDING = ['os', 'tech', 'fw', 'lang', 'engine', 'platform', 'cloud', 'tool', 'format'];
+  function dropped(scen, answers) {
+    return replaced(scen, answers).some(function (k) { return DECIDING.indexOf(k) > -1; });
+  }
+
   /* Options rivales qui nomment le skill : libellés des options, vide si le skill répond à la réponse choisie.
      Un mot-clé déjà porté par une autre réponse choisie (SQL en source et en outil) n'écarte rien. */
   function offOf(goal, m, answers, it) {
@@ -498,14 +516,17 @@
     /* goal → questions dont les options s'excluent */
     excl: Object.keys(EXCL).reduce(function (o, g) { o[g] = Object.keys(EXCL[g]); return o; }, {}),
     manual: manual,
+    /* Vrai quand le scénario choisi ne compte plus : ses réponses déterminantes ont été changées. */
+    dropped: dropped,
     item: function (id) { build(); return idx[id] || null; },
 
     /* Serveurs MCP conseillés : catalogue MCP (SA.mcpCatalog, ou le catalogue complet passé en list), classés par
        catégories de l'objectif et des réponses, puis par mots-clés des réponses, puis par note. → [{ e, rel, why }] */
-    mcp: function (goal, answers, list) {
+    mcp: function (goal, answers, list, scen) {
       var m = MAP[goal];
       if (!m) return [];
       list = list || ((SA.mcpCatalog || {}).servers || []);
+      if (dropped(scen, answers)) scen = null;
       answers = answers || {};
       var cats = {}, kws = [], why = {};
       (m.base || []).forEach(function (c) { cats[c] = cats[c] || 1; });
@@ -526,6 +547,11 @@
         (e.cats || []).forEach(function (c) { if (cats[c]) { rel += cats[c]; if (why[c] && w.indexOf(why[c]) < 0) w.push(why[c]); } });
         var text = (String(e.id).split('/').pop() + ' ' + (e.title || '') + ' ' + (e.description || '')).toLowerCase();
         kws.forEach(function (k) { if (text.indexOf(k) > -1) { rel += 3; if (w.indexOf(why['kw:' + k]) < 0) w.push(why['kw:' + k]); } });
+        /* Mots-clés du scénario : mots entiers, comme pour les skills (« event » n’est pas dans « prevent »). */
+        if (scen && points({ kw: scen.kw }, null, (String(e.id).split('/').pop() + ' ' + (e.title || '')).toLowerCase(), String(e.description || '').toLowerCase())) {
+          rel += 3;
+          if (w.indexOf(scen.t) < 0) w.unshift(scen.t);
+        }
         if (!rel || e.verdict === 'rouge') return;
         out.push({ e: e, rel: rel, why: w });
       });
@@ -534,18 +560,23 @@
     },
 
     /* Plugins conseillés : même règle que les serveurs MCP, sur le catalogue des plugins (champ plugins). */
-    plugins: function (goal, answers, list) {
-      return SA.reco.mcp(goal, answers, list || ((SA.pluginCatalog || {}).plugins || []));
+    plugins: function (goal, answers, list, scen) {
+      return SA.reco.mcp(goal, answers, list || ((SA.pluginCatalog || {}).plugins || []), scen);
     },
 
     /* → [{ id, it, rel, why: [libellés des réponses reconnues], base: libellé de catégorie ou '', off: [libellés d'options rivales] }] */
-    rank: function (goal, answers) {
+    rank: function (goal, answers, scen) {
       build();
       var m = MAP[goal];
       if (!m) return [];
       var d = db(), out = [];
       answers = answers || {};
+      if (dropped(scen, answers)) scen = null;
       var baseIx = m.base.map(function (c) { return catIx[c]; });
+      var picks = Object.create(null);
+      ((scen && scen.picks) || []).forEach(function (id) { picks[id] = true; });
+      /* Autre réponse du scénario remplacée : un pick qui la contredit redevient un skill comme un autre. */
+      var changed = replaced(scen, answers).length > 0;
       d.items.forEach(function (it) {
         var k = d.details[it[0]];
         /* Le conseil ne propose que des skills notés ET contrôlés (fiche complète) : note, description, contrôle, audits.
@@ -568,8 +599,13 @@
         for (var i = 0; i < baseIx.length; i++) {
           if (it[4].indexOf(baseIx[i]) > -1) { rel += 1; base = d.cats[baseIx[i]].label; break; }
         }
+        var pick = !!picks[it[0]], off = pick && !changed ? [] : offOf(goal, m, answers, it);
+        if (scen && !(pick && off.length)) {
+          var p = pick ? 5 : points({ kw: scen.kw }, it, name, desc);
+          if (p) { rel += p; why.unshift(scen.t); }
+        }
         if (!rel) return;
-        out.push({ id: it[0], it: it, rel: rel, why: why, base: base, off: offOf(goal, m, answers, it) });
+        out.push({ id: it[0], it: it, rel: rel, why: why, base: base, off: off });
       });
       /* Les skills d'une autre option passent après tous les autres.
          Ensuite, une réponse reconnue de plus pèse environ 30 points de note. */

@@ -1,0 +1,277 @@
+{
+ "landing-page": {
+  "retirer": [],
+  "ajouter": [
+   "anthropics/skills/frontend-design"
+  ]
+ },
+ "site-vitrine": {
+  "retirer": [
+   "leonxlnx/taste-skill/design-taste-frontend-v1"
+  ],
+  "ajouter": [
+   "leonxlnx/taste-skill/high-end-visual-design",
+   "vercel-labs/agent-skills/web-design-guidelines"
+  ]
+ },
+ "portfolio": {
+  "retirer": [],
+  "ajouter": [
+   "anthropics/skills/frontend-design"
+  ]
+ },
+ "blog": {
+  "retirer": [
+   "coreyhaines31/marketingskills/image"
+  ],
+  "ajouter": [
+   "coreyhaines31/marketingskills/content-strategy",
+   "coreyhaines31/marketingskills/copywriting",
+   "coreyhaines31/marketingskills/copy-editing"
+  ]
+ },
+ "site-doc": {
+  "retirer": [
+   "samber/cc-skills-golang/golang-documentation",
+   "firecrawl/firecrawl-workflows/firecrawl-knowledge-ingest"
+  ],
+  "ajouter": [
+   "anthropics/knowledge-work-plugins/documentation"
+  ]
+ },
+ "site-evenement": {
+  "retirer": [
+   "kwakseongjae/oh-my-design/omd-shader-hero"
+  ],
+  "ajouter": [
+   "anthropics/skills/frontend-design",
+   "coreyhaines31/marketingskills/copywriting"
+  ]
+ },
+ "webflow-framer": {
+  "retirer": [
+   "github/awesome-copilot/gsap-framer-scroll-animation",
+   "kylezantos/design-motion-principles/design-motion-principles",
+   "mindrally/skills/framer-motion",
+   "freshtechbro/claudedesignskills/motion-framer"
+  ],
+  "ajouter": []
+ },
+ "multilingue": {
+  "retirer": [
+   "forcedotcom/sf-skills/experience-ui-bundle-localize"
+  ],
+  "ajouter": []
+ },
+ "front-react": {
+  "retirer": [
+   "callstackincubator/agent-skills/react-native-best-practices"
+  ],
+  "ajouter": [
+   "vercel-labs/agent-skills/vercel-react-view-transitions"
+  ]
+ },
+ "front-next": {
+  "retirer": [],
+  "ajouter": [
+   "vercel/next.js/next-dev-loop",
+   "vercel-labs/agent-skills/vercel-react-best-practices"
+  ]
+ },
+ "front-vue": {
+  "retirer": [
+   "clerk/skills/clerk-vue-patterns"
+  ],
+  "ajouter": []
+ },
+ "front-svelte": {
+  "retirer": [
+   "sveltejs/ai-tools/svelte-mcp-feedback"
+  ],
+  "ajouter": []
+ },
+ "front-astro": {
+  "retirer": [
+   "cloudflare/skills/frameworks-on-cloudflare"
+  ],
+  "ajouter": []
+ },
+ "tailwind": {
+  "retirer": [
+   "expo/skills/expo-tailwind-setup",
+   "shadcn-ui/ui/migrate-radix-to-base"
+  ],
+  "ajouter": [
+   "shadcn/ui/shadcn"
+  ]
+ },
+ "dashboard": {
+  "retirer": [
+   "medusajs/medusa-agent-skills/building-admin-dashboard-customizations",
+   "grafana/skills/dashboarding"
+  ],
+  "ajouter": []
+ },
+ "saas": {
+  "retirer": [],
+  "ajouter": [
+   "better-auth/skills/better-auth-best-practices",
+   "wshobson/agents/stripe-integration"
+  ]
+ },
+ "outil-interne": {
+  "retirer": [],
+  "ajouter": [
+   "dammyjay93/interface-design/interface-design"
+  ]
+ },
+ "crm": {
+  "retirer": [
+   "firecrawl/firecrawl-workflows/firecrawl-company-directories"
+  ],
+  "ajouter": []
+ },
+ "marketplace": {
+  "retirer": [],
+  "ajouter": [
+   "wshobson/agents/stripe-integration"
+  ]
+ },
+ "temps-reel": {
+  "retirer": [
+   "openai/plugins/agents-sdk"
+  ],
+  "ajouter": []
+ },
+ "app-ios": {
+  "retirer": [
+   "expo/skills/expo-ui"
+  ],
+  "ajouter": []
+ },
+ "app-android": {
+  "retirer": [
+   "clerk/skills/clerk-android"
+  ],
+  "ajouter": [
+   "affaan-m/ecc/android-clean-architecture"
+  ]
+ },
+ "kmp": {
+  "retirer": [
+   "vitorpamplona/amethyst/kotlin-multiplatform",
+   "vitorpamplona/amethyst/compose-expert"
+  ],
+  "ajouter": []
+ },
+ "montre-widget": {
+  "retirer": [
+   "dpearson2699/swift-ios-skills/alarmkit"
+  ],
+  "ajouter": []
+ },
+ "app-macos": {
+  "retirer": [],
+  "ajouter": [
+   "affaan-m/ecc/swiftui-patterns",
+   "avdlee/swiftui-agent-skill/swiftui-expert-skill"
+  ]
+ },
+ "app-windows": {
+  "retirer": [
+   "microsoft/powertoys/wpf-to-winui3-migration"
+  ],
+  "ajouter": []
+ },
+ "app-electron": {
+  "retirer": [
+   "github/awesome-copilot/msstore-cli"
+  ],
+  "ajouter": []
+ },
+ "graphql": {
+  "retirer": [
+   "shopify/shopify-ai-toolkit/shopify-storefront-graphql"
+  ],
+  "ajouter": []
+ },
+ "webhooks": {
+  "retirer": [
+   "czlonkowski/n8n-skills/n8n-workflow-patterns"
+  ],
+  "ajouter": []
+ },
+ "migration-base": {
+  "retirer": [
+   "addyosmani/agent-skills/deprecation-and-migration"
+  ],
+  "ajouter": []
+ },
+ "agent-ia": {
+  "retirer": [
+   "affaan-m/ecc/dmux-workflows"
+  ],
+  "ajouter": [
+   "wshobson/agents/prompt-engineering-patterns",
+   "anthropics/skills/mcp-builder"
+  ]
+ },
+ "creer-skill": {
+  "retirer": [
+   "actionbook/rust-skills/rust-skill-creator"
+  ],
+  "ajouter": []
+ },
+ "refactoring": {
+  "retirer": [
+   "wshobson/agents/modern-javascript-patterns"
+  ],
+  "ajouter": []
+ },
+ "cloud-aws": {
+  "retirer": [],
+  "ajouter": [
+   "aws/agent-toolkit-for-aws/aws-containers",
+   "wshobson/agents/terraform-module-library"
+  ]
+ },
+ "supervision": {
+  "retirer": [],
+  "ajouter": [
+   "grafana/skills/dashboarding"
+  ]
+ },
+ "paiement": {
+  "retirer": [
+   "affaan-m/ecc/customer-billing-ops"
+  ],
+  "ajouter": []
+ },
+ "jeu-2d-3d": {
+  "retirer": [
+   "dylantarre/animation-principles/game-development"
+  ],
+  "ajouter": []
+ },
+ "scene-3d": {
+  "retirer": [
+   "heygen-com/hyperframes/three"
+  ],
+  "ajouter": []
+ },
+ "documentation": {
+  "retirer": [
+   "mattpocock/skills/domain-modeling"
+  ],
+  "ajouter": [
+   "mattpocock/skills/perfect-docs"
+  ]
+ },
+ "refonte": {
+  "retirer": [],
+  "ajouter": [
+   "anthropics/skills/frontend-design",
+   "leonxlnx/taste-skill/high-end-visual-design"
+  ]
+ }
+}
