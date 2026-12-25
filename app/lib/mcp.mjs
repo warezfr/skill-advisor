@@ -147,7 +147,7 @@ export async function mcpUpsert(opts = {}) {
   const cwd = local ? opts.project : home;
   const p = await call('prepare', [{ mcpId: opts.mcpId, name, config: opts.config, local, cwd }], { home, cwd, worker: 'mcp', timeoutMs: 30000 });
   const entry = opts.mcpId === 'codex' ? codexEnvVars(p.entry) : p.entry;
-  return writeEntry({ home, file: p.file, format: p.format, keyPath: keyPathOf(p.key), name, value: entry, replace: !!opts.replace, newMode: p.mode || undefined });
+  return writeEntry({ home, file: p.file, format: p.format, keyPath: keyPathOf(p.key), name, value: entry, replace: !!opts.replace, newMode: p.mode || (local ? 0o644 : undefined) });
 }
 
 // --- Gestes ---
@@ -206,7 +206,7 @@ export async function mcpEnable(opts = {}) {
     try {
       const d = await readJson(file, null);
       if (!d || d.entry === undefined) throw fail('NOT_FOUND', 'Copie désactivée introuvable.');
-      const w = await writeEntry({ home: t.home, file: d.path, format: d.format, keyPath: keyPathOf(d.key), name: t.name, value: d.entry })
+      const w = await writeEntry({ home: t.home, file: d.path, format: d.format, keyPath: keyPathOf(d.key), name: t.name, value: d.entry, newMode: t.scope === 'project' ? 0o644 : undefined })
         .catch((err) => { throw err.code === 'EXISTS' ? fail('EXISTS', 'Un serveur de ce nom a été ajouté entre-temps dans les réglages de cet agent.') : err; });
       await fs.rm(file, { force: true });
       done.push({ agent: e.agent, mcpId: e.mcpId, lossy: w.lossy });

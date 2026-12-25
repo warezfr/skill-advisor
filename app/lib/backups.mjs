@@ -124,7 +124,7 @@ export async function loadMeta(home, id) {
 }
 
 // Empreinte d'un dossier installé (au-delà des limites : contenu seul).
-const installed = async (dir) => (await reviewScan(dir))?.hash ?? 't:' + await treeHash(dir);
+const installed = async (dir) => (await reviewScan(dir))?.same ?? 't:' + await treeHash(dir);
 
 // Sauvegarde d'avant mise à jour : note ce que la mise à jour a écrit à chaque place.
 export async function markUpdated(home, id, places) {

@@ -20,7 +20,7 @@ async function check(dir) {
       if (scans.size > 1000) scans.delete(scans.keys().next().value);
     }
   }
-  return { hash: r ? r.hash : null, scan, lost: r?.lost || [] };
+  return { hash: r ? r.same : null, scan, lost: r?.lost || [] };
 }
 
 const real = (p) => fs.realpath(p).catch(() => path.resolve(p));

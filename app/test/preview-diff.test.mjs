@@ -80,7 +80,8 @@ test('aperçu : liens en cascade et boucle, erreur claire au-delà du plafond', 
   await fs.mkdir(path.join(b, 'n12'));
   const t = Date.now();
   await assert.rejects(diffDirs(a, b), (e) => e.code === 'BAD_INPUT' && !e.message.includes(path.sep));
-  assert.ok(Date.now() - t < 5000);
+  // Large : sans plafond, le parcours ne finirait pas ; une machine chargée ne doit pas faire échouer l'essai.
+  assert.ok(Date.now() - t < 30000);
   assert.equal(previewLimits.entries, 5000);
 });
 

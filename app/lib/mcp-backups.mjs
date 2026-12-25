@@ -42,11 +42,14 @@ export function cleanItems(items, meta) {
 // Met à jour servers.json, meta.json et la liste des variables du manifeste (meta). Rend le nombre d'emplacements changés.
 export async function cleanStagedMcp(dir, meta) {
   const id = meta.id;
-  const b = await loadMcpAt(dir, id).catch(() => null);
-  if (!b) return 0;
+  const file = path.join(dir, 'servers.json');
+  if (!(await fs.lstat(file).catch(() => null))) return 0;
+  // Illisible : l'export s'arrête, plutôt que de laisser partir des valeurs non contrôlées.
+  const b = await loadMcpAt(dir, id);
   const c = cleanItems(b.items, b.meta);
+  // Réécrit même sans remplacement : une entrée mal formée, ignorée à la lecture, ne part pas dans l'archive.
+  await writePrivate(file, JSON.stringify({ version: 1, items: c.items.map((i) => ({ name: i.name, scope: i.scope, places: i.places })) }, null, 2) + '\n');
   if (!c.count) return 0;
-  await writePrivate(path.join(dir, 'servers.json'), JSON.stringify({ version: 1, items: c.items.map((i) => ({ name: i.name, scope: i.scope, places: i.places })) }, null, 2) + '\n');
   const vars = new Map(c.items.map((i) => [i.scope + '\u0000' + i.name, i.vars || []]));
   const update = (m) => m.items.forEach((i) => { i.vars = vars.get(i.scope + '\u0000' + i.name) || i.vars; });
   update(b.meta);
@@ -237,7 +240,7 @@ export async function restoreMcpItems(home, items, meta, opts = {}) {
         applied.push({ name: it.name, agent: p.agent, off: true });
         continue;
       }
-      await writeEntry({ home, file: f.file, format: f.format, keyPath: keyPathOf(f.key), name: it.name, value: p.entry, replace: x.present !== undefined });
+      await writeEntry({ home, file: f.file, format: f.format, keyPath: keyPathOf(f.key), name: it.name, value: p.entry, replace: x.present !== undefined, newMode: it.scope === 'project' ? 0o644 : undefined });
       applied.push({ name: it.name, agent: p.agent });
     } catch (e) { failed.push({ name: it.name, agent: p.agent, message: e.code ? e.message : 'Écriture impossible.' }); }
   }

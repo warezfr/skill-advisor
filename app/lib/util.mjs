@@ -322,9 +322,12 @@ export async function reviewScan(dir) {
   try {
     reviewStats.reads++;
     const root = await fs.realpath(dir);
-    const h = crypto.createHash('sha256');
+    // h : tout le contenu. same : sans les fichiers que le Finder ou Windows posent seuls, pour comparer deux copies.
+    const h = crypto.createHash('sha256'), same = crypto.createHash('sha256');
+    let quiet = false;
+    const add = (b) => { h.update(b); if (!quiet) same.update(b); };
     // Chaque champ porte sa longueur : deux contenus différents ne donnent jamais la même suite d'octets.
-    const field = (v) => { const b = Buffer.from(v); h.update(b.length + '\0'); h.update(b); };
+    const field = (v) => { const b = Buffer.from(v); add(b.length + '\0'); add(b); };
     const chunk = Buffer.alloc(64 * 1024);
     let size = 0, entries = 0, outward = false;
     // lost : liens qu'une sauvegarde ne copie pas (sortants ou cassés).
@@ -334,13 +337,13 @@ export async function reviewScan(dir) {
       try {
         if (!(await f.stat()).isFile() || (size += l.size) > reviewLimits.size) throw new Error('refus');
         field('f'); field(rel); field(process.platform !== 'win32' && l.mode & 0o111 ? 'x' : '-');
-        h.update(l.size + '\0');
+        add(l.size + '\0');
         let read = 0;
         for (;;) {
           const { bytesRead } = await f.read(chunk, 0, chunk.length, null);
           if (!bytesRead) break;
           if ((read += bytesRead) > l.size) throw new Error('fichier changé');
-          h.update(chunk.subarray(0, bytesRead));
+          add(chunk.subarray(0, bytesRead));
         }
         if (read !== l.size) throw new Error('fichier changé');
       } finally { await f.close(); }
@@ -359,12 +362,12 @@ export async function reviewScan(dir) {
           if (out || !real) lost.push(r);
           field('l'); field(r); field(target);
         } else if (l.isDirectory()) { field('d'); field(r); await walk(p, r + '/'); }
-        else if (l.isFile()) await file(p, r, l);
+        else if (l.isFile()) { quiet = /^(\.DS_Store|Thumbs\.db|desktop\.ini)$/i.test(name); await file(p, r, l); quiet = false; }
         else { field('o'); field(r); field(l.isFIFO() ? 'fifo' : l.isSocket() ? 'socket' : l.isBlockDevice() ? 'bloc' : l.isCharacterDevice() ? 'caractère' : 'autre'); }
       }
     };
     await walk(root, '');
-    return { hash: h.digest('hex'), outward, ...(lost.length ? { lost } : {}) };
+    return { hash: h.digest('hex'), same: same.digest('hex'), outward, ...(lost.length ? { lost } : {}) };
   } catch {
     return null;
   }

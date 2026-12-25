@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { makeHome, rmHome, listTree } from './helpers.mjs';
 import { editEntry, parseStrict, writeEntry, readEntry, canon, copiesDir } from '../lib/mcp-write.mjs';
@@ -181,4 +182,16 @@ test('TOML : entrée en table en ligne, réécriture complète signalée (lossy)
   const r = editEntry('toml', text, ['mcp_servers'], 'fetch', undefined);
   assert.equal(r.lossy, true);
   assert.deepEqual(parseStrict('toml', r.text), { mcp_servers: { other: { command: 'x' } } });
+});
+
+test('fichier de réglages neuf : privé (0600) ; fichier existant : ses droits ne changent pas', { skip: process.platform === 'win32' }, async (t) => {
+  const home = await fs.mkdtemp(path.join(os.tmpdir(), 'sa-droits-'));
+  t.after(() => fs.rm(home, { recursive: true, force: true }));
+  const put = (file, more = {}) => writeEntry({ home, file, format: 'json', keyPath: ['mcpServers'], name: 'a', value: { command: 'x', env: { K: 'v' } }, ...more });
+  const mode = async (f) => (await fs.stat(f)).mode & 0o777;
+  const neuf = path.join(home, 'neuf.json'), projet = path.join(home, 'projet.json'), vieux = path.join(home, 'vieux.json');
+  await put(neuf); assert.equal(await mode(neuf), 0o600);
+  await put(projet, { newMode: 0o644 }); assert.equal(await mode(projet), 0o644);
+  await fs.writeFile(vieux, '{}'); await fs.chmod(vieux, 0o640);
+  await put(vieux); assert.equal(await mode(vieux), 0o640);
 });

@@ -28,6 +28,15 @@ async function putDir(at, name, files = {}) {
 }
 const rowOf = async (h, n) => (await getState({ home: h, project: null })).mine.find((r) => r.name === n);
 
+test('F2 : un .DS_Store posé par le Finder ne fait pas une copie différente ; un autre fichier, si', async () => {
+  const h = await home();
+  await putDir(shared(h, 'notes'), 'notes', { 'run.sh': 'echo ok\n' });
+  await putDir(claude(h, 'notes'), 'notes', { 'run.sh': 'echo ok\n', '.DS_Store': 'x' });
+  assert.equal((await rowOf(h, 'notes')).ag['claude-code'], 'ok');
+  await fs.writeFile(path.join(claude(h, 'notes'), 'autre.txt'), 'x');
+  assert.equal((await rowOf(h, 'notes')).ag['claude-code'], 'div');
+});
+
 test('F2 : SKILL.md identiques, script piégé dans la copie d’un agent : différente, à risque, située', async () => {
   const h = await home();
   await putDir(shared(h, 'notes'), 'notes', { 'run.sh': 'echo ok\n' });

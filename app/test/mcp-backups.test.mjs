@@ -168,6 +168,17 @@ test('ancienne sauvegarde « vars » avec un secret : retiré de l’archive exp
   assert.match(r.warnings.join(' '), /version précédente/);
 });
 
+test('export : entrée mal formée retirée de l’archive ; sauvegarde illisible, export refusé', async (t) => {
+  const { home, backup, file } = await oldBackup(t);
+  const data = JSON.parse(await fs.readFile(file, 'utf8'));
+  data.items.push({ name: 'mal/formé', scope: 'global', places: [{ agent: 'cursor', mcpId: 'cursor', entry: { command: 'x', args: ['--api-key', OLD] } }] });
+  await fs.writeFile(file, JSON.stringify(data));
+  const out = await unpack(t, await exportBackup({ home, id: backup.id }));
+  assert.ok(!(await fs.readFile(path.join(out, 'servers.json'), 'utf8')).includes(OLD));
+  await fs.writeFile(file, '{ "items": [ "' + OLD);
+  await assert.rejects(exportBackup({ home, id: backup.id }));
+});
+
 test('import : tous les emplacements différents, commandes complètes ou coupe annoncée, noms sans valeurs, texte neutralisé', async (t) => {
   const { home } = await setup(t);
   const root = path.join(home, 'x');

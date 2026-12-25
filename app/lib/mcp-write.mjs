@@ -230,8 +230,8 @@ export async function writeEntry(opts) {
   const text = bytes === null ? '' : bytes.toString('utf8');
   const { text: next, lossy } = editEntry(format, text, keyPath, name, opts.value, { replace: !!opts.replace });
   const copy = await keepCopy(home, real, bytes);
-  let mode;
-  try { mode = (await fs.stat(real)).mode & 0o777; } catch { mode = opts.newMode || 0o644; }
+  let mode; // Fichier neuf : privé, il peut contenir une clé. Un fichier de projet, partagé, passe newMode.
+  try { mode = (await fs.stat(real)).mode & 0o777; } catch { mode = opts.newMode || 0o600; }
   await mkdirp(path.dirname(real));
   const tmp = real + '.sa-' + process.pid + '-' + crypto.randomBytes(3).toString('hex') + '.tmp';
   try {

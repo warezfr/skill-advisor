@@ -45,6 +45,9 @@ const SYSTEM_WIN_ENV =['SystemRoot', 'windir', 'ProgramFiles', 'ProgramFiles(x86
 // Dossiers d'identifiants du dossier personnel (clés SSH et GPG, comptes cloud, trousseaux).
 const SECRET_DIRS = ['.ssh', '.gnupg', '.aws', '.azure', '.kube', '.docker', '.password-store', '.config/gh', '.config/gcloud', '.config/op', '.local/share/keyrings',
   'Library/Keychains', 'AppData/Roaming/gnupg', 'AppData/Roaming/GitHub CLI', 'AppData/Roaming/Microsoft/Credentials', 'AppData/Roaming/Microsoft/Protect', 'AppData/Local/Microsoft/Credentials'];
+// Dossiers du compte dont le système lance ou charge le contenu : un skill n'y a rien à faire.
+const RUN_DIRS = ['Library/LaunchAgents', '.config/autostart', '.config/systemd', '.local/share/systemd', '.local/bin', 'bin',
+  'AppData/Roaming/Microsoft/Windows/Start Menu'];
 
 // Rend la raison (phrase) pour laquelle un dossier ne peut pas servir de dossier d'agent, ou null.
 // Fonction pure : la plateforme et les variables sont passées, pour être testée sur chaque système. dir et home : chemins réels.
@@ -60,9 +63,12 @@ export function customDirProblem({ dir, home, platform = process.platform, env =
   const common = platform === 'win32' ? COMMON_WIN : COMMON_POSIX;
   if (common.some((d) => inside(dir, d) && inside(d, dir))) return 'Ce dossier sert à tout le système. Choisissez un sous-dossier à vous, par exemple ' + P.join(dir, 'mon-agent') + '.';
   if (inside(dir, home)) {
-    // Dans le dossier personnel : tout est permis, sauf ce qui touche un dossier d'identifiants.
+    // Dans le dossier personnel : tout est permis, sauf ce qui touche un dossier d'identifiants ou un dossier que le système lance.
     for (const rel of SECRET_DIRS) {
       if (touches(dir, P.join(home, ...rel.split('/')))) return 'Ce dossier garde des clés ou des mots de passe. Choisissez un autre dossier.';
+    }
+    for (const rel of RUN_DIRS) {
+      if (touches(dir, P.join(home, ...rel.split('/')))) return 'Le système lance ou charge le contenu de ce dossier. Choisissez un autre dossier.';
     }
     return null;
   }
