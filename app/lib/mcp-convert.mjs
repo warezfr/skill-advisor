@@ -1,7 +1,8 @@
 // Conversion des entrées de serveurs MCP d'un agent à l'autre, et retrait des secrets pour les sauvegardes.
 // Chaque agent écrit ses références de variables à sa façon : ${NOM} (Claude Code), ${env:NOM} (Cursor, VS Code),
 // {env:NOM} (OpenCode, Kilo). Pour les autres, la forme n'est pas documentée : ${NOM}, avec un avertissement.
-import { isRef } from './mcp-mask.mjs';
+import { createNames, isRef, redact, varOf } from './mcp-secrets.mjs';
+export { varOf };
 
 // Syntaxe documentée des références de variables, par identifiant add-mcp.
 const SYNTAX = {
@@ -22,71 +23,19 @@ export function refName(v) {
   return m ? m[1] || m[2] || m[3] || m[4] : null;
 }
 
-// Nom de variable tiré d'un nom de clé (en-tête, drapeau, paramètre) : MAJUSCULES, chiffres et _.
-export const varOf = (k) => String(k).replace(/^-+/, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').toUpperCase() || 'SECRET';
-
-const SECRET_KEY = /(key|token|secret|passw|pwd|auth|bearer|credential|cookie|session|private|signature)|^(pat|dsn|sig)$/i;
-const TOKEN_LIKE = /^(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|sk-[\w-]{16,}|xox[abpr]-[\w-]{10,}|AKIA[0-9A-Z]{16}|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]+)$/;
 const ENV_KEYS = ['env', 'envs', 'environment', 'env_vars'];
 const HEADER_KEYS = ['headers', 'http_headers'];
 const URL_KEYS = ['url', 'httpUrl', 'serverUrl', 'uri'];
 const asObj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
 
-// Remplace chaque valeur secrète d'une entrée native par une référence de variable, dans la syntaxe de l'agent.
+// Remplace chaque valeur secrète d'une entrée native (règles de mcp-secrets.mjs) par une référence de variable,
+// dans la syntaxe de l'agent. names : noms déjà pris, à partager entre les entrées d'une même sauvegarde.
 // Rend { entry, vars } : entry est une copie, vars les noms de variables à définir.
-export function scrub(entry, mcpId) {
-  const out = structuredClone(entry);
+export function scrub(entry, mcpId, names = createNames()) {
+  names.reserve(entry);
   const vars = new Set();
-  const ref = (n) => { vars.add(n); return renderRef(mcpId, n); };
-  const swap = (v, n) => (typeof v !== 'string' || !v || isRef(v) ? v : ref(n));
-  for (const k of ENV_KEYS) {
-    const o = asObj(out[k]);
-    if (o) for (const [n, v] of Object.entries(o)) o[n] = swap(v, varOf(n));
-  }
-  for (const k of HEADER_KEYS) {
-    const o = asObj(out[k]);
-    if (!o) continue;
-    for (const [n, v] of Object.entries(o)) {
-      if (/^(content-type|accept|user-agent)$/i.test(n) || typeof v !== 'string' || isRef(v)) continue;
-      const m = /^(Bearer|Basic|Token)\s+(.+)$/i.exec(v);
-      o[n] = m && !isRef(m[2]) ? m[1] + ' ' + ref(varOf(n === 'Authorization' ? 'MCP_TOKEN' : n)) : ref(varOf(n));
-    }
-  }
-  if (Array.isArray(out.args)) out.args = scrubArgs(out.args, ref);
-  if (Array.isArray(out.command)) out.command = scrubArgs(out.command, ref);
-  for (const k of URL_KEYS) if (typeof out[k] === 'string') out[k] = scrubUrl(out[k], ref);
+  const out = redact(entry, (value, hint, own) => { const n = names.take(hint, value, own); vars.add(n); return renderRef(mcpId, n); });
   return { entry: out, vars: [...vars].sort() };
-}
-
-function scrubArgs(args, ref) {
-  const res = [];
-  for (let i = 0; i < args.length; i++) {
-    const a = String(args[i]);
-    const m = /^(--?[\w.-]+|[A-Za-z_]\w*)=(.*)$/s.exec(a);
-    if (m && SECRET_KEY.test(m[1].replace(/^-+/, '')) && !isRef(m[2])) { res.push(m[1] + '=' + ref(varOf(m[1]))); continue; }
-    if (TOKEN_LIKE.test(a)) { res.push(ref('MCP_TOKEN')); continue; }
-    if (/^[a-z][\w+.-]*:\/\/\S+$/i.test(a)) { res.push(scrubUrl(a, ref)); continue; }
-    res.push(a);
-    if (/^--?[\w.-]+$/.test(a) && SECRET_KEY.test(a.replace(/^-+/, '')) && i + 1 < args.length && !String(args[i + 1]).startsWith('-') && !isRef(String(args[i + 1]))) {
-      res.push(ref(varOf(a))); i++;
-    }
-  }
-  return res;
-}
-
-// Adresse : mot de passe et paramètres sensibles remplacés par des variables (le reste de l'adresse est gardé tel quel).
-function scrubUrl(u, ref) {
-  let url;
-  try { url = new URL(u); } catch { return u; }
-  let s = u;
-  if (url.password) s = s.replace(/^([a-z][\w+.-]*:\/\/[^:@/?#]*:)[^@/?#]*@/i, (_, head) => head + ref('MCP_PASSWORD') + '@');
-  for (const [k, v] of url.searchParams) {
-    if ((SECRET_KEY.test(k) || TOKEN_LIKE.test(v)) && !isRef(v)) {
-      const raw = new RegExp('([?&]' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '=)[^&#]*');
-      s = s.replace(raw, '$1' + ref(varOf(k)));
-    }
-  }
-  return s;
 }
 
 // Change la syntaxe des références de variables d'une valeur, d'un agent à l'autre.

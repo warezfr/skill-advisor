@@ -17,7 +17,7 @@ const CAT = {
     { id: 'com.vendor/remote', verdict: 'vert', vulns: [], install: { type: 'remote', url: 'https://mcp.vendor.com/mcp', transport: 'http', headers: [{ name: 'Authorization', secret: true, required: true }] } },
     { id: 'io.github.x/risky', verdict: 'rouge', vulns: [], install: { type: 'npm', id: 'risky', version: '1.0.0', env: [] } },
     { id: 'io.github.x/vuln', verdict: 'vert', vulns: ['GHSA-1'], install: { type: 'pypi', id: 'vuln-mcp', version: '0.2.0', env: [] } },
-    { id: 'io.github.x/img', verdict: 'vert', vulns: [], install: { type: 'oci', id: 'docker.io/mcp/img', version: '1.4', env: [{ name: 'API_KEY', secret: true, required: true }] } },
+    { id: 'io.github.x/img', verdict: 'vert', vulns: [], install: { type: 'oci', id: 'docker.io/mcp/img:1.4', version: '1.4', env: [{ name: 'API_KEY', secret: true, required: true }] } },
   ],
 };
 
@@ -87,4 +87,23 @@ test('serveur retenu (motif à risque, faille connue) sauf force ; valeurs et en
   await assert.rejects(installMcp({ home, catalogFile: file, id: 'com.vendor/remote', agents: [] }), { code: 'BAD_INPUT' });
   await assert.rejects(installMcp({ home, catalogFile: file, id: 'com.vendor/remote', agents: ['cursor'], values: { 'bad name': 'x' } }), { code: 'BAD_INPUT' });
   await assert.rejects(installMcp({ home, catalogFile: file, id: 'com.vendor/remote', agents: ['cursor'], values: { K: 'a\u0000b' } }), { code: 'BAD_INPUT' });
+});
+
+test('image Docker sans version fixe (:latest, aucune étiquette) : retenue sauf accord, aucune étiquette inventée', async (t) => {
+  const { home, at } = await setup(t);
+  const oci = (name, id) => ({ id: 'io.github.x/' + name, verdict: 'vert', vulns: [], install: { type: 'oci', id, version: '1.0.0', env: [] } });
+  const digest = 'ghcr.io/x/y@sha256:' + 'a1'.repeat(32);
+  const file = path.join(home, 'images.json');
+  await fs.writeFile(file, JSON.stringify({ servers: [oci('latest', 'ghcr.io/x/crw:latest'), oci('bare', 'docker.io/x/mockd'), oci('port', 'localhost:5000/x'), oci('digest', digest), oci('both', 'ghcr.io/x/y:latest@sha256:' + 'b2'.repeat(32))] }));
+  for (const name of ['latest', 'bare', 'port']) {
+    const r = await installMcp({ home, catalogFile: file, id: 'io.github.x/' + name, agents: ['cursor'] });
+    assert.ok(r.held && r.held.floating, name + ' retenu');
+    assert.match(r.held.reason, /version fixe/);
+    await assert.rejects(fs.stat(at('cursor')), 'rien écrit');
+  }
+  assert.equal(configFor(oci('bare', 'docker.io/x/mockd'), 'cursor').args.at(-1), 'docker.io/x/mockd');
+  assert.equal(configFor(oci('digest', digest), 'cursor').args.at(-1), digest);
+  for (const name of ['digest', 'both']) assert.equal((await installMcp({ home, catalogFile: file, id: 'io.github.x/' + name, agents: ['cursor'], replace: true })).held, null, name);
+  const ok = await installMcp({ home, catalogFile: file, id: 'io.github.x/latest', agents: ['cursor'], force: true });
+  assert.equal(ok.installed.length, 1);
 });

@@ -36,13 +36,16 @@ export async function exportBackup(opts = {}) {
   try {
     const root = path.join(stage, 'b');
     await copyTree(dir, root, { limit: archiveLimits.size, maxEntries: archiveLimits.entries });
+    // Serveurs MCP « vars » d'une version précédente : le nettoyage repasse sur la copie exportée.
+    const cleaned = kind === 'mcp' || kind === 'config'
+      ? await (await import('./mcp-backups.mjs')).cleanStagedMcp(kind === 'mcp' ? root : path.join(root, 'mcp'), meta) : 0;
     // Le manifeste porte meta.json sous sa forme version 2.
     await fs.writeFile(path.join(root, MANIFEST), JSON.stringify({ format: FORMAT, meta }, null, 2) + '\n');
     const top = (await fs.readdir(root)).sort((a, b) => (a === MANIFEST ? -1 : b === MANIFEST ? 1 : a < b ? -1 : 1));
     const pack = tar.c({ cwd: root, gzip: true, portable: true, filter: (p, st) => st.isFile() || st.isDirectory() }, top);
     const chunks = [];
     for await (const c of pack) chunks.push(c);
-    return Buffer.concat(chunks);
+    return Object.assign(Buffer.concat(chunks), cleaned ? { cleaned } : {});
   } catch (e) {
     if (e.code === 'BACKUP_FAILED') throw fail('BACKUP_FAILED', 'La sauvegarde dépasse ' + Math.round(archiveLimits.size / 1048576) + ' Mo. Export refusé.');
     throw fail('BACKUP_FAILED', 'L’export de la sauvegarde a échoué : ' + fsMessage(e) + '.');

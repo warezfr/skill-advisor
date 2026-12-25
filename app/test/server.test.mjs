@@ -182,6 +182,7 @@ function fakeLib() {
       if (a.id === 'flux') return Readable.from([Buffer.from([0x1f, 0x8b]), Buffer.from('suite')]);
       // "tar" : un vrai flux du paquet tar (Minipass), sur un dossier jetable.
       if (a.id === 'tar') return tar.c({ gzip: true, cwd: lib.tarDir }, ['.']);
+      if (a.id === 'nettoye') return Object.assign(Buffer.from([0x1f, 0x8b]), { cleaned: 2 });
       return Buffer.from([0x1f, 0x8b, 1, 2, 3]);
     },
     async importBackup(a) {
@@ -1037,6 +1038,8 @@ test('GET /api/backups/export : archive et en-têtes', async () => {
   assert.match(r.headers['content-security-policy'], /default-src 'none'/);
   assert.deepEqual([...r.buf], [0x1f, 0x8b, 1, 2, 3]);
   assert.deepEqual(last('exportBackup')[1], { id: '20261113-101500-pdf' });
+  assert.equal(r.headers['x-skill-advisor-cleaned'], undefined);
+  assert.equal((await api('GET', '/api/backups/export?id=nettoye')).headers['x-skill-advisor-cleaned'], '2', 'archive nettoyée à l’export : signalé');
   // Flux lisible.
   r = await api('GET', '/api/backups/export?id=flux');
   assert.equal(r.status, 200);

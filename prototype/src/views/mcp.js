@@ -98,19 +98,26 @@
     if (e.verified === 'domain') out.push('Domaine de l’éditeur vérifié');
     return out.join(' · ');
   }
+  /* Image Docker sans version fixe : étiquette « latest » ou aucune, et pas d’empreinte @sha256 (comme mcp-install.mjs). */
+  function floating(e) {
+    var i = e.install || {};
+    if (i.type !== 'oci' || String(i.id).indexOf('@') > -1) return false;
+    var tag = /:([\w.-]+)$/.exec(String(i.id).split('/').pop());
+    return !tag || tag[1].toLowerCase() === 'latest';
+  }
   function installLine(e) {
     var i = e.install || {};
     if (i.type === 'remote') return 'Distant : ' + (i.url || '');
     if (i.type === 'npm') return 'npx -y ' + i.id + '@' + i.version;
     if (i.type === 'pypi') return 'uvx ' + i.id + '@' + i.version;
-    if (i.type === 'oci') return 'docker run ' + i.id + ':' + i.version;
+    if (i.type === 'oci') return 'docker run ' + i.id + (floating(e) ? ' (version non fixée)' : '');
     return '';
   }
   function needVars(e) {
     var i = e.install || {};
     return (i.env || []).concat(i.headers || []).filter(function (v) { return v && (v.required || v.secret); });
   }
-  function risky(e) { return e.verdict === 'rouge' || (e.vulns || []).length > 0; }
+  function risky(e) { return e.verdict === 'rouge' || (e.vulns || []).length > 0 || floating(e); }
   function targetAgents() {
     return (SA.agents ? SA.agents() : []).filter(function (a) { return live() ? (a.detected && !a.custom) : a.st !== 'no' && !a.custom; });
   }
@@ -125,7 +132,8 @@
         '<input id="' + vid + '" class="fld" type="' + (v.secret ? 'password' : 'text') + '" autocomplete="off" spellcheck="false" data-mc-var="' + SA.esc(v.name) + '" value="' + SA.esc(p.values[v.name] || '') + '"></p>';
     }).join('') + '<p class="mut mc-hint">Laissez un champ vide : Skill Advisor écrit une référence (${NOM}) que vous définirez dans votre environnement. Une valeur saisie est écrite dans les réglages de l’agent, sur votre machine seulement.</p></fieldset>' : '';
     var hold = risky(e) ? '<div class="note note-warn"><p class="sub">' + (e.verdict === 'rouge' ? 'Le contrôle trouve un motif à risque dans sa description. ' : '') +
-      ((e.vulns || []).length ? 'Faille connue pour cette version : ' + SA.esc(e.vulns.join(', ')) + '. ' : '') + 'Ne l’installez que si vous lui faites confiance.</p>' +
+      ((e.vulns || []).length ? 'Faille connue pour cette version : ' + SA.esc(e.vulns.join(', ')) + '. ' : '') +
+      (floating(e) ? 'Cette image Docker n’a pas de version fixe : Docker peut lancer un autre contenu que celui qui a été contrôlé. ' : '') + 'Ne l’installez que si vous lui faites confiance.</p>' +
       '<p>' + box('data-mc-iforce', p.force, 'Installer malgré l’avertissement', 'iforce') + '</p></div>' : '';
     return '<div class="mc-inst" role="group" aria-label="Installer ' + SA.esc(shortName(e)) + '">' +
       '<p class="mc-gh">Agents</p>' + agentsBox + varsBox + hold +
@@ -206,7 +214,7 @@
       '<p class="mc-cf-o">' + box('data-mc-keep', c.keep, 'Garder une sauvegarde', 'keep') + '</p>' +
       (c.keep ? '<p class="mc-cf-o">' + box('data-mc-secrets', c.secrets, 'Inclure les valeurs secrètes', 'secrets') + '</p>' +
         '<p class="cfm-w">' + (c.secrets ? 'La sauvegarde gardera les clés et jetons tels quels, dans un fichier lisible par vous seul.'
-          : 'Les clés et jetons seront remplacés par des variables (${NOM}) : la sauvegarde ne contiendra aucun secret.') + '</p>' : '') +
+          : 'Les valeurs reconnues comme secrètes seront remplacées par des variables (${NOM}). Relisez la sauvegarde avant de la partager.') + '</p>' : '') +
       '<p class="cfm-a"><button type="button" class="btn danger" data-mc-ok="' + id + '" data-fk="ok">Retirer</button>' +
       '<button type="button" class="btn quiet" data-mc-no data-fk="no">Annuler</button></p></div>';
   }
@@ -244,7 +252,7 @@
     return '<div class="mc-mgr">' +
       '<p class="eye" data-st>Serveurs MCP</p>' +
       SA.h1('Serveurs MCP de vos agents') +
-      '<p class="lede" data-st>Les serveurs que vos agents lancent, lus dans leurs réglages. Les clés et jetons restent sur votre machine et sont masqués ici.</p>' +
+      '<p class="lede" data-st>Les serveurs que vos agents lancent, lus dans leurs réglages. Les valeurs reconnues comme secrètes sont masquées ici.</p>' +
       (d.error ? '<div class="note note-bad" role="alert"><p class="sub">' + SA.esc(d.error) + '</p></div>' : '') +
       '<div class="seg mc-tabs" role="group" aria-label="Vue" data-st>' +
         '<button type="button" data-mc-tab="mine" data-fk="tab:mine" aria-pressed="' + (m.tab !== 'cat') + '">Installés <span class="mut">' + servers().length + '</span></button>' +
@@ -337,7 +345,7 @@
       var f = res.failed || [];
       return (res.backup ? 'Sauvegarde créée : « ' + res.backup.label + ' ».' : 'Aucune sauvegarde créée.') +
         (f.length ? ' Non sauvegardés : ' + f.map(function (x) { return x.name; }).join(', ') + '.' : '') +
-        (res.backup && !secrets ? ' Les clés et jetons sont remplacés par des variables.' : '');
+        (res.backup && !secrets ? ' Les valeurs reconnues comme secrètes sont remplacées par des variables : relisez avant de partager.' : '');
     });
   }
   function askRemove(id) { var m = st(); m.menu = null; m.confirm = { id: id, keep: true, secrets: false }; refresh('ok'); }
@@ -398,7 +406,7 @@
     }
     var body = { id: e.id, agents: agents, scope: SA.state.scope === 'projet' ? 'project' : 'global', values: values, replace: !!p.replace, force: !!p.force };
     return call('/api/mcp/install', body, function (res) {
-      if (res.held) return 'Installation retenue : le contrôle demande votre accord.';
+      if (res.held) return 'Installation retenue : ' + (res.held.reason || 'le contrôle demande votre accord.');
       st().inst = null;
       var n = (res.installed || []).length, sk = res.skipped || [], f = res.failed || [], w = res.warnings || [];
       return (res.name || name) + ' : ' + (n ? 'installé chez ' + SA.pl(n, 'agent', 'agents') + '.' : 'rien installé.') +

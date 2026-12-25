@@ -162,6 +162,7 @@
         custom.filter(function (x) { return x.status === 'new'; }).map(function (x) { return '<li>Agent ajouté à la main <strong>' + esc(x.name) + '</strong> : dossier <span class="mono">' + esc(x.dir) + '</span></li>'; }).join('') +
         hooks.map(function (x) { return '<li>Plugin <span class="mono">' + esc(x.name) + '</span> : hooks ' + esc(x.hooks.join(', ')) + ', des commandes lancées sans que vous les appeliez</li>'; }).join('') +
         '</ul></div>' : '') +
+      (pre.mcp && pre.mcp.stale ? '<p class="note note-warn">Cette sauvegarde, faite par une version précédente, contient encore des valeurs reconnues comme secrètes. La restauration les écrit telles quelles ; un export les remplace par des variables dans l’archive.</p>' : '') +
       (vars.length ? '<p class="mut sv-hint">Variables à définir après la restauration : <span class="mono">' + esc(vars.join(', ')) + '</span>.</p>' : '') +
       '<section class="dt-sec"><h3 class="h2" id="cfg-cf-t">Si un élément existe déjà</h3>' +
         '<div class="seg sv-seg" role="group" aria-labelledby="cfg-cf-t">' +

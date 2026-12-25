@@ -243,7 +243,8 @@
       a.click();
       document.body.removeChild(a);
       setTimeout(function () { U.revokeObjectURL(url); }, 4000);
-      st().msg = 'Archive téléchargée : ' + name + '. Importez-la sur une autre machine depuis cet écran.';
+      st().msg = 'Archive téléchargée : ' + name + '. Importez-la sur une autre machine depuis cet écran.' +
+        (isMcp(b) || b.kind === 'config' ? ' Les valeurs reconnues comme secrètes y sont remplacées, sauf si vous avez choisi de les inclure : relisez l’archive avant de la partager.' : '');
     });
   }
 
