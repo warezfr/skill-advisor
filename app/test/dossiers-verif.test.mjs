@@ -111,3 +111,14 @@ test('entre deux disques : un sous-dossier en lecture seule n’abîme pas l’o
   assert.deepEqual([r.done, r.failed], [['notes'], []]);
   assert.equal(await fs.lstat(at).catch(() => null), null);
 });
+
+test('désinstaller sans sauvegarde : si tout est revenu, le message le dit', async () => {
+  const h = await emptyHome(homes);
+  const at = await put(h, 'claude', 'notes'); await put(h, 'cursor', 'notes');
+  const before = await skillTree(h), real = actions.io.rename;
+  actions.io.rename = async (a, b) => { if (a === at) throw Object.assign(new Error('EIO'), { code: 'EIO' }); return real(a, b); };
+  let r;
+  try { r = await actions.remove({ home: h, names: ['notes'], backup: false }); } finally { actions.io.rename = real; }
+  assert.match(r.failed[0].message, /^Désinstallation annulée\. Rien n’a été enlevé/);
+  assert.deepEqual(await skillTree(h), before);
+});

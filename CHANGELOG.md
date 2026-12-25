@@ -61,7 +61,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - 120 of the added skills carry a warning from an external audit, shown on their page; 13 can only be installed by hand.
 - skills.sh now reports 12 to 14 installs for five skills of the first set that had 125,000 to 1.4 million: their score dropped accordingly.
 - « Corriger ce qui est sans risque » only repairs links on a real machine: the new version of an update is checked when it is applied, not before.
-- No rule finds every secret: read an MCP backup again before sharing it. Forms known to be missed: a key that looks like ordinary words, `--password-env=value`, nested default values such as `${A:-${B:-value}}`. User names and team identifiers are replaced although they are not secret.
+- No rule finds every secret: read an MCP backup again before sharing it. Forms known to be missed: a key that looks like ordinary words, `--password-env=value`, nested default values such as `${A:-${B:-value}}`, a short random value in a path, a base64 value glued to other characters in an address (`/s=value/`, `/value@v1/`), a secret in a variable with a neutral name such as `MODE`. User names and team identifiers are replaced although they are not secret.
 - Restored folders come back with ordinary rights (755); files keep theirs.
 - « Mettre à jour » and link repair do not handle the own folder of an agent that also reads the shared one.
 - A skill over 50 MB or 5,000 files can be neither marked as read nor aligned.

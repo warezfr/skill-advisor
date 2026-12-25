@@ -556,7 +556,7 @@ export async function remove(opts = {}) {
     let locked = null;
     for (const e of going) locked ||= await fs.access(path.dirname(e.at), constants.W_OK).then(() => null, (x) => ({ code: x.code, path: e.at }));
     if (locked) { failed.push(failure(name, 'Désinstallation annulée : ' + fsMessage(locked) + '.')); continue; }
-    const made = backups.length, seenBefore = opts.backup ? await contents(going) : null;
+    const made = backups.length, seenBefore = await contents(going);
     // Échec sans rien d'enlevé : la sauvegarde de ce skill ne sert à rien, elle est retirée.
     const unused = async () => {
       if (backups.length === made || (await contents(going)) !== seenBefore) return false;
@@ -587,7 +587,8 @@ export async function remove(opts = {}) {
         if (lk) await writeLockEntry(home, lk.key, null);
       }
     } catch (e) {
-      const clean = await unused();
+      // Avec ou sans sauvegarde : le message dit ce qui est vraiment sur le disque.
+      const clean = (await unused()) || (!e.kept && (await contents(going)) === seenBefore);
       failed.push(failure(name, (clean ? 'Désinstallation annulée. Rien n’a été enlevé : ' : 'Désinstallation incomplète : ') + fsMessage(e) + '.' + (e.kept ? ' Des copies sont restées dans ' + e.kept + '.' : '')));
       continue;
     }
