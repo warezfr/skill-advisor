@@ -646,8 +646,16 @@ test('objectif : aucun résultat, puis recherche dans la bibliothèque avec le t
   await until(() => js(`!document.querySelector('#sc-none').hidden`), 'aucun résultat');
   assert.match(await txt('#sc-none'), /Aucun scénario pour “zzqx <b>”/);
   assert.equal(await js(`document.querySelector('#sc-none b')`), null, 'texte échappé');
+  // La bibliothèque n'a rien non plus : pas de bouton, les objectifs restent.
+  assert.equal(await js(`!!document.querySelector('[data-sc-lib]')`), false);
+  assert.equal(await js(`document.querySelector('#sc-browse').hidden`), false);
+  // Un mot sans scénario mais présent dans la bibliothèque : le bouton, avec le nombre.
+  await esc();
+  await keys('obsidian');
+  await until(() => js(`!!document.querySelector('[data-sc-lib]')`), 'bouton bibliothèque');
+  assert.match(await txt('[data-sc-lib]'), /\d+ skills? pour “obsidian”/);
   await page.click('[data-sc-lib]');
-  await until(() => js(`SA.state.route === 'recherche' && !!document.querySelector('#sr-q') && document.querySelector('#sr-q').value === 'zzqx <b>'`), 'Recherche remplie');
+  await until(() => js(`SA.state.route === 'recherche' && !!document.querySelector('#sr-q') && document.querySelector('#sr-q').value === 'obsidian'`), 'Recherche remplie');
   await until(() => js(`document.activeElement.id === 'sr-q'`), 'focus dans la recherche');
   await js(`SA.state.search = null; SA.cart.list().slice().forEach(SA.cart.remove); SA.sync()`);
 });
