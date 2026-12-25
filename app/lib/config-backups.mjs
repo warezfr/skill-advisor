@@ -12,7 +12,7 @@ import path from 'node:path';
 import { agentMap } from './registry.mjs';
 import { allSkillNames, checkId, collectSkills, createManualBackup, loadMetaAt, reserveDir, restoreSkillsAt, writeBackup } from './backups.mjs';
 import { CONFIG_KIND, PARTS, configLabel, normalizeConfigMeta, pubConfig } from './config-meta.mjs';
-import { checkMcpImport, cleanItems, fileFor, loadMcpAt, rawPlaces, restoreMcpItems, writeMcpBackup, writeMcpPart } from './mcp-backups.mjs';
+import { checkMcpImport, cleanItems, whatRuns, fileFor, loadMcpAt, rawPlaces, restoreMcpItems, writeMcpBackup, writeMcpPart } from './mcp-backups.mjs';
 import { mcpState } from './mcp.mjs';
 import { MASK, redact } from './mcp-secrets.mjs';
 import { PLUGIN_AGENTS, REF_RE, pluginSources, pluginState, repoOf } from './plugins.mjs';
@@ -417,13 +417,13 @@ export async function previewConfigBackup(opts = {}) {
       const row = st.servers.find((s) => s.name === it.name && s.scope === 'global');
       for (const p of it.places) {
         const e = redact(p.entry, () => MASK); // l'écran ne reçoit aucune valeur reconnue comme secrète
-        const runs = String(typeof e.command === 'string' ? [e.command, ...(Array.isArray(e.args) ? e.args : [])].join(' ') : (e.url || e.httpUrl || e.serverUrl || e.uri || ''));
+        const what = whatRuns(p.entry); // même lecture que l'avertissement d'import
         // Absent : même règle que la restauration (agent non détecté et fichier de réglages absent).
         const f = await fileFor(home, null, p.mcpId, 'global').catch(() => null);
         const absent = !det.has(p.mcpId) && !(f && (await hasFile(f.file)));
         const keys = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? Object.keys(o).slice(0, 50) : []);
         list.push({ name: it.name, agent: p.agent, off: p.off, status: absent ? 'absent' : row && row.ag[p.agent] ? 'exists' : 'new',
-          runs: runs.slice(0, 2000), long: runs.length > 2000, env: [...keys(e.env), ...keys(e.headers), ...keys(e.http_headers)] });
+          runs: what.run, long: what.long, env: [...keys(e.env), ...keys(e.headers), ...keys(e.http_headers)] });
       }
     }
     out.mcp = { items: list, secrets: meta.parts.mcp.secrets, vars: meta.parts.mcp.vars, ...(stale ? { stale } : {}) };
