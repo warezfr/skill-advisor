@@ -194,8 +194,22 @@ async function workLink(home, p) {
   return target;
 }
 
+// Droits de chaque fichier d'une copie (ses dossiers sont tous privés).
+async function modesOf(dir, rel = '') {
+  let out = '';
+  for (const e of (await fs.readdir(dir, { withFileTypes: true })).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+    if (e.isDirectory()) out += await modesOf(path.join(dir, e.name), rel + e.name + '/');
+    else out += '\0' + rel + e.name + '\0' + ((await fs.lstat(path.join(dir, e.name))).mode & 0o777);
+  }
+  return out;
+}
+
+// Deux noms qu'un disque (Mac, Windows) ou une archive ne distingue pas : « PDF » et « pdf », accents composés ou non.
+const nameKey = (n) => n.normalize('NFC').toLowerCase();
+
 // Écrit une sauvegarde. items : [{ name, src, agents, places: [{ agent, off, path }], lock }] ; la première place est la copie principale.
 // Liens internes suivis, liens externes et boucles ignorés. Limites : toute la sauvegarde.
+// at.failed : liste où nommer chaque skill qui n'a pas pu être copié ; sans elle, le premier échec annule tout.
 // at = { dir, id } : écrit dans ce dossier neuf (partie skills/ d'une sauvegarde complète) au lieu d'en réserver un.
 export async function writeBackup(home, { origin, label, note, items }, at = null) {
   for (const it of items) {
@@ -207,12 +221,12 @@ export async function writeBackup(home, { origin, label, note, items }, at = nul
   const names = items.map((i) => i.name).join(', ');
   let dir = null;
   try {
-    let r = at;
+    let r = at?.dir ? at : null;
     if (r) { await fs.mkdir(r.dir); dir = r.dir; } else { r = await reserveDir(home, items[0].name); dir = r.dir; }
     const counter = { n: 0 };
     let size = 0;
-    const out = [];
-    for (const it of items) {
+    const out = [], taken = new Set();
+    const one = async (it) => {
       // Copie principale dans <id>/<nom>, les autres contenus dans <id>/copies/<n>/<nom>.
       const kept = [], places = [], skipped = [], links = [], inner = new Set(), workLinks = {};
       for (const [i, p] of it.places.entries()) {
@@ -223,7 +237,8 @@ export async function writeBackup(home, { origin, label, note, items }, at = nul
         await fs.mkdir(path.dirname(at), { recursive: true });
         const c = await copyTree(p.path, at, { prefix: copy + '/', used: size, counter, limit: limits.size, maxEntries: limits.entries });
         for (const r of c.inner) inner.add(r);
-        const hash = await treeHash(at);
+        // Même contenu et mêmes droits : une seule copie gardée.
+        const hash = (await treeHash(at)) + (await modesOf(at));
         const same = kept.find((k) => k.hash === hash);
         if (same) {
           // Seulement cette copie : copies/<n>/ peut tenir celle d'un autre skill.
@@ -246,14 +261,27 @@ export async function writeBackup(home, { origin, label, note, items }, at = nul
       // Verdict de la copie principale, lu à sa place d'origine.
       const scan = scanOf(it.places[0].path);
       out.push({ name: it.name, src: it.src || '', agents: it.agents || [], places, lock: it.lock || null, skipped, ...(links.length ? { links } : {}), ...(inner.size ? { inner: [...inner].sort() } : {}), ...(Object.keys(workLinks).length ? { workLinks } : {}), copy: it.name, ...(it.ownLinks?.length ? { ownLinks: it.ownLinks } : {}), verdict: scan ? scan.verdict : null });
+    };
+    for (const it of items) {
+      if (!at?.failed) { await one(it); continue; }
+      if (taken.has(nameKey(it.name))) { at.failed.push({ name: it.name, message: 'Un autre skill a presque le même nom (majuscules ou accents). Renommez ce dossier pour le sauvegarder.' }); continue; }
+      taken.add(nameKey(it.name));
+      try { await one(it); } catch (e) {
+        // Limite de toute la sauvegarde : elle est refusée en entier.
+        if (e.code === 'BACKUP_FAILED') throw e;
+        at.failed.push({ name: it.name, message: 'La sauvegarde de ' + it.name + ' a échoué : ' + fsMessage(e) + '.' });
+        await fs.rm(path.join(dir, it.name), rmOpts());
+        for (const i of it.places.keys()) await fs.rm(path.join(dir, 'copies', String(i), it.name), rmOpts());
+      }
     }
+    if (!out.length) throw fail('BACKUP_FAILED', 'Aucun skill n’a pu être copié.');
     const meta = { version: 2, id: r.id, label: label || defaultLabel(out.map((i) => i.name)), note: note || '', origin, at: new Date().toISOString(), size, items: out };
     await writeJsonAtomic(path.join(dir, 'meta.json'), meta);
     return pub(normalizeMeta(meta, r.id));
   } catch (e) {
     if (dir) await fs.rm(dir, rmOpts()).catch(() => {});
     // Limite dépassée : message pour l'ensemble quand il y a plusieurs skills.
-    if (e.code === 'BACKUP_FAILED' && items.length > 1) {
+    if (e.code === 'BACKUP_FAILED' && items.length > 1 && !at?.failed?.length) {
       throw fail('BACKUP_FAILED', 'Ensemble, ces skills dépassent ' + Math.round(limits.size / 1048576) + ' Mo ou ' + limits.entries + ' éléments. Sauvegarde refusée.');
     }
     if (e.code === 'BACKUP_FAILED') throw e;
@@ -321,6 +349,14 @@ export async function placesOf(home, map, entries) {
       target = path.resolve(dir, await fs.readlink(at));
       // Cible dans le dossier partagé, lui-même désactivé : son contenu est dans disabled/universal.
       if (!(await statOrNull(target)) && path.dirname(target) === sharedDir(home)) target = safeJoin(safeJoin(disabledDir(home), UNIVERSAL), path.basename(target));
+      // Cible dans le dossier d'un autre agent, désactivée elle aussi.
+      if (!(await statOrNull(target))) {
+        for (const a of Object.values(map)) {
+          if (folderFor(a) !== path.dirname(target)) continue;
+          const to = safeJoin(safeJoin(disabledDir(home), a.id), path.basename(target));
+          if (await statOrNull(to)) { target = to; break; }
+        }
+      }
     }
     const real = await fs.realpath(target).catch(() => null);
     const md = real ? await statOrNull(path.join(real, 'SKILL.md')) : null;
@@ -374,11 +410,16 @@ export async function createManualBackup(opts = {}) {
 
 // Ce qu'il faut sauvegarder de chaque skill nommé : places, agents, verrou. Rend { items, failed }.
 export async function collectSkills(home, map, list) {
-  const items = [], failed = [];
+  const items = [], failed = [], covered = new Map();
   for (const name of list) {
     if (RESERVED.has(name)) { failed.push({ name, message: 'Le nom ' + name + ' est réservé aux sauvegardes. Renommez ce skill pour le sauvegarder.' }); continue; }
     const { places, ownLinks, agents } = await skillPlaces(home, map, name);
     if (!places.length) { failed.push({ name, message: 'Skill introuvable : ' + name + '.' }); continue; }
+    // « PDF » et « pdf » sur un disque qui ne les distingue pas : les mêmes dossiers, déjà pris sous le premier nom.
+    const seen = covered.get(nameKey(name)) || covered.set(nameKey(name), new Set()).get(nameKey(name));
+    const ids = await Promise.all(places.map((p) => fs.lstat(p.entry || p.path).then((l) => l.dev + ':' + l.ino)));
+    if (ids.every((x) => seen.has(x))) continue;
+    for (const x of ids) seen.add(x);
     // Clé du verrou : celle dont le paquet tire ce dossier, pas forcément le nom du dossier.
     const lk = await lockOf(home, name);
     const lock = lk ? lk.entry : null;
@@ -392,17 +433,21 @@ export async function skillDirs(home, map) {
   return [sharedDir(home), ...Object.values(map).map(folderFor).filter(Boolean), ...(await disabledIds(home)).map((d) => safeJoin(disabledDir(home), d))];
 }
 
-// Noms de tous les skills du dossier personnel (dossiers des agents absents compris). refused : dossiers de skill
-// dont le nom ne peut pas être sauvegardé, à citer. Les dossiers cachés (nos .sa-*) ne sont pas des skills.
+// Noms de tous les skills du dossier personnel (dossiers des agents absents compris). refused : [{ name, message }],
+// dossiers de skill au nom refusé ou illisibles, à citer. Nos dossiers de travail (.sa-*) ne sont pas des skills.
 export async function allSkillNames(home, map) {
-  const names = new Set(), refused = new Set();
+  const names = new Set(), refused = new Map();
   for (const dir of await skillDirs(home, map)) {
     for (const n of await fs.readdir(dir).catch(() => [])) {
-      if (n.startsWith('.') || !(await isSkillEntry(path.join(dir, n)))) continue;
-      (isFolderName(n) ? names : refused).add(n);
+      if (n.startsWith('.sa-')) continue;
+      if (!(await isSkillEntry(path.join(dir, n)))) {
+        const shut = await fs.stat(path.join(dir, n, 'SKILL.md')).then(() => false, (e) => e.code === 'EACCES' || e.code === 'EPERM');
+        if (shut) refused.set(n, 'Ce dossier est illisible (droits) : il n’est pas dans la sauvegarde.');
+      } else if (isFolderName(n)) names.add(n);
+      else refused.set(n, 'Ce nom de dossier ne peut pas être sauvegardé. Renommez le dossier, puis recommencez.');
     }
   }
-  return { names: [...names].sort(), refused: [...refused].sort() };
+  return { names: [...names].sort(), refused: [...refused].map(([name, message]) => ({ name, message })) };
 }
 
 // Remet chaque copie à sa place : dossier partagé ou dossier de l'agent (agent disparu : copie ignorée).
@@ -504,6 +549,8 @@ export async function restoreSkillsAt(home, dir, meta, opts = {}) {
     const target = meta.origin !== 'import' && !p.link && !p.swap ? it.workLinks?.[p.agent] : undefined;
     if (typeof target !== 'string') continue;
     const abs = path.resolve(p.agent === UNIVERSAL ? sharedDir(home) : folderFor(map[p.agent]), target);
+    // Lien vers la copie d'un autre agent, remise et contrôlée par cette même restauration.
+    if (plan.some((q) => q !== p && q.active && !q.relink && q.to === abs)) { p.relink = { target, abs }; continue; }
     if ((await statOrNull(path.join(abs, 'SKILL.md')))?.isFile()) {
       const scan = scanOf(abs);
       if (!force.includes(p.name) && (!scan || scan.verdict === 'rouge')) {

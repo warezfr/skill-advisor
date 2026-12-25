@@ -109,6 +109,25 @@ function runs(words, got, ready) {
   return got.has(fileName(cmd)) && (cmd.includes('/') || ready.has(cmd)) ? fileName(cmd) : null;
 }
 
+// Sur une même ligne, sans découper les mots : guillemets, préfixes et tubes ne cachent rien. Chaque motif lit la ligne
+// une fois ; les noms sont comparés ensuite. Rend l'extrait, ou null.
+const NAME = `["']?([^\\s"';&|)\`>]+)`;
+const SAVED = [new RegExp('\\s-[a-z]*o\\s+' + NAME, 'gi'), new RegExp('\\s-[a-z]*?o' + NAME, 'gi'), new RegExp('\\s--output(?:-document)?[= ]\\s*' + NAME, 'gi'), new RegExp('>\\s*' + NAME, 'g')];
+const LAUNCHED = new RegExp('(?:&&|;|\\|\\|)\\s*(?:(?:then|do)\\s+)?(?:sudo\\s+)?(?:/[\\w./-]*/)?(?:env\\s+)?(?:(?:ba|z|da)?sh|python3?|node|source|\\.)\\s+(?:-\\w+\\s+)*' + NAME, 'gi');
+const MADE_RUNNABLE = new RegExp('chmod\\s+(?:[ugoa]*\\+[rwx]*x|[0-7]{3,4})\\s+' + NAME + `["']?\\s*(?:&&|;)\\s*(?:sudo\\s+)?` + NAME, 'gi');
+function sameLine(line) {
+  const at = line.search(/\b(curl|wget)\b/i);
+  if (at < 0) return null;
+  const tail = line.slice(at), saved = new Map();
+  for (const re of SAVED) for (const m of tail.matchAll(re)) { const n = fileName(m[1]); if (n && !(saved.get(n) <= m.index)) saved.set(n, m.index); }
+  const cut = (end) => tail.slice(Math.max(0, end - 2000), end);
+  if (saved.size) {
+    for (const m of tail.matchAll(LAUNCHED)) if (saved.get(fileName(m[1])) < m.index) return cut(m.index + m[0].length);
+    for (const m of tail.matchAll(MADE_RUNNABLE)) if (fileName(m[1]) === fileName(m[2]) && saved.get(fileName(m[1])) < m.index) return cut(m.index + m[0].length);
+  }
+  return null;
+}
+
 // Lignes qui lancent un fichier téléchargé plus haut (ou sur la même ligne) : [{ line, text, from }].
 function laterRuns(lines) {
   const got = new Set(), from = new Map(), ready = new Set(), out = [];
@@ -118,6 +137,8 @@ function laterRuns(lines) {
     if (lines[i].endsWith('\\') && i + 1 < lines.length) { parts.push(lines[i].slice(0, -1)); continue; }
     const whole = parts.length ? parts.join(' ') + ' ' + lines[i] : lines[i];
     parts = [];
+    const here = sameLine(whole);
+    if (here) { out.push({ line: i, text: here, from: '' }); continue; }
     for (const cmd of whole.split(/&&|\|\||\$\(|[;|`()]/)) {
       const words = (cmd.match(/"[^"]*"|'[^']*'|[^\s"']+/g) || []).map((w) => w.replace(/^["']|["']$/g, ''));
       const name = got.size ? runs(words, got, ready) : null;

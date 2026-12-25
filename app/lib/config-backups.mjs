@@ -152,19 +152,24 @@ export async function createConfigBackup(opts = {}) {
     }
     if (want.includes('skills')) {
       const { names, refused } = await allSkillNames(home, map);
-      for (const name of refused) failed.push({ part: 'skills', name, message: 'Ce nom de dossier ne peut pas être sauvegardé. Renommez le dossier, puis recommencez.' });
+      for (const x of refused) failed.push({ part: 'skills', ...x });
       const { items, failed: f } = await collectSkills(home, map, names);
       for (const x of f) failed.push({ part: 'skills', name: x.name, message: x.message });
       let kept = items;
       if (items.length) {
-        try { await writeBackup(home, { origin: 'manual', label: 'Skills', items }, { dir: path.join(dir, 'skills'), id }); } catch (e) {
+        const lost = [];
+        try {
+          await writeBackup(home, { origin: 'manual', label: 'Skills', items }, { dir: path.join(dir, 'skills'), id, failed: lost });
+          kept = items.filter((i) => !lost.some((x) => x.name === i.name));
+        } catch (e) {
           // Trop de skills pour une sauvegarde : les autres parties restent ; l'utilisateur le voit.
           if (e.code !== 'BACKUP_FAILED') throw e;
           failed.push({ part: 'skills', name: 'skills', message: e.message + ' Les skills ne sont pas dans cette sauvegarde.' });
           kept = null;
         }
+        for (const x of lost) failed.push({ part: 'skills', ...x });
       }
-      if (kept) parts.skills = { count: items.length, names: items.map((i) => i.name), agents: [...new Set(items.flatMap((i) => [...i.agents, ...i.places.map((p) => p.agent)]))] };
+      if (kept) parts.skills = { count: kept.length, names: kept.map((i) => i.name), agents: [...new Set(kept.flatMap((i) => [...i.agents, ...i.places.map((p) => p.agent)]))] };
     }
     if (want.includes('mcp')) {
       const st = await mcpState({ home });

@@ -56,6 +56,8 @@ export const varOf = (k) => {
 // --- Jeton sans nom révélateur : longueur et mélange de classes de caractères ---
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Drapeaux dont l'identifiant désigne une ressource, sans y donner accès.
+const PLAIN_ID = /^--?(project|workspace|org|organization|team|account|tenant|database)[-_.]?id$/i;
 // Dernière forme : mots accolés (camelCase). Chaque morceau commence par une majuscule : une seule découpe possible,
 // sinon un long mot fait exploser le temps de recherche.
 const WORD = /^(\d+|v?\d+[a-z]{0,3}|[A-Z]?[a-z]+\d{0,4}|[A-Z]+\d{0,4}|[a-z]{1,3}\d{1,3}[a-z]{0,3}|(?:[a-z]{2,})?(?:[A-Z][a-z]{2,}|(?:By|Id|Of|To|On|In|At|Is|Or|Up|No)(?![a-z])|V\d{1,2}(?!\d)|[A-Z](?![a-z]))*\d{0,4})$/;
@@ -291,7 +293,7 @@ function value(s, put, hint = 'MCP_TOKEN', depth = 0) {
   const m = /^(--?[\w.%-]+|[A-Za-z_][\w.%-]*)=([\s\S]*)$/.exec(s);
   if (m && !/^=*$/.test(m[2])) {
     if (plainAuth(m[1], m[2])) return s;
-    if (secretName(m[1]) || depth >= 8 || (UUID.test(m[2]) && !/id$/i.test(m[1]))) return m[1] + '=' + hide(m[2], varOf(m[1]), put);
+    if (secretName(m[1]) || depth >= 8 || (UUID.test(m[2]) && !PLAIN_ID.test(m[1]))) return m[1] + '=' + hide(m[2], varOf(m[1]), put);
     return m[1] + '=' + value(m[2], put, varOf(m[1]), depth + 1);
   }
   if (s.includes(';') && s.includes('=')) return pairs(s, /(;)/, put);
@@ -341,7 +343,10 @@ function argv(args, put) {
     if (next !== null && (/^Bearer$/i.test(a) || (/^Basic$/i.test(a) && isBasic(next)))) { set(i + 1, next, hide(next, 'MCP_TOKEN', put)); i++; continue; }
     if ((m = /^([A-Za-z][\w-]*):$/.exec(a)) && secretName(m[1]) && next !== null && !/^(Bearer|Basic|Token|ApiKey)$/i.test(next)) { set(i + 1, next, hide(next, headerHint(m[1]), put)); i++; continue; }
     if (/^--?[\w.-]+:?$/.test(a) && secretName(a.replace(/:$/, '')) && next !== null && !isFlag(next) && !plainAuth(a, next)) { set(i + 1, next, hide(next, varOf(a), put)); i++; continue; }
-    if (/^--[\w.-]+$/.test(a) && !/id$/i.test(a) && next !== null && UUID.test(next)) { set(i + 1, next, hide(next, varOf(a), put)); i++; continue; }
+    // Un identifiant unique donne souvent accès à lui seul : remplacé, après un drapeau ou non.
+    if (PLAIN_ID.test(a) && next !== null && UUID.test(next)) { i++; continue; }
+    if (/^--[\w.-]+$/.test(a) && next !== null && UUID.test(next)) { set(i + 1, next, hide(next, varOf(a), put)); i++; continue; }
+    if (UUID.test(a)) { set(i, a, hide(a, 'MCP_TOKEN', put)); continue; }
     // Chemin à espaces, sauf script d'un shell : gardé entier, à moins qu'un jeton reconnaissable y soit.
     if (PATH.test(a) && /\s/.test(a) && !KNOWN.test(a) && !SCRIPT_FLAG.test(str(i - 1) || '')) continue;
     set(i, a, value(a, put));

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { scrub } from '../lib/mcp-convert.mjs';
 import { describe } from '../lib/mcp-mask.mjs';
-import { redactText } from '../lib/mcp-secrets.mjs';
+import { redact, redactText } from '../lib/mcp-secrets.mjs';
 
 const G = 'ghp_a1B2c3D4e5F6g7H8i9J0k1L2';
 const P = 'Hunter2pass';
@@ -177,5 +177,12 @@ test('valeurs d’environnement et d’en-tête : gardées seulement si le nom e
   assert.ok(!JSON.stringify(scrub({ command: 'x', env: { K: '/wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY' } }, 'claude-code').entry).includes('bPxRfiCY'));
   for (const [name, v] of Object.entries({ K: P, NAME: 'production', API_KEY: '123456', SECRET_KEY: '/x/y', PIN: '4821', DB_HOST: P, APP_MODE: 'aB3dE9', PORT: '1234567', URL: 'https://u:' + P + '@h' })) {
     assert.ok(!JSON.stringify(scrub({ command: 'x', env: { [name]: v } }, 'claude-code').entry).includes('"' + v + '"'), name);
+  }
+});
+
+test('un UUID seul en argument est remplacé, sous un nom en « id » aussi, sauf une ressource (--project-id)', () => {
+  const id = '3f2b8c1a-9d4e-4f6a-b2c7-1a2b3c4d5e6f';
+  for (const args of [['x', id], ['--id', id], ['--server-id=' + id], ['--customer-id', id]]) {
+    assert.ok(!JSON.stringify(redact({ command: 'srv', args }, () => '${X}')).includes(id), args.join(' '));
   }
 });

@@ -89,7 +89,7 @@
       var f = Array.isArray(res && res.failed) ? res.failed : [];
       c.mode = ''; SA.closeDrawer();
       if (SA.backup && SA.backup.say) SA.backup.say('Sauvegarde créée' + (b ? ' : ' + b.label + ' (' + summary(b).join(', ') + ')' : '') + '.' +
-        (f.length ? ' ' + SA.pl(f.length, 'élément n’a', 'éléments n’ont') + ' pas pu être lu : ' + f.map(function (x) { return x.name; }).join(', ') + '.' : ''));
+        (f.length ? ' ' + SA.pl(f.length, 'élément n’a', 'éléments n’ont') + ' pas pu être sauvegardé : ' + f.map(function (x) { return x.name; }).join(', ') + '.' : ''));
       return true;
     }, function (e) { c.busy = ''; c.err = errText(e); paint('cfg-err'); return false; });
   }

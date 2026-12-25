@@ -98,7 +98,16 @@ async function moveEntry(src, dest) {
     await fs.rm(tmp, rmOpts()).catch(() => {});
     throw e;
   }
-  await rmEntry(src);
+  // La copie est faite : un sous-dossier en lecture seule est rouvert, sinon l'original resterait à moitié effacé.
+  await reopen(src);
+  try { await rmEntry(src); } catch (e) { e.kept = dest; throw e; }
+}
+
+// Rend chaque dossier modifiable, pour l'effacer. Ne suit aucun lien.
+async function reopen(d) {
+  if (!(await lstatOrNull(d))?.isDirectory()) return;
+  await fs.chmod(d, 0o700).catch(() => {});
+  for (const x of await fs.readdir(d, { withFileTypes: true }).catch(() => [])) if (x.isDirectory()) await reopen(path.join(d, x.name));
 }
 
 // Applique tous les déplacements, ou défait ceux déjà faits. Rend l'erreur, ou null.
@@ -124,16 +133,13 @@ async function takeAway(home, name, entries) {
     let kept = false;
     for (const i of entries.keys()) if (await lstatOrNull(path.join(aside, String(i), name))) kept = true;
     if (!kept) await rmEntry(aside).catch(() => {});
-    else e.kept = aside;
+    else e.kept ||= aside;
     throw e;
   }
   await fs.rename(aside, old);
   // Effacement au mieux : un sous-dossier sans droit d'écriture est d'abord rouvert ; ce qui résiste sera balayé plus tard.
-  const open = async (d) => {
-    await fs.chmod(d, 0o700);
-    for (const x of await fs.readdir(d, { withFileTypes: true })) if (x.isDirectory()) await open(path.join(d, x.name));
-  };
-  await open(old).then(() => rmEntry(old)).catch(() => {});
+  await reopen(old);
+  await rmEntry(old).catch(() => {});
 }
 
 async function rmEntry(p) {
@@ -416,6 +422,7 @@ async function removeShared(home, map, list, backup) {
     const sharedIs = await isSkillEntry(shared);
     const offIs = await isSkillEntry(offAt);
     const sharedReal = sl && sl.isDirectory() ? await fs.realpath(shared).catch(() => null) : null;
+    const made = backups.length;
     // Liens vers le dossier partagé, relevés avant tout effacement.
     const links = [];
     for (const a of Object.values(map)) {
@@ -449,11 +456,11 @@ async function removeShared(home, map, list, backup) {
       }
     }
     try {
-      for (const l of links) await rmEntry(l.at);
-      if (sharedIs) await rmEntry(shared);
-      if (offIs) await rmEntry(offAt);
+      await takeAway(home, name, [...links, ...(sharedIs ? [{ at: shared }] : []), ...(offIs ? [{ at: offAt }] : [])]);
     } catch (e) {
-      failed.push(failure(name, 'Désinstallation incomplète : ' + fsMessage(e) + '.'));
+      // Tout est revenu à sa place : la sauvegarde faite juste avant ne sert à rien.
+      if (!e.kept && backups.length > made) await deleteBackup({ home, id: backups[made].id }).then(() => backups.pop(), () => {});
+      failed.push(failure(name, (e.kept ? 'Désinstallation incomplète : ' : 'Désinstallation annulée. Rien n’a été enlevé : ') + fsMessage(e) + '.' + (e.kept ? ' Des copies sont restées dans ' + e.kept + '.' : '')));
       continue;
     }
     // Une copie propre restante garde son entrée de verrou : elle reste suivie par les mises à jour.
@@ -969,7 +976,7 @@ export async function disable(opts = {}) {
     // Seulement de vrais skills : un lien, ou un dossier avec SKILL.md, à chacun de ses emplacements.
     const moves = (await skillEntries(home, map, name))
       .filter((e) => !e.off && e.agent !== UNIVERSAL && e.agents.some((id) => own.includes(id)))
-      .map((e) => ({ from: e.at, to: safeJoin(safeJoin(disabledDir(home), e.agent), name) }));
+      .map((e) => ({ from: e.at, to: safeJoin(safeJoin(disabledDir(home), e.agent), name), agent: e.agent, agents: e.agents }));
     if (universal && (await isSkillEntry(shared))) {
       // Le dossier partagé ne part pas si un agent non visé y est encore lié.
       const users = [];
@@ -988,14 +995,14 @@ export async function disable(opts = {}) {
         failed.push(failure(name, 'D’autres agents utilisent encore ce skill : ' + labels(map, users) + '. Désactivez-le aussi pour eux.'));
         continue;
       }
-      moves.push({ from: shared, to: safeJoin(safeJoin(disabledDir(home), UNIVERSAL), name) });
+      moves.push({ from: shared, to: safeJoin(safeJoin(disabledDir(home), UNIVERSAL), name), agent: UNIVERSAL, agents: [UNIVERSAL] });
     }
     if (!moves.length) { failed.push(failure(name, 'Rien à désactiver pour ' + name + '.')); continue; }
     const busy = [];
-    for (const m of moves) if (await lstatOrNull(m.to)) busy.push(m.to);
-    if (busy.length) { failed.push(failure(name, 'Ce skill est déjà désactivé pour cet agent.')); continue; }
+    for (const m of moves) if (await lstatOrNull(m.to)) busy.push(m.agent);
+    if (busy.length) { failed.push(failure(name, 'Ce skill est toujours actif pour ' + labels(map, moves.flatMap((m) => m.agents)) + ' : une ancienne version désactivée est déjà rangée pour ' + labels(map, busy) + '. Désinstallez ce skill, avec une sauvegarde, pour retirer les deux versions.')); continue; }
     const err = await moveAll(moves);
-    if (err) failed.push(failure(name, 'Désactivation annulée : ' + fsMessage(err) + '.'));
+    if (err) failed.push(failure(name, 'Désactivation annulée : ' + fsMessage(err) + '.' + (err.kept ? ' Une copie entière est dans ' + err.kept + '.' : '')));
     else done.push(name);
   }
   return { done, failed };

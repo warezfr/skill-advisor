@@ -1587,7 +1587,7 @@ test('serveurs MCP : disable, enable, remove, backup, apply, restore, et contrô
   assert.deepEqual(at('mcpEnable'), { name: 'github', scope: 'project', agents: undefined });
   r = await api('POST', '/api/mcp/remove', { body: { name: 'github', backup: true, secrets: false } });
   assert.equal(r.status, 200);
-  assert.deepEqual(at('mcpRemove'), { name: 'github', scope: 'global', agents: undefined, backup: true, secrets: false });
+  assert.deepEqual(at('mcpRemove'), { name: 'github', scope: 'global', agents: undefined, backup: true });
   r = await api('POST', '/api/mcp/backup', { body: { servers: [{ name: 'github' }, { name: 'loc', scope: 'project' }], label: 'Avant', secrets: true } });
   assert.equal(r.status, 200);
   assert.equal(r.json.backup.kind, 'mcp');
