@@ -40,7 +40,8 @@ const agentIds = (list) => {
 // Sous-dossiers de ~/.skill-advisor/disabled.
 const disabledIds = async (home) => (await fs.readdir(disabledDir(home)).catch(() => [])).filter((d) => AGENT_RE.test(d));
 // Entrée d'échec conforme au contrat : { name, message } ; detail (texte brut) part dans le terminal.
-const failure = (name, message, detail) => (detail ? { name, message, detail } : { name, message });
+// more : cause d'une installation manquée (code) et skills présents dans la source (available), pour la page.
+const failure = (name, message, detail, more = {}) => ({ name, message, ...(detail ? { detail } : {}), ...more });
 
 function known(map, ids) {
   // Identifiant inconnu : jamais repris dans le message.
@@ -300,7 +301,7 @@ export async function install(opts = {}) {
     } catch (e) {
       if (e.code === 'GITHUB_LIMIT' || e.code === 'NETWORK') netErr = e;
       const msg = e.code === 'SOURCE_NOT_FOUND' ? 'Source introuvable ou privée : ' + source + '. Elle a peut-être été renommée ou retirée.' : e.message;
-      for (const s of skills) failed.push(failure(s, msg, e.detail));
+      for (const s of skills) failed.push(failure(s, msg, e.detail, { code: e.code || 'CLI_FAILED' }));
       continue;
     }
     try {
@@ -309,7 +310,14 @@ export async function install(opts = {}) {
       if (scope === 'project') for (const a of await io.request(src.sess, 'getSupportedAgents', [])) projectDirs[a.id] = a.projectSkillsDir;
       const ready = [];
       for (const st of src.staged) {
-        if (st.error) { const e = stageError(st.name, source, st.error); failed.push(failure(st.name, e.message, e.detail)); continue; }
+        if (st.error) {
+          const e = stageError(st.name, source, st.error);
+          // Le dépôt répond, mais sans ce skill : son auteur l'a retiré ou renommé. Les noms présents aident à choisir.
+          const gone = e.code === 'SOURCE_NOT_FOUND';
+          const there = gone ? ((src.info && src.info.skills) || []).map((k) => k.name).filter((n) => NAME_RE.test(n)).slice(0, 40) : null;
+          failed.push(failure(st.name, e.message, e.detail, { code: gone ? 'SKILL_NOT_FOUND' : e.code, ...(there ? { available: there } : {}) }));
+          continue;
+        }
         const folder = path.basename(st.path);
         const wants = (list) => list.includes(st.name) || list.includes(folder);
         // 1. Contrôle statique de la copie de travail, avant toute écriture.
@@ -360,7 +368,7 @@ export async function install(opts = {}) {
         try {
           res = await io.request(src.sess, 'install', [{ skills: pkg, agents: lib, mode: sharedOn ? 'symlink' : 'copy', scope, cwd }], { timeoutMs: opts.timeoutMs || 120000 });
         } catch (e) {
-          for (const r of ready) failed.push(failure(r.name, e.message, e.detail));
+          for (const r of ready) failed.push(failure(r.name, e.message, e.detail, { code: e.code || 'CLI_FAILED' }));
           continue;
         }
       }

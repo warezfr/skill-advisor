@@ -279,7 +279,6 @@
           ['nsp', 'Je ne sais pas']
         ] },
         { id: 'needs', multi: true, q: 'De quoi avez-vous besoin ?', opts: [
-          ['qa', 'Suivi des bogues'],
           ['ab', 'Tests A/B'],
           ['secu', 'Sécurité'],
           ['nsp', 'Je ne sais pas']
@@ -447,7 +446,6 @@
         { id: 'needs', multi: true, q: 'De quoi avez-vous besoin ?', opts: [
           ['shop', 'Gestion de la boutique'],
           ['intl', 'Vente à l’étranger'],
-          ['upgrade', 'Mise à jour'],
           ['nsp', 'Je ne sais pas']
         ] }
       ]

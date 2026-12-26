@@ -346,6 +346,10 @@ const ROUTES = [
   ['POST', '/api/mcp/disable', W, async (b, lib) => withState(lib, await lib.mcpDisable(mcpBody(b)))],
   ['POST', '/api/mcp/enable', W, async (b, lib) => withState(lib, await lib.mcpEnable(mcpBody(b)))],
   ['POST', '/api/mcp/remove', W, async (b, lib) => withState(lib, await lib.mcpRemove({ ...mcpBody(b), backup: flag(b, 'backup') }))],
+  ['POST', '/api/mcp/edit', W, async (b, lib) => {
+    if (!obj(b.set)) throw bad('BAD_INPUT', 'Le champ set doit être un objet.');
+    return withState(lib, await lib.mcpEdit({ ...mcpBody(b), set: b.set, backup: flag(b, 'backup') }));
+  }],
   ['POST', '/api/mcp/backup', W, async (b, lib) => withState(lib, await lib.mcpBackup(mcpBackupBody(b)))],
   ['POST', '/api/mcp/apply', W, async (b, lib) => withState(lib, await lib.mcpApply({
     id: one(b, 'id', BACKUP, 'BAD_NAME'), names: nonEmpty(list(b, 'names', MCP_NAME, 'BAD_NAME', { optional: true }), 'names'),
@@ -395,6 +399,7 @@ const ROUTES = [
   ['POST', '/api/agents/hide', W, async (b, lib) => { await lib.hideAgent({ id: one(b, 'id', AGENT, 'BAD_NAME') }); return withState(lib); }],
   ['POST', '/api/agents/show', W, async (b, lib) => { await lib.showAgent({ id: one(b, 'id', AGENT, 'BAD_NAME') }); return withState(lib); }],
   ['POST', '/api/agents/targets', W, async (b, lib) => { await lib.setTargets({ ids: list(b, 'ids', AGENT, 'BAD_NAME') }); return withState(lib); }],
+  ['POST', '/api/agents/reset', W, async (b, lib) => withState(lib, await lib.resetAgent({ agent: one(b, 'id', AGENT, 'BAD_NAME'), skills: flag(b, 'skills'), mcp: flag(b, 'mcp'), backup: flag(b, 'backup') }))],
   ['POST', '/api/agents/empty', W, async (b, lib) => withState(lib, await lib.removeAgentSkills({ agent: one(b, 'id', AGENT, 'BAD_NAME'), backup: flag(b, 'backup') }))]
 ];
 
@@ -787,6 +792,7 @@ export const WIRING = {
   disable: ['actions', 'disable', 'all'],
   enable: ['actions', 'enable', 'all'],
   removeAgentSkills: ['actions', 'removeAgentSkills', 'all'],
+  resetAgent: ['agent-reset', 'resetAgent', 'all'],
   applyBackup: ['actions', 'applyBackup', 'all'],
   repairSkill: ['repair', 'repairSkill', 'all'],
   setReviewed: ['reviewed', 'setReviewed', 'all'],
@@ -802,6 +808,7 @@ export const WIRING = {
   setTargets: ['settings', 'setTargets', 'all'],
   mcpDisable: ['mcp', 'mcpDisable', 'all'],
   mcpEnable: ['mcp', 'mcpEnable', 'all'],
+  mcpEdit: ['mcp-edit', 'mcpEdit', 'all'],
   mcpRemove: ['mcp-backups', 'removeMcp', 'all'],
   mcpBackup: ['mcp-backups', 'createMcpBackup', 'all'],
   mcpApply: ['mcp-backups', 'applyMcpBackup', 'all'],

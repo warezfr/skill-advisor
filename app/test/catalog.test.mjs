@@ -91,6 +91,22 @@ test('conversion : « cats », quand la fiche le donne, fixe les catégories et 
   assert.deepEqual(before.map((r) => r[4]), [[0], [], [0]]);
 });
 
+test('base en ligne : un skill disparu de son dépôt n’y revient pas, ni au téléchargement ni depuis le cache', async () => {
+  const h = await home();
+  const { cat, idx } = fixture();
+  const lost = 'heygen-com/hyperframes/website-to-video';
+  assert.ok(JSON.parse(await fs.readFile(path.join(repo, 'catalog', 'catalog.json'), 'utf8')).gone.includes(lost));
+  cat.skills[lost] = skillOf(lost, 'website-to-video', 'heygen-com/hyperframes', 9, 80);
+  const f = catalogue(cat, idx);
+  for (let i = 0; i < 2; i++) {
+    const { source, search } = await getSearchData({ home: h, url: BASE, fetchImpl: f });
+    assert.equal(source, 'online');
+    assert.deepEqual(search.items.map((r) => r[0]), ['a/b/one', 'x/y/three', 'a/b/two']);
+    assert.equal(search.details[lost], undefined);
+  }
+  assert.equal(f.calls.length, 2);
+});
+
 test('conversion : lignes, catégories, tendance, détails comme make-search-data.mjs', async () => {
   const h = await home();
   const { cat, idx } = fixture();
