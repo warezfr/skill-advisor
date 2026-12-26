@@ -98,7 +98,10 @@ export async function mcpState(opts = {}) {
       rows.set(k, r);
     }
     const id = agentOf(entry.mcpId);
-    (r.ag[id] = r.ag[id] || []).push({ ...entry, same: shape(view) === r._shape });
+    const same = shape(view) === r._shape;
+    // Réglages différents de ceux de la ligne : leur vue, masquée elle aussi, pour pouvoir les lire et les modifier.
+    const own = same ? {} : { view: { command: view.command, args: view.args, url: view.url, env: view.env, headers: view.headers } };
+    (r.ag[id] = r.ag[id] || []).push({ ...entry, same, ...own });
   };
   for (const x of inv.agents) {
     agents.push({ id: agentOf(x.id), mcpId: x.id, name: x.name, scope: x.scope, path: x.path, error: x.error, mcpOnly: MCP_ONLY.has(x.id), count: x.servers.length });
@@ -153,7 +156,7 @@ export async function mcpUpsert(opts = {}) {
 // --- Gestes ---
 
 // Entrées visées : serveur de ce nom et de cette portée, chez les agents demandés (tous sans liste).
-async function targets(opts) {
+export async function targets(opts) {
   const home = homeOf(opts);
   const name = checkServerName(opts.name);
   const scope = opts.scope === 'project' ? 'project' : 'global';
@@ -171,7 +174,7 @@ async function targets(opts) {
   return { home, name, scope, project: scope === 'project' ? opts.project : null, row, list };
 }
 
-const failure = (t, e) => ({ agent: t.agent, mcpId: t.mcpId, code: e.code || 'WRITE_FAILED', message: e.code ? e.message : 'Écriture impossible.' });
+export const failure = (t, e) => ({ agent: t.agent, mcpId: t.mcpId, code: e.code || 'WRITE_FAILED', message: e.code ? e.message : 'Écriture impossible.' });
 
 // Désactive : met l'entrée brute de côté (0600), puis la retire du fichier. Un échec de retrait efface la mise de côté.
 export async function mcpDisable(opts = {}) {

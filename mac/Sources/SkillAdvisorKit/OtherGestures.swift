@@ -22,6 +22,9 @@ struct PlacesReply: Decodable, Sendable {
     var state: MachineState?
 }
 
+/// Réponse de `/api/agents/reset` : les skills et les serveurs, chacun avec ses sauvegardes et ses échecs.
+private struct ResetReply: Decodable { var skills: Reply, mcp: Reply, state: MachineState? }
+
 /// Réponse de `/api/plugins/install`.
 private struct PluginReply: Decodable { var installed: Bool?, state: MachineState? }
 
@@ -58,14 +61,32 @@ extension EngineClient {
             return applied(try await post("/api/backups/apply", body, as: PlacesReply.self), name)
 
         // MARK: Serveurs MCP
-        case .switchServer(let ref, let on):
-            let r = try await post(on ? "/api/mcp/enable" : "/api/mcp/disable", ["name": .string(ref.name), "scope": .string(ref.scope)], as: PlacesReply.self)
+        case .switchServer(let ref, let on, let agents):
+            let r = try await post(on ? "/api/mcp/enable" : "/api/mcp/disable", body(ref, agents), as: PlacesReply.self)
             guard r.done?.isEmpty == false else { return report(r, "\(ref.name) n’a pas changé.", failed: true) }
-            return report(r, on ? "\(ref.name) est réactivé. Relancez l’agent pour le charger." : "\(ref.name) est désactivé. Ses réglages sont gardés.",
-                          undo: Undo(label: "Annuler", gesture: .switchServer(ref, on: !on)))
+            let at = place(agents, r.state)
+            return report(r, on ? "\(ref.name) est réactivé\(at). Relancez l’agent pour le charger." : "\(ref.name) est désactivé\(at). Ses réglages sont gardés.",
+                          undo: Undo(label: "Annuler", gesture: .switchServer(ref, on: !on, agents: agents)))
 
-        case .removeServer(let ref, let backup):
-            let r = try await post("/api/mcp/remove", ["name": .string(ref.name), "scope": .string(ref.scope), "backup": .bool(backup)], as: PlacesReply.self)
+        case .editServer(let ref, let patch, let agents, let backup):
+            let r = try await post("/api/mcp/edit", body(ref, agents).merging(["set": .object(patch.fields), "backup": .bool(backup)]) { $1 }, as: PlacesReply.self)
+            let done = r.done ?? [], ids = (r.backups ?? []).map(\.id)
+            guard !done.isEmpty else { return report(r, "\(ref.name) avait déjà ces réglages.", failed: r.failed?.isEmpty == false) }
+            return report(r, "\(ref.name) est modifié chez " + done.compactMap(\.agent).uniqued().map { r.state?.agentName($0) ?? $0 }.listed + ". Relancez l’agent pour en tenir compte.",
+                          undo: ids.isEmpty ? nil : Undo(label: "Remettre comme avant", gesture: .restoreServers(ids: ids, name: ref.name, replace: true)))
+
+        case .switchServers(let refs, let on):
+            return try await each(refs, on ? "réactivé" : "désactivé", undo: { done, _ in Undo(label: "Annuler", gesture: .switchServers(done, on: !on)) }) {
+                try await self.post(on ? "/api/mcp/enable" : "/api/mcp/disable", self.body($0, nil), as: PlacesReply.self)
+            }
+
+        case .removeServers(let refs, let backup):
+            return try await each(refs, "retiré", note: backup ? " Une sauvegarde de chacun est gardée." : " Sans sauvegarde.", undo: { done, ids in
+                ids.isEmpty ? nil : Undo(label: "Restaurer", gesture: .restoreServers(ids: ids, name: done.count.of("serveur", "serveurs"), replace: false))
+            }) { try await self.post("/api/mcp/remove", self.body($0, nil).merging(["backup": .bool(backup)]) { $1 }, as: PlacesReply.self) }
+
+        case .removeServer(let ref, let backup, let agents):
+            let r = try await post("/api/mcp/remove", body(ref, agents).merging(["backup": .bool(backup)]) { $1 }, as: PlacesReply.self)
             guard r.removed?.isEmpty == false else { return report(r, "\(ref.name) n’a pas été retiré.", failed: true) }
             let ids = (r.backups ?? []).map(\.id)
             return report(r, "\(ref.name) est retiré de " + (r.removed ?? []).count.of("agent", "agents") + (ids.isEmpty ? ", sans sauvegarde." : ". Une sauvegarde est gardée."),
@@ -124,6 +145,40 @@ extension EngineClient {
             return outcome(r, gone.count.of("skill désinstallé", "skills désinstallés") + " de \(name)" + (ids.isEmpty ? ", sans sauvegarde." : ". Une sauvegarde est gardée."),
                            undo: ids.isEmpty ? nil : Undo(label: "Restaurer", gesture: .restore(ids: ids, name: "Les skills de \(name)", overLink: false, force: [])))
 
+        case .resetAgent(let id, let name, let skills, let servers, let backup):
+            let r = try await post("/api/agents/reset", ["id": .string(id), "skills": .bool(skills), "mcp": .bool(servers), "backup": .bool(backup)], as: ResetReply.self)
+            let gone = r.skills.removed ?? [], off = r.mcp.removed ?? []
+            let saved = (r.skills.backups ?? []).map(\.id), copies = (r.mcp.backups ?? []).map(\.id)
+            var trouble = [r.skills.failureText, r.mcp.failureText].compactMap { $0 }
+            // Un lien cassé n'a plus de contenu : il est retiré, mais aucune sauvegarde ne peut le garder.
+            let kept = Set((r.skills.backups ?? []).flatMap { ($0.items ?? []).map(\.name) }), empty = backup ? gone.filter { !kept.contains($0) } : []
+            if !empty.isEmpty { trouble.append("\(empty.listed) : \(empty.count == 1 ? "lien cassé, sans contenu à sauvegarder" : "liens cassés, sans contenu à sauvegarder").") }
+            guard !gone.isEmpty || !off.isEmpty else {
+                return Outcome(text: trouble.isEmpty ? "\(name) était déjà vide." : trouble.joined(separator: " "), failed: !trouble.isEmpty, state: r.state)
+            }
+            let what = [gone.isEmpty ? nil : gone.count.of("skill", "skills"), off.isEmpty ? nil : off.count.of("serveur MCP", "serveurs MCP")].compactMap { $0 }.listed
+            let none = saved.isEmpty && copies.isEmpty
+            return Outcome(text: (["\(name) est remis à zéro : \(what) en moins" + (none ? ", sans sauvegarde." : ". Une sauvegarde est gardée.")] + trouble).joined(separator: " "),
+                           undo: none ? nil : Undo(label: "Restaurer", gesture: .restoreAgent(name: name, skills: saved, servers: copies)), state: r.state)
+
+        case .restoreAgent(let name, let skills, let servers):
+            // Les serveurs d'abord : un skill à risque peut demander un second accord, qui ne porte que sur lui.
+            var first: Outcome?
+            if !servers.isEmpty { first = await perform(.restoreServers(ids: servers, name: "Ses serveurs MCP", replace: false)) }
+            guard !skills.isEmpty else { return first ?? Outcome(text: "Rien à restaurer.") }
+            var out = await perform(.restore(ids: skills, name: "Les skills de \(name)", overLink: false, force: []))
+            if let first {
+                out.text = first.text + " " + out.text
+                out.failed = out.failed || first.failed
+                out.state = out.state ?? first.state
+            }
+            return out
+
+        case .switchSkill(let title, let folder, let agent, let on):
+            let r = try await post(on ? "/api/skills/enable" : "/api/skills/disable", ["names": .list([folder]), "agents": .list([agent])])
+            guard r.done?.isEmpty == false else { return failure(r, "\(title) n’a pas changé.") }
+            return outcome(r, "\(title) est \(on ? "réactivé" : "désactivé")\(place([agent], r.state)).", undo: Undo(label: "Annuler", gesture: .switchSkill(name: title, folder: folder, agent: agent, on: !on)))
+
         case .emptyShared(let rows, let backup):
             let r = try await post("/api/skills/remove", ["names": .list(try rows.map { try name($0.folder) }), "agents": ["shared"], "backup": .bool(backup)])
             let gone = r.removed ?? [], ids = (r.backups ?? []).map(\.id)
@@ -154,6 +209,32 @@ extension EngineClient {
         }
     }
 
+    /// Corps commun aux routes d'un serveur.
+    private func body(_ ref: ServerRef, _ agents: [String]?) -> [String: JSON] {
+        var body: [String: JSON] = ["name": .string(ref.name), "scope": .string(ref.scope)]
+        if let agents { body["agents"] = .list(agents) }
+        return body
+    }
+    private func place(_ agents: [String]?, _ state: MachineState?) -> String {
+        agents.map { " chez " + $0.map { state?.agentName($0) ?? $0 }.listed } ?? ""
+    }
+
+    /// Le même geste sur plusieurs serveurs. Un échec est dit, et n'arrête pas les suivants.
+    private func each(_ refs: [ServerRef], _ verb: String, note: String = "", undo: ([ServerRef], [String]) -> Undo?, _ go: (ServerRef) async throws -> PlacesReply) async throws -> Outcome {
+        var done: [ServerRef] = [], ids: [String] = [], trouble: [String] = [], state: MachineState?
+        for ref in refs {
+            do {
+                let r = try await go(ref)
+                state = r.state ?? state
+                ids += (r.backups ?? []).map(\.id)
+                if (r.done ?? r.removed)?.isEmpty == false { done.append(ref) }
+                trouble += (r.failed ?? []).compactMap(\.message).uniqued().map { "\(ref.name) : \($0)" }
+            } catch let error as EngineError where error.code != EngineError.offline.code { trouble.append("\(ref.name) : \(error.message)") }
+        }
+        guard !done.isEmpty else { return Outcome(text: trouble.isEmpty ? "Rien n’a changé." : trouble.joined(separator: " "), failed: true, state: state) }
+        return Outcome(text: ([done.count.of("serveur \(verb)", "serveurs \(verb)s") + "." + note] + trouble).joined(separator: " "), undo: undo(done, ids), state: state)
+    }
+
     private func report(_ r: PlacesReply, _ text: String, failed: Bool = false, undo: Undo? = nil) -> Outcome {
         let trouble = (r.failed ?? []).compactMap { f in f.message.map { [f.name ?? f.part, r.state.flatMap { s in f.agent.map(s.agentName) }].compactMap { $0 }.joined(separator: ", ") + " : " + $0 } }
         return Outcome(text: (failed && !trouble.isEmpty ? trouble : [text] + (r.warnings ?? []) + trouble).joined(separator: " "), failed: failed, undo: undo, state: r.state)
@@ -180,6 +261,11 @@ extension EngineClient {
         case nil: "laissé de côté"
         }
     }
+}
+
+extension [String] {
+    /// « a, b et c »
+    public var listed: String { count < 2 ? joined() : dropLast().joined(separator: ", ") + " et " + last! }
 }
 
 extension Int {

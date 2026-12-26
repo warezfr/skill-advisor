@@ -60,7 +60,7 @@ Agent  = { id, name, detected: bool, top: bool, universal: bool, globalDir: stri
 Row    = { id, name, src, real: bool, st: "ok"|"maj"|"ng", on: bool, ag: { [agentId]: "ok"|"div"|"nc"|"ko" }, chars: number|null, desc: string|null, warn: 0|1|2, note: number|null,
            scan: { verdict, findings: [{ rule, sev, label, file, line, excerpt }] } | null, path: string, scope: "global"|"project", diff?: { from, to, scan: { level: 0|2, text } },
            reviewed?: { risk: bool, copy: [agentId], update: hash|null }, mark?: { risk?: hash|null, copy?: { [agentId]: hash|null } }, ambiguous?: true, copies?: [agentId], fix?: { [agentId]: "relink"|"unlink" },
-           risks?: [{ agent, path, at }], linked?: [agentId], lostLinks?: [path], innerLinks?: [path], cacheOnly?: [agentId], fixFrom?: { [agentId]: target }, offline?: [agentId] }   (reviewed, mark, ambiguous and fix: global rows only, see "Repair and « relu »")
+           risks?: [{ agent, path, at }], linked?: [agentId], lostLinks?: [path], innerLinks?: [path], cacheOnly?: [agentId], fixFrom?: { [agentId]: target }, offline?: [agentId], offAgents?: [agentId] }   (reviewed, mark, ambiguous and fix: global rows only, see "Repair and « relu »")
 Backup = { id, label, note, origin: "remove"|"manual"|"import"|"replace", at, size, items: [{ name, src, agents: [id], verdict }], name, src, agents: [id] }
 State  = { mode: "live", os: "mac"|"win"|"linux", home, cwd, agents: Agent[], mine: Row[], backups: Backup[], settings }
 ```
@@ -71,6 +71,7 @@ State  = { mode: "live", os: "mac"|"win"|"linux", home, cwd, agents: Agent[], mi
 - `Row.warn`: 2 if the static check says `rouge`, 1 if `orange`, else 0.
 - `Row.st`: `maj` when `check` reports an update, `ng` when the skill is not in the lock file (copied by hand), else `ok`.
 - `Row.on`: false when the skill sits in the disabled folder.
+- `Row.offAgents`: agents where the skill is disabled while it stays active elsewhere (absent when there are none).
 - `Row.ag[agentId]`: `ok` when the agent folder holds the skill (or the agent is universal and reads `~/.agents/skills`), `ko` when a link is broken, `div` when the agent holds a copy whose content (any file) differs from the shared folder, `nc` when it is over the fingerprint limits and `SKILL.md` is the same: not compared, never `ok`. Every real copy is scanned: `scan` and `warn` are the worst, `risks` names each risky copy, `linked` the `div` entries that are links. `lostLinks`: links a backup would not copy. `innerLinks`: links inside the skill, which a restore brings back as copies. `div` ignores empty folders; `cacheOnly` lists the `div` agents whose only difference is `__pycache__`. `fixFrom`: where a broken link points; `offline`: that target is on a removable or network drive.
 
 ## Backups, step 1 (13/11/2026)
@@ -100,7 +101,7 @@ All requests to `/api/*` need the header `X-SA-Token: <token>`, a `Host` header 
 | `GET /start?k=<key>` | – | `302` redirect. A valid key (16 hex characters, unused, less than 2 minutes old) goes to `/?c=<code>`, the code of the ready line. Any other key goes to `/` (the page without token). The key is consumed at its first use, valid or not. See "Session, without cookie". |
 | `GET /api/state` | – | `State` |
 | `GET /api/catalog` | – | catalogue + `source` |
-| `POST /api/skills/install` | `{ items: [{ source, skill }], agents: [id], scope: "global"\|"project" }` | `{ installed: [name], skipped: [name], failed: [{ name, message }], state }` |
+| `POST /api/skills/install` | `{ items: [{ source, skill }], agents: [id], scope: "global"\|"project" }` | `{ installed: [name], skipped: [name], failed: [{ name, message, code, available? }], state }` (`code`: see the failure causes; `available`: with `SKILL_NOT_FOUND`, up to 40 skill names present in the repository) |
 | `POST /api/skills/remove` | `{ names: [name], agents?: [id], backup: bool }` | `{ removed: [name], backups: [Backup], failed, state }` |
 | `POST /api/skills/update` | `{ names?: [name], force?: [name], backup?: bool }` | `{ updated: [name], held: [name], failed, backups?: [Backup], state }` |
 | `POST /api/skills/repair` | `{ name, agent, mode: "relink"\|"unlink"\|"align"\|"undo" }` | `{ repaired: { name, agent, mode, backup: id\|null }, warnings?: [text], state }` (see "Repair" below) |
@@ -119,6 +120,7 @@ All requests to `/api/*` need the header `X-SA-Token: <token>`, a `Host` header 
 | `POST /api/agents/hide` | `{ id }` | `{ state }` |
 | `POST /api/agents/show` | `{ id }` | `{ state }` |
 | `POST /api/agents/targets` | `{ ids: [id] }` | `{ state }` |
+| `POST /api/agents/reset` | `{ id, skills: bool, mcp: bool, backup: bool }` | `{ skills: { removed, backups, failed }, mcp: { removed, backups, failed }, state }` (global scope only; plugins and the program itself are left alone; `409 SHARED` when `skills` is asked for a reader of a shared folder that is not empty) |
 | `POST /api/agents/empty` | `{ id, backup: bool }` | `{ removed: [name], backups, failed, state }` |
 
 `update` holds back (does not apply) a skill whose new version gets a `rouge` verdict, unless its name is also listed in `force`. With `backup: true` a full backup (origin `replace`) is made before any change; a skill whose backup fails or would leave links out is not updated and `failed` says so. Without the field, no backup.
@@ -180,7 +182,7 @@ These rules replace any earlier text they contradict. Review findings are in `do
 2. The source is resolved into a temporary folder (`resolveSource` of the package, in the child process). The static check runs on the resolved content BEFORE anything is written. Verdict `rouge` and name not in `force` → `held`, nothing written for that skill.
 3. A skill with the same folder name already on the machine from a hand copy (`manual`) or from another source (`other-source`), and name not in `replace` → `conflicts`, nothing written. With `replace`, a backup with origin `replace` is made first.
 4. `scope: "project"` needs `State.project`; otherwise `400 BAD_INPUT`.
-5. Failure causes are told apart: `NETWORK` (no connection, DNS, timeout; 502), `GITHUB_LIMIT` (rate limit; 502), `SOURCE_NOT_FOUND` (repository or skill not found; 404), `CLI_FAILED` (other; 500). Messages are French; raw CLI text never reaches the page (it goes to the server terminal).
+5. Failure causes are told apart: `NETWORK` (no connection, DNS, timeout; 502), `GITHUB_LIMIT` (rate limit; 502), `SOURCE_NOT_FOUND` (repository or skill not found; 404), `CLI_FAILED` (other; 500). Messages are French; raw CLI text is never in a response (it goes to the server terminal). The Mac application, which starts the server itself, reads that terminal output and shows it on demand under « Détail technique ».
 
 ### Update
 
@@ -260,10 +262,12 @@ MCP Backup = Backup + { kind: "mcp", items: [{ name, scope, src: "", agents, ver
 | `POST /api/mcp/disable` | `{ name, scope?: "global"\|"project", agents?: [id] }` | `{ done: [{ agent, mcpId, lossy }], failed: [{ agent, mcpId, code, message }], state }` |
 | `POST /api/mcp/enable` | same | same |
 | `POST /api/mcp/remove` | `{ name, scope?, agents?, backup: bool }` | `{ removed: [{ agent, mcpId, lossy }], failed, backups: [Backup], state }` (`lossy`, here and on disable: comments of the settings file were lost) |
+| `POST /api/mcp/edit` | `{ name, scope?, agents?, set: { command?, args?, url?, env?: { [name]: value\|null }, headers?: { [name]: value\|null } }, backup: bool }` | `{ done, failed, backups: [Backup], unchanged?, state }`. Only the given fields change; `null` removes a name. A masked text (`••••`) sent back as received keeps the real value; a masked text changed in part, or an ambiguous removal, answers `BAD_INPUT` and nothing is written. Disabled copies are edited too. |
 | `POST /api/mcp/backup` | `{ servers: [{ name, scope? }] (1 to 200), label?, note?, secrets: bool }` | `{ backup, failed: [{ name, scope, message }], state }` |
 | `POST /api/mcp/apply` | `{ id, names?: [name], agents: [id], conflict: "skip"\|"replace" }` | `{ applied: [{ name, agent }], skipped: [{ name, agent, reason }], failed: [{ name, agent, message }], backups, warnings, state }` |
 | `POST /api/mcp/restore` | `{ id, conflict?: "skip"\|"replace" }` | same as apply |
 
+- A place whose settings differ from the main one (`same: false`) carries `view: { command, args, url, env, headers }`, masked like the rest of the state.
 - Server names: 1 to 200 characters without control characters. New error codes: `BROKEN_CONFIG` 409, `CONFLICT` 409, `UNSUPPORTED` 400, `WRITE_FAILED` 500; their French message goes to the page.
 - Interface: new screen « Serveurs MCP » (route `mcp`, between « Mes skills » and « Sauvegardes »): search, filters (Tous, Actifs, Désactivés, Réglages différents), state per agent, masked secrets count; actions Désactiver, Réactiver, Sauvegarder, Retirer (« Garder une sauvegarde » ticked, « Inclure les valeurs secrètes » not ticked), selection and « Sauvegarder la sélection ». The Sauvegardes screen shows MCP backups ("N serveurs MCP", variables to define) and restores and applies them through `/api/mcp/*`.
 

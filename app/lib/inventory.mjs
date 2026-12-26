@@ -234,6 +234,9 @@ export async function getState(opts = {}) {
   }
   for (const r of mine) {
     if (r.off && Object.keys(r.ag).length === 0) r.on = false;
+    // Encore actif ailleurs : agents chez qui ce skill est désactivé, pour pouvoir le réactiver chez eux.
+    const paused = r.on ? (r.off || []).filter((id) => id !== 'universal' && !r.ag[id]) : [];
+    if (paused.length) r.offAgents = paused;
     delete r.off; delete r._extra;
   }
   // Skills personnels : chaque copie contrôlée et comparée, ce qui a été relu, et la réparation de chaque lien cassé.

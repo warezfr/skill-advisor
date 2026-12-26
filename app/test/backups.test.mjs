@@ -565,6 +565,10 @@ test('apply : skill désactivé pour l’agent, refusé pour cet agent', async (
   const { backup: b } = await createManualBackup({ home: h, names: ['demo-skill'] });
   const { disable } = await import('../lib/actions.mjs');
   assert.deepEqual((await disable({ home: h, names: ['demo-skill'], agents: ['claude-code'] })).done, ['demo-skill']);
+  // L'état dit chez qui il est coupé, alors qu'il reste actif ailleurs.
+  const { getState } = await import('../lib/inventory.mjs');
+  const row = (await getState({ home: h, cwd: h })).mine.find((x) => x.name === 'demo-skill');
+  assert.deepEqual([row.on, row.offAgents], [true, ['claude-code']]);
   const r = await applyBackup({ home: h, id: b.id, agents: ['claude-code', 'cursor'], conflict: 'replace' });
   assert.deepEqual(r.failed.map((f) => [f.name, f.agent]), [['demo-skill', 'claude-code']]);
   assert.match(r.failed[0].message, /désactivé/);

@@ -74,6 +74,8 @@ final class AppModel {
     private(set) var cheers = 0
     var notice: Notice?
     /// Le message du dernier geste ne suit pas d'un écran à l'autre.
+    /// « Mes skills » réduit à un agent, depuis l'écran Agents.
+    var skillsOf: String?
     var screen = Screen.machine { didSet { if screen != oldValue, busy == nil { notice = nil } } }
     var look = AppModel.savedLook { didSet { applyLook() } }
     /// Skill ouvert dans « Mes skills ».
@@ -298,6 +300,13 @@ final class AppModel {
     /// Une lecture ou une écriture demandée par un écran, avec ses propres suites. Même file que les gestes.
     func job(_ text: String, _ body: @escaping (EngineClient) async throws -> Void) { run(key: "screen", text, body) }
 
+    /// Détail technique d'un échec, dans le journal du moteur : noté sous le nom du skill, sinon sous le code d'erreur.
+    func detail(of name: String, code: String?) async -> String? {
+        if let text = await engine.detail(for: name) { return text }
+        guard let code else { return nil }
+        return await engine.detail(for: code)
+    }
+
     /// Une lecture sans écriture : elle n'occupe pas l'application.
     func read<T: Sendable>(_ body: (EngineClient) async throws -> T) async throws -> T {
         guard let client else { throw EngineError(code: "STOPPED", message: "Le moteur de Skill Advisor s’est arrêté.") }
@@ -322,6 +331,7 @@ final class AppModel {
     func adopt(_ new: MachineState?) { if let new { apply(new, fresh: false) } }
 
     func show(_ row: Row) {
+        skillsOf = nil
         openSkill = row.id
         screen = .skills
     }
@@ -369,11 +379,6 @@ extension AppModel {
     }
 
     var installedIDs: Set<String> { Set(state.mine.map(\.skillID)) }
-}
-
-extension [String] {
-    /// « a, b et c »
-    var listed: String { count < 2 ? joined() : dropLast().joined(separator: ", ") + " et " + last! }
 }
 
 /// Humeur de la mascotte.

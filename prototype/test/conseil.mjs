@@ -136,8 +136,8 @@ const stubGo = (SA) => { SA.go = (n) => { SA.wentTo.push(n); return true; }; SA.
     ['securite', { type: 'nsp', stack: 'azure', needs: ['nsp'] }, ['firebase-security-rules-auditor'], ['azure-compliance']],
     ['database', { engine: 'mongo', tool: 'nsp', needs: ['nsp'] }, ['supabase-postgres-best-practices'], ['prisma-mongodb-upgrade']],
     ['app', { type: 'mobile', os: 'android', tech: 'kotlin', needs: ['ui'] }, ['write-swift', 'expo-module'], []],
-    ['desktop-jeu', { engine: 'unity', type: 'nsp', needs: ['nsp'] }, ['three', 'threejs-fundamentals'], ['unity-ecs-patterns']],
-    ['ecommerce', { platform: 'wordpress', pay: 'nsp', needs: ['nsp'] }, ['stripe-best-practices', 'upgrade-stripe'], ['wp-plugin-directory-guidelines']]
+    ['desktop-jeu', { engine: 'unity', type: 'nsp', needs: ['nsp'] }, ['threejs-fundamentals'], ['unity-ecs-patterns']],
+    ['ecommerce', { platform: 'wordpress', pay: 'nsp', needs: ['nsp'] }, ['stripe-best-practices'], ['wp-plugin-directory-guidelines']]
   ];
   for (const [g, a, rivals, good] of CASES) {
     const l = rank(g, a), n = names(l), tag = g + ' ' + JSON.stringify(a);
@@ -237,7 +237,8 @@ const stubGo = (SA) => { SA.go = (n) => { SA.wentTo.push(n); return true; }; SA.
   const can = (it) => NAME.test(it[1]) && ((SRC.test(it[2]) && !it[2].split('/').some((s) => s.charAt(0) === '.')) || /^https:\/\/[^\/\s]+/.test(it[2]));
   const wrong = SA.search.items.filter((it) => !!SA.reco.manual(it[0]) === can(it));
   ok(wrong.length === 0, '2: manual() follows the contract rules on every catalogue entry: ' + wrong.slice(0, 3).map((it) => it[0]).join(', '));
-  ok(SA.search.items.filter((it) => SA.reco.manual(it[0])).length === 73, '2: 73 entries of this catalogue cannot be installed by the app');
+  const manual = SA.search.items.filter((it) => SA.reco.manual(it[0])).length, MANUAL = 65;
+  ok(manual === MANUAL, '2: ' + manual + ' entries of this catalogue cannot be installed by the app');
   for (const id of [ios, taste, comp]) {
     const r = SA.reco.manual(id);
     ok(r.split(/\s+/).length <= 20 && !/—/.test(r) && /\.$/.test(r), '2: reason is one short sentence: ' + r);
@@ -351,14 +352,14 @@ const stubGo = (SA) => { SA.go = (n) => { SA.wentTo.push(n); return true; }; SA.
   const { SA } = load();
   SA.initState({ route: 'recherche', dbReady: true });
   let h = text(SA.views.recherche.render());
-  ok(/Chercher parmi 1 862 skills/.test(h) && !/les 1 862 skills les plus installés/.test(h), '5: the title counts the searchable skills: ' + h.slice(0, 120));
+  ok(/Chercher parmi 1 674 skills/.test(h) && !/les 1 674 skills les plus installés/.test(h), '5: the title counts the searchable skills: ' + h.slice(0, 120));
   ok(/les plus installés de skills\.sh, plus ceux retenus par scénario/.test(h), '5: the help sentence says where they come from');
   ok(!/parmi 92 899/.test(h) && /92 899/.test(h) && /skills\.sh/.test(h), '5: the skills.sh total is given as such');
   ok(/Base du 24\/12\/2026 · copie fournie/.test(h), '5: date and source of the base (embedded copy)');
   SA.state.search = { q: 'zzzz-aucun', cat: '', min: 0, off: false, warn: 'tous', sort: 'note', shown: 30 };
   const raw = SA.views.recherche.render();
   h = text(raw);
-  ok(/Aucun résultat parmi ces 1 862 skills/.test(h) && /href="https:\/\/skills\.sh/.test(raw), '5: empty state says the skill may exist on skills.sh');
+  ok(/Aucun résultat parmi ces 1 674 skills/.test(h) && /href="https:\/\/skills\.sh/.test(raw), '5: empty state says the skill may exist on skills.sh');
   ok((raw.match(/data-sr-reset/g) || []).length === 1, '5: « Effacer les filtres » appears once');
   clean('5: search empty', raw);
   /* Conseil : le nombre annoncé est celui des skills notés, pas le total de skills.sh. */

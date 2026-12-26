@@ -13,8 +13,7 @@
  ],
  "site-vitrine": [
   "anthropics/skills/frontend-design",
-  "vercel-labs/agent-skills/web-design-guidelines",
-  "leonxlnx/taste-skill/high-end-visual-design"
+  "vercel-labs/agent-skills/web-design-guidelines"
  ],
  "portfolio": [
   "anthropics/skills/frontend-design",
@@ -61,7 +60,6 @@
  "refonte": [
   "anthropics/skills/frontend-design",
   "vercel-labs/agent-skills/web-design-guidelines",
-  "leonxlnx/taste-skill/high-end-visual-design",
   "dammyjay93/interface-design/interface-design"
  ],
  "front-react": [

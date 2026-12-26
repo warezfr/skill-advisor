@@ -18,7 +18,7 @@ func fixture(_ args: String...) async throws -> String {
     return String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
 }
 
-func withEngine(_ args: String..., body: (EngineClient, String) async throws -> Void) async throws {
+func withEngine(_ args: String..., isolation: isolated (any Actor)? = #isolation, body: (EngineClient, String) async throws -> Void) async throws {
     let home = args.isEmpty ? try await fixture() : try await fixture(args[0])
     // Garde-fou : jamais le vrai dossier personnel.
     try #require(home.contains("/sa-test-") && home != NSHomeDirectory())

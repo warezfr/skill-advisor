@@ -86,12 +86,13 @@ for (const [id, fam, t, goal] of TSV) {
 }
 
 /* ======================================================= 2. classement */
-/* Sans scénario : résultat identique à celui d'avant les scénarios (condensats pris sur le code précédent). */
+/* Sans scénario : résultat identique à celui d'avant les scénarios (condensats pris sur le code précédent,
+   refaits le 26/12/2026 quand 212 skills disparus de leur dépôt ont quitté le catalogue). */
 const BEFORE = {
-  site: 'd5551939f795e0e0', app: '6185425f008f9410', data: '4792ac15c1444df1', frontend: '08bfa002579f30a5', mobile: '97fac5b6e25c858a',
-  backend: '22713ede3980fd41', database: '936eed3eccd1d539', ia: '1dddeac414bcb46f', tests: '351064cd95d3126e', devops: '265eedeb0aa7486a',
-  securite: '47dc6311ab5cde36', marketing: 'cb06996a5b2b6e56', documents: '1bb960e911eea86c', ux: '0d595aa879791249',
-  ecommerce: '5a27d68a9ab2ae1b', methode: '4f6a15480c997348', 'desktop-jeu': 'd06280b3f7f41f00'
+  site: '38bade65fe905eae', app: 'dad81235b394be1e', data: '8e8c8b70c67b2751', frontend: 'ddaba2c619f8d7c1', mobile: '265b6c378ccd5354',
+  backend: '8cac5406063a068a', database: '936eed3eccd1d539', ia: '6e5e0289d6b26162', tests: '3f91b5043f6705e6', devops: '01a80ef026c50f48',
+  securite: 'dda75b1a48e6a7f1', marketing: '8b93f7e1694f193e', documents: '77cc63e5a0407ffd', ux: '08f90848df6e9d50',
+  ecommerce: '674c34991882dd67', methode: 'b57fd9dc558aaa70', 'desktop-jeu': 'ae6b79e0aa3dcdeb'
 };
 for (const g of Object.keys(SA.data.goals)) {
   const qs = SA.data.goals[g].qs;

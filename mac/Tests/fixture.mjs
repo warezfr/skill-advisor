@@ -6,7 +6,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { assertInHome, assertSafeHome, hasGit, makeHome, makeRepo, putLink, putShared, rmHome, skillMd } from '../../app/test/helpers.mjs';
+import { assertInHome, assertSafeHome, hasGit, makeHome, makeRepo, missingRepo, putLink, putShared, rmHome, skillMd } from '../../app/test/helpers.mjs';
 import * as actions from '../../app/lib/actions.mjs';
 
 const [mode, dir] = process.argv.slice(2);
@@ -44,6 +44,9 @@ if (mode !== '--empty') {
     const repo = await makeRepo(home, 'outils', { pdf: { desc: 'Lire, remplir et créer des PDF.' } });
     await actions.install({ home, items: [{ source: repo.source, skill: 'pdf' }], agents: ['shared', 'claude-code'], scope: 'global' });
     await repo.commit({ pdf: { desc: 'Lire, remplir, signer et créer des PDF.' } });
+    // De quoi essayer une installation sans réseau : un dépôt local avec trois skills, et un dépôt disparu.
+    await makeRepo(home, 'boite', { 'notes-de-version': { desc: 'Écrire des notes de version.' }, 'revue-api': { desc: 'Relire une API.' }, 'plan-de-test': { desc: 'Préparer un plan de test.' } });
+    await missingRepo(home, 'parti');
   }
 }
 

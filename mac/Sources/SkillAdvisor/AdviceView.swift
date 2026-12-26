@@ -28,7 +28,7 @@ struct AdviceView: View {
         case .goal: "Que voulez-vous construire ?"
         case .questions: model.goal?.title ?? "Vos réponses"
         case .picks: "Vos recommandations"
-        case .install: plan.remaining.isEmpty ? "Installation" : "Installer " + plan.remaining.count.of("skill", "skills")
+        case .install: plan.fates.isEmpty && plan.run == nil && !plan.remaining.isEmpty ? "Installer " + plan.remaining.count.of("skill", "skills") : "Installation"
         case .guide: "C’est installé"
         }
     }
@@ -37,7 +37,7 @@ struct AdviceView: View {
         case .goal: model.book.map { "\($0.scenarios.count.grouped) scénarios dans \($0.families.count) familles" } ?? "Chargement du conseil…"
         case .questions: "Chaque réponse est facultative et reste modifiable"
         case .picks: "\(model.scenario?.title ?? model.goal?.title ?? ""), classées par note et par réponses"
-        case .install: "Rien n’est écrit avant votre accord"
+        case .install: plan.fates.isEmpty ? "Rien n’est écrit avant votre accord" : plan.settled.count.of("skill en place", "skills en place") + " sur \(plan.basket.count)"
         case .guide: "Comment vous en servir maintenant"
         }
     }
@@ -385,7 +385,10 @@ private struct InstallStep: View {
     var body: some View {
         @Bindable var plan = model.planner
         let ready = plan.remaining.filter { $0.manual == nil && plan.fates[$0.id] == nil }
-        Split {
+        // Dès qu'une installation a commencé, les skills passent en haut : c'est là que tout se lit.
+        let started = plan.run != nil || !plan.fates.isEmpty
+        Split(pinned: true) {
+            if started { skills }
             VStack(alignment: .leading, spacing: 14) {
                 Heading("Où installer")
                 if model.targets(project: plan.project).isEmpty { Small("Aucun agent trouvé. Installez Claude Code, Cursor ou un autre agent, ou ajoutez un dossier dans l’écran Agents.") }
@@ -398,37 +401,59 @@ private struct InstallStep: View {
                 .pickerStyle(.radioGroup).labelsHidden().font(.body(14.5)).foregroundStyle(Color.ink)
                 .disabled(model.state.project == nil)
             }
+            .disabled(model.busy != nil)
             .card()
-            VStack(alignment: .leading, spacing: 4) {
-                Heading("Skills", plan.basket.count).padding(.horizontal, 12).padding(.bottom, 4)
-                ForEach(plan.basket) { row($0) }
-                if plan.basket.isEmpty { Empty("Aucun skill choisi.") }
-            }
-            .card(12)
+            if !started { skills }
         } detail: {
-            VStack(alignment: .leading, spacing: 12) {
-                Heading("Ce qui sera écrit")
-                CodeBox(paths(ready))
-                Small("Chaque skill est lu avant d’être écrit. Un motif à risque est retenu : vous lisez le passage, puis vous décidez.")
-                if !ready.isEmpty || plan.settled.isEmpty {
-                    Button(ready.count == 1 ? "Installer 1 skill" : "Installer \(ready.count) skills") { model.install(ready) }
-                        .buttonStyle(Pill(wide: true)).disabled(ready.isEmpty || model.chosenTargets.isEmpty || model.busy != nil)
+            Pinned {
+                VStack(alignment: .leading, spacing: 12) {
+                    let written = ready.isEmpty ? plan.settled : []
+                    Heading(written.isEmpty ? "Ce qui sera écrit" : "C’est en place")
+                    if !written.isEmpty { Small(written.map(\.name).listed) } else if ready.isEmpty || folders.isEmpty { Small("Rien pour le moment.") } else {
+                        Small(folders.count == 1 ? "Dans ce dossier" : "Dans ces \(folders.count) dossiers")
+                        CodeBox(folders.map { $0 + "/" }.joined(separator: "\n"))
+                        Small(ready.map(\.name).listed)
+                    }
+                    if written.isEmpty { Small("Chaque skill est lu avant d’être écrit. Un motif à risque est retenu : vous lisez le passage, puis vous décidez.") }
                 }
-                if !plan.settled.isEmpty { Button("Voir le guide") { plan.step = .guide }.buttonStyle(Pill(quiet: !ready.isEmpty, wide: true)) }
+                .card(18)
+            } foot: {
+                if let run = plan.run { InstallProgress(run: run) } else {
+                    if started { tally }
+                    if !ready.isEmpty || !started {
+                        Button(ready.count == 1 ? "Installer 1 skill" : "Installer \(ready.count) skills") { model.install(ready) }
+                            .buttonStyle(Pill(wide: true)).disabled(ready.isEmpty || model.chosenTargets.isEmpty || model.busy != nil)
+                    }
+                    if !plan.settled.isEmpty { Button("Voir le guide") { plan.step = .guide }.buttonStyle(Pill(quiet: !ready.isEmpty, wide: true)) }
+                }
             }
-            .card(18)
         }
         .onChange(of: model.state.project) { if model.state.project == nil { plan.project = false } }
     }
 
-    private func paths(_ picks: [Pick]) -> String {
-        let folders = model.targets(project: model.planner.project).filter { model.chosenTargets.contains($0.id) }.map(\.folder)
-        guard !folders.isEmpty, !picks.isEmpty else { return "Rien pour le moment" }
-        return folders.map { f in f + "/\n" + picks.map { "  " + $0.name }.joined(separator: "\n") }.joined(separator: "\n")
+    /// Plusieurs agents peuvent lire le même dossier : il n'est cité, et écrit, qu'une fois.
+    private var folders: [String] { model.targets(project: model.planner.project).filter { model.chosenTargets.contains($0.id) }.map(\.folder).uniqued() }
+
+    private var skills: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Heading("Skills", model.planner.basket.count).padding(.horizontal, 12).padding(.bottom, 4)
+            ForEach(model.planner.basket) { row($0) }
+            if model.planner.basket.isEmpty { Empty("Aucun skill choisi.") }
+        }
+        .card(12)
+    }
+
+    /// Le bilan, une fois l'installation finie.
+    private var tally: some View {
+        let done = model.planner.settled.count, left = model.planner.fates.count - done
+        return Flow {
+            if done > 0 { Tag(done.of("installé", "installés"), .ok, symbol: "checkmark") }
+            if left > 0 { Tag(left.of("à régler", "à régler"), .bad, symbol: "exclamationmark") }
+        }
     }
 
     private func row(_ pick: Pick) -> some View {
-        let fate = model.planner.fates[pick.id]
+        let fate = model.planner.fates[pick.id], run = model.planner.run
         return VStack(alignment: .leading, spacing: 10) {
             PickRow(title: pick.name, text: pick.source, on: false) {} leading: { ScoreTile(score: pick.score) } trailing: {
                 switch fate {
@@ -438,9 +463,9 @@ private struct InstallStep: View {
                 case .conflict: Tag("Même nom présent", .warn)
                 case .failed: Tag("Non installé", .bad)
                 case nil:
-                    if pick.manual != nil { Tag("À la main") } else if pick.warn > 0 { Tag(pick.warn == 2 ? "Avertissement élevé" : "Avertissement d’audit", pick.warn == 2 ? .bad : .warn) } else { Tag("Sera installé") }
+                    if run?.now.contains(pick.id) == true { Working(text: "Installation…") } else if run?.waiting.contains(pick.id) == true { Tag("En attente") } else if pick.manual != nil { Tag("À la main") } else if pick.warn > 0 { Tag(pick.warn == 2 ? "Avertissement élevé" : "Avertissement d’audit", pick.warn == 2 ? .bad : .warn) } else { Tag("Sera installé") }
                 }
-                if fate != .installed, fate != .already {
+                if fate?.isDone != true, run == nil {
                     Button("Retirer \(pick.name)", systemImage: "minus") { model.planner.toggle(pick) }.labelStyle(.iconOnly).buttonStyle(.plain)
                         .font(.system(size: 11, weight: .bold)).foregroundStyle(Color.inkSoft).frame(width: 26, height: 26).background(Color.soft, in: .circle).contentShape(.circle)
                 }
@@ -461,16 +486,77 @@ private struct InstallStep: View {
                         Small("Un skill du même nom est déjà là : \(what).")
                         HStack { Button("Garder l’existant") { model.planner.toggle(pick) }.buttonStyle(Pill()); Button("Remplacer…") { asking = pick.id }.buttonStyle(Pill(quiet: true)) }
                     }
-                case .failed(let text):
-                    Text(text).font(.body(13.5)).foregroundStyle(Tone.bad.ink).wraps().textSelection(.enabled)
-                    Button("Réessayer") { model.install([pick]) }.buttonStyle(Pill(quiet: true))
+                case .failed(let failure): FailureNote(pick: pick, failure: failure)
                 default: if let manual = pick.manual { Small(manual) }
                 }
             }
+            .disabled(model.busy != nil)
             .padding(.leading, 63).padding(.trailing, 12)
         }
-        .disabled(model.busy != nil)
         .padding(.bottom, fate == nil ? 0 : 6)
+    }
+}
+
+/// Où en est l'installation : un dépôt est téléchargé à la fois.
+private struct InstallProgress: View {
+    @Environment(AppModel.self) private var model
+    var run: Planner.Run
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Installation").font(.title(15)).foregroundStyle(Color.ink)
+                Spacer()
+                Text("\(run.done) sur \(run.total)").font(.title(14)).monospacedDigit().foregroundStyle(Color.ink)
+            }
+            // La part en cours compte pour moitié : la barre avance dès le premier dépôt.
+            // Dessinée ici : celle du système devient grise quand la fenêtre n'est pas au premier plan.
+            Capsule().fill(Color.soft).frame(height: 8)
+                .overlay(alignment: .leading) {
+                    GeometryReader { g in Capsule().fill(Color.accent).frame(width: max(8, g.size.width * (Double(run.done) + Double(run.now.count) / 2) / Double(max(run.total, 1)))) }
+                }
+                .animation(.smooth, value: run)
+                .accessibilityElement().accessibilityLabel("Avancement").accessibilityValue("\(run.done) sur \(run.total)")
+            Small(run.stopping ? "Arrêt après ce dépôt…" : "Téléchargement et contrôle de \(run.source)")
+            if !run.waiting.isEmpty, !run.stopping { Button("Arrêter après celui-ci") { model.planner.stopRun() }.buttonStyle(Pill(quiet: true, wide: true)) }
+        }
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// Un skill non installé : la raison, ce qu'on sait de plus, et le geste utile.
+private struct FailureNote: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.openURL) private var openURL
+    var pick: Pick
+    var failure: InstallFailure
+    @State private var more = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text(failure.message).font(.title(14)).foregroundStyle(Tone.bad.ink).wraps().textSelection(.enabled)
+            if let why { Small(why) }
+            if !failure.available.isEmpty {
+                Small("Skills présents aujourd’hui dans ce dépôt : " + failure.available.prefix(8).joined(separator: ", ") + (failure.available.count > 8 ? " et \(failure.available.count - 8) de plus." : "."))
+            }
+            if more, let detail = failure.detail { CodeBox(detail) }
+            Flow(spacing: 8) {
+                if failure.canRetry { Button("Réessayer") { model.install([pick]) }.buttonStyle(Pill()) } else { Button("Retirer de la liste") { model.planner.toggle(pick) }.buttonStyle(Pill()) }
+                if let page = pick.page { Button("Voir le dépôt", systemImage: "arrow.up.right") { openURL(page) }.buttonStyle(Pill(quiet: true)) }
+                if let detail = failure.detail {
+                    Button(more ? "Masquer le détail" : "Détail technique") { more.toggle() }.buttonStyle(Pill(quiet: true))
+                    if more { Button("Copier") { Panels.copy(detail) }.buttonStyle(Pill(quiet: true)) }
+                }
+            }
+        }
+    }
+
+    private var why: String? {
+        switch failure.cause {
+        case .gone: "Son auteur l’a retiré ou renommé. Réessayer ne changera rien."
+        case .repository: "Le dépôt a pu être renommé, supprimé ou rendu privé."
+        case .network, .limit, .other: nil
+        }
     }
 }
 

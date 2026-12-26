@@ -22,6 +22,7 @@ const VERSIONED = {
 };
 const catalog = json(VERSIONED['catalog.json']);
 const base = json(path.join(SNAP, 'base-catalog.json'));
+const gone = new Set(json(path.join(SNAP, 'disparus.json')).gone);
 const added = Object.keys(catalog.skills).filter((id) => !base.skills[id]);
 const GREEN = ['vert', 'vert-remarques'];
 
@@ -33,11 +34,12 @@ test('rejouer la fusion, deux fois, redonne exactement les fichiers versionnés'
   }
 });
 
-test('les fiches de départ restent toutes, les lignes de recherche aussi', () => {
-  for (const id of Object.keys(base.skills)) assert.ok(catalog.skills[id], id);
+test('les fiches de départ restent toutes, les lignes de recherche aussi, sauf les skills disparus', () => {
+  for (const id of Object.keys(base.skills)) assert.equal(!!catalog.skills[id], !gone.has(id), id);
+  for (const id of gone) assert.ok(!catalog.skills[id], id);
   const src = text(VERSIONED['search-data.js']);
   const ids = new Set(JSON.parse(src.slice(src.indexOf('window.SA.search = ') + 19, src.lastIndexOf(';\n})();'))).items.map((r) => r[0]));
-  for (const r of json(path.join(SNAP, 'base-search.json')).items) assert.ok(ids.has(r[0]), r[0]);
+  for (const r of json(path.join(SNAP, 'base-search.json')).items) assert.equal(ids.has(r[0]), !gone.has(r[0]), r[0]);
 });
 
 test('recherche : les rapports d’audit des fiches de départ ne perdent rien', () => {
@@ -45,7 +47,7 @@ test('recherche : les rapports d’audit des fiches de départ ne perdent rien',
   const now = JSON.parse(src.slice(src.indexOf('window.SA.search = ') + 19, src.lastIndexOf(';\n})();'))).details;
   // Deux fiches où le catalogue de départ et la copie de recherche se contredisaient : le catalogue est repris.
   const known = ['firecrawl/firecrawl-workflows/firecrawl-seo-audit', 'github/awesome-copilot/multi-stage-dockerfile'];
-  for (const [id, d] of Object.entries(json(path.join(SNAP, 'base-search.json')).details)) if (!known.includes(id)) assert.deepEqual(now[id].a, d.a, id);
+  for (const [id, d] of Object.entries(json(path.join(SNAP, 'base-search.json')).details)) if (!known.includes(id) && !gone.has(id)) assert.deepEqual(now[id].a, d.a, id);
 });
 
 test('aucun skill ajouté n’est orange, rouge, partiel ou non contrôlé', () => {

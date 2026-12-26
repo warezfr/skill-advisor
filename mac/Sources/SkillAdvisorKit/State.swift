@@ -128,6 +128,8 @@ public struct Row: Decodable, Sendable, Equatable, Identifiable {
     public var fix: [String: String]?
     public var fixFrom: [String: String]?
     public var offline: [String]?
+    /// Agents chez qui ce skill est désactivé, alors qu'il reste actif ailleurs.
+    public var offAgents: [String]?
     public var risks: [Risk]?
     public var linked: [String]?
     public var lostLinks: [String]?
@@ -137,7 +139,7 @@ public struct Row: Decodable, Sendable, Equatable, Identifiable {
 
     enum CodingKeys: String, CodingKey {
         case skillID = "id"
-        case name, src, st, on, ag, chars, desc, warn, scan, path, scope, kind, ambiguous, fix, fixFrom, offline
+        case name, src, st, on, ag, chars, desc, warn, scan, path, scope, kind, ambiguous, fix, fixFrom, offline, offAgents
         case risks, linked, lostLinks, cacheOnly, reviewed, mark
     }
 

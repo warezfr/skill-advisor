@@ -38,6 +38,8 @@ public struct McpServer: Decodable, Sendable, Equatable, Identifiable {
         public var path: String?
         public var on: Bool?
         public var same: Bool?
+        /// Réglages de cet agent quand ils diffèrent des autres, masqués eux aussi.
+        public var view: McpSettings?
     }
     public var name: String
     public var scope: String?
@@ -58,6 +60,11 @@ public struct McpServer: Decodable, Sendable, Equatable, Identifiable {
     public var isOn: Bool { on != false }
     /// Ce que l'agent lance ou appelle.
     public var target: String { url ?? ([command].compactMap { $0 } + (args ?? [])).joined(separator: " ") }
+    /// Réglages montrés pour un agent : les siens s'ils diffèrent, sinon ceux de la ligne.
+    public func settings(of agent: String?) -> McpSettings {
+        agent.flatMap { ag?[$0]?.lazy.compactMap(\.view).first } ?? McpSettings(command: command, args: args, url: url, env: env, headers: headers)
+    }
+    public func isOn(_ agent: String) -> Bool { ag?[agent]?.contains { $0.on != false } == true }
     public var variables: [String] { ((env ?? [:]).keys.sorted() + (headers ?? [:]).keys.sorted()) }
 }
 
@@ -250,6 +257,10 @@ private func sourcePage(_ repo: String?, _ site: String?) -> URL? {
     return [repo, site].compactMap { $0 }.compactMap { URL(string: $0) }.first { $0.scheme == "https" }
 }
 extension McpEntry { public var page: URL? { sourcePage(repo, website) } }
+extension Pick {
+    /// La page du dépôt d'où vient ce skill.
+    public var page: URL? { sourcePage(source, source) }
+}
 extension PluginEntry { public var page: URL? { sourcePage(repo, homepage) } }
 
 // MARK: - Verdicts

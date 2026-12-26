@@ -26,8 +26,12 @@ public indirect enum MachineGesture: Sendable, Equatable {
     case applySkills(id: String, name: String, agents: [String], replace: Bool, force: [String])
 
     // Serveurs MCP.
-    case switchServer(ServerRef, on: Bool)
-    case removeServer(ServerRef, backup: Bool)
+    /// `agents` : seulement chez eux ; sans liste, partout où le serveur est réglé.
+    case switchServer(ServerRef, on: Bool, agents: [String]? = nil)
+    case removeServer(ServerRef, backup: Bool, agents: [String]? = nil)
+    case editServer(ServerRef, McpPatch, agents: [String]?, backup: Bool)
+    case switchServers([ServerRef], on: Bool)
+    case removeServers([ServerRef], backup: Bool)
     case backupServers([ServerRef], secrets: Bool)
     case applyServers(id: String, name: String, agents: [String], replace: Bool)
     case restoreServers(ids: [String], name: String, replace: Bool)
@@ -42,6 +46,11 @@ public indirect enum MachineGesture: Sendable, Equatable {
     case showAgent(id: String, name: String, shown: Bool)
     case setTargets([String])
     case emptyAgent(id: String, name: String, backup: Bool)
+    /// Retire les skills, les serveurs MCP, ou les deux. Le programme, ses plugins et ses autres réglages restent.
+    case resetAgent(id: String, name: String, skills: Bool, servers: Bool, backup: Bool)
+    case restoreAgent(name: String, skills: [String], servers: [String])
+    /// Un skill, chez un seul agent.
+    case switchSkill(name: String, folder: String, agent: String, on: Bool)
     /// Retire des skills du dossier partagé, donc de tous les agents qui le lisent.
     case emptyShared([Row], backup: Bool)
     case openProject(String?)
@@ -67,12 +76,14 @@ public indirect enum MachineGesture: Sendable, Equatable {
         case .keepRisk, .keepCopy, .keepVersion, .forget, .addAgent, .removeAgent, .showAgent, .setTargets, .openProject: "Enregistrement…"
         case .update: "Mise à jour…"
         case .undoLink: "Annulation…"
-        case .restore, .restoreServers: "Restauration…"
+        case .restore, .restoreServers, .restoreAgent: "Restauration…"
         case .deleteBackup: "Suppression…"
         case .backupSkills, .backupServers, .backupMachine: "Sauvegarde…"
         case .applySkills, .applyServers: "Copie vers d’autres agents…"
-        case .switchServer(_, let on): on ? "Réactivation…" : "Désactivation…"
-        case .removeServer: "Retrait…"
+        case .switchServer(_, let on, _), .switchServers(_, let on), .switchSkill(_, _, _, let on): on ? "Réactivation…" : "Désactivation…"
+        case .removeServer, .removeServers: "Retrait…"
+        case .editServer: "Modification…"
+        case .resetAgent: "Remise à zéro…"
         case .plugin(_, _, let verb): verb.progress
         case .installPlugin: "Installation…"
         case .emptyAgent, .emptyShared: "Désinstallation…"
@@ -187,25 +198,36 @@ extension EngineClient {
             return out
 
         case .restore(let ids, let name, let overLink, let force):
-            var last: Reply?, notes: [String] = []
-            for (i, id) in ids.enumerated() {
+            // Chaque sauvegarde est essayée : un skill retenu ou en échec n'empêche pas les autres de revenir.
+            var last: Reply?, notes: [String] = [], held: [String] = [], risks: [String] = [], stuck: [String] = [], reasons: [String] = []
+            for id in ids {
                 var body: [String: JSON] = ["id": .string(id)]
                 if overLink { body["over"] = "link" }
                 if !force.isEmpty { body["force"] = .list(force) }
-                let rest = Array(ids[i...])
                 do {
                     let r = try await post("/api/backups/restore", body)
                     notes += r.notes ?? []
                     last = r
                 } catch let error as EngineError {
-                    // Un motif à risque ne revient jamais sans une seconde confirmation.
-                    let risky = error.code == "ROUGE" && force.isEmpty
-                    let again = MachineGesture.restore(ids: rest, name: name, overLink: overLink, force: risky ? (error.names.isEmpty ? [name] : error.names) : force)
-                    return Outcome(text: risky ? "\(name) porte un motif à risque. Il n’a pas été restauré." : error.message, failed: true,
-                                   undo: Undo(label: risky ? "Restaurer malgré tout" : "Réessayer", gesture: again), state: last?.state)
+                    if error.code == "ROUGE", force.isEmpty {
+                        held.append(id)
+                        risks += error.names.isEmpty ? [name] : error.names
+                    } else {
+                        stuck.append(id)
+                        reasons.append(error.message)
+                    }
                 }
             }
-            return Outcome(text: (["\(name) : restauré."] + notes).joined(separator: " "), state: last?.state)
+            let done = ids.count - held.count - stuck.count
+            let text = ids.count == 1 ? "\(name) : restauré." : done.of("skill restauré.", "skills restaurés.")
+            if held.isEmpty, stuck.isEmpty { return Outcome(text: ([text] + notes).joined(separator: " "), state: last?.state) }
+            // Un motif à risque ne revient jamais sans une seconde confirmation, qui ne porte que sur ce qui reste.
+            let left = held + stuck, names = risks.uniqued()
+            let risk = names.isEmpty ? nil : names.count == 1 ? "\(names[0]) porte un motif à risque. Il n’a pas été restauré." : "\(names.listed) portent un motif à risque. Ils n’ont pas été restaurés."
+            return Outcome(text: ((done > 0 ? [text] : []) + notes + reasons.uniqued() + [risk].compactMap { $0 }).joined(separator: " "), failed: true,
+                           undo: Undo(label: held.isEmpty ? "Réessayer" : "Restaurer malgré tout",
+                                      gesture: .restore(ids: left, name: left.count == 1 && names.count == 1 ? names[0] : name, overLink: overLink, force: force + names)),
+                           state: last?.state)
 
         case .deleteBackup(let id, let name):
             return outcome(try await post("/api/backups/delete", ["id": .string(id)]), "Sauvegarde de \(name) supprimée.")

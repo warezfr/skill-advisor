@@ -17,8 +17,7 @@ struct Page<Actions: View, Content: View>: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.title(31)).tracking(-0.5).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
                     HStack(spacing: 8) {
-                        Text(model.busy?.text ?? detail).font(.body(14.5)).foregroundStyle(Color.ink.opacity(0.85))
-                        if model.busy != nil { ProgressView().controlSize(.mini) }
+                        if let busy = model.busy { Working(text: busy.text) } else { Text(detail).font(.body(14.5)).foregroundStyle(Color.ink.opacity(0.85)) }
                     }
                 }
                 Spacer(minLength: 12)
@@ -37,14 +36,52 @@ struct Page<Actions: View, Content: View>: View {
 /// Liste à gauche, détail à droite. Chaque côté défile seul.
 struct Split<Main: View, Side: View>: View {
     var side: CGFloat = 316
+    /// Le détail règle lui-même son défilement (voir Pinned).
+    var pinned = false
     @ViewBuilder var main: Main
     @ViewBuilder var detail: Side
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Scroller { main }
-            Scroller { detail }.frame(width: side)
+            Group { if pinned { detail } else { Scroller { detail } } }.frame(width: side)
         }
+    }
+}
+
+/// Un détail dont l'action reste toujours visible : le texte défile, le bas ne bouge pas.
+struct Pinned<Content: View, Foot: View>: View {
+    @ViewBuilder var content: Content
+    @ViewBuilder var foot: Foot
+    /// Hauteur du texte : un texte court ne repousse pas l'action en bas de la fenêtre.
+    @State private var height: CGFloat?
+
+    var body: some View {
+        VStack(spacing: 12) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) { content }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+            }
+            .scrollIndicators(.never)
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(maxHeight: height)
+            .clipShape(.rect(cornerRadius: 26, style: .continuous))
+            VStack(alignment: .leading, spacing: 10) { foot }.card(14).layoutPriority(1)
+        }
+        .padding(.bottom, 26)
+        .frame(maxHeight: .infinity, alignment: .top)
+    }
+}
+
+/// Un travail en cours, et ce qu'il fait.
+struct Working: View {
+    var text: String
+    var body: some View {
+        HStack(spacing: 8) {
+            ProgressView().controlSize(.small)
+            Text(text).font(.title(14.5)).foregroundStyle(Color.ink).lineLimit(1).truncationMode(.middle)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -141,6 +178,7 @@ struct InputField: View {
     var prompt: String
     @Binding var text: String
     var secret = false
+    var fill = Color.soft
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -150,7 +188,7 @@ struct InputField: View {
             }
             .textFieldStyle(.plain).labelsHidden().font(.body(14)).foregroundStyle(Color.ink)
             .padding(.horizontal, 13).frame(height: 36)
-            .background(Color.soft, in: .rect(cornerRadius: 14, style: .continuous))
+            .background(fill, in: .rect(cornerRadius: 14, style: .continuous))
         }
     }
 }
@@ -170,6 +208,19 @@ struct CheckRow: View {
             .padding(.leading, 4)
         }
         .toggleStyle(.checkbox)
+    }
+}
+
+/// Petit bouton rond, avec son nom en bulle d'aide et pour VoiceOver.
+struct SmallButton: View {
+    var title: String
+    var symbol: String
+    var fill = Color.soft
+    var act: () -> Void
+    var body: some View {
+        Button(title, systemImage: symbol, action: act).labelStyle(.iconOnly).buttonStyle(.plain)
+            .font(.system(size: 11, weight: .bold)).foregroundStyle(Color.inkSoft)
+            .frame(width: 26, height: 26).background(fill, in: .circle).contentShape(.circle).help(title)
     }
 }
 
@@ -449,6 +500,9 @@ enum Panels {
         p.prompt = "Exporter"
         return p.runModal() == .OK ? p.url : nil
     }
+    /// Ouvre un fichier de réglages dans l'éditeur habituel, sinon le montre dans le Finder.
+    static func edit(_ path: String) { if !NSWorkspace.shared.open(URL(filePath: path)) { reveal(path) } }
+    static func copy(_ text: String) { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(text, forType: .string) }
     static func reveal(_ path: String) { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: path)]) }
 }
 

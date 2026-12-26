@@ -8,41 +8,255 @@
   "securite": 20
  },
  "totalSkillsListed": 92899,
+ "gone": [
+  "antfu/skills/vue-best-practices",
+  "antfu/skills/vue-router-best-practices",
+  "antfu/skills/vueuse-functions",
+  "antfu/skills/web-design-guidelines",
+  "anthropics/claude-code/agent-development",
+  "anthropics/claude-code/frontend-design",
+  "anthropics/claude-code/skill-development",
+  "anthropics/claude-plugins-official/stripe-best-practices",
+  "anthropics/knowledge-work-plugins/compliance",
+  "anton-abyzov/specweave/payments",
+  "axelfreeman/marketing-mindset/marketing-mindset",
+  "better-auth/skills/create-auth-skill",
+  "brianlovin/agent-config/simplify",
+  "caffeinelabs/skills/extension-posting-to-x",
+  "chrisbanes/skills/kotlin-multiplatform-expect-actual",
+  "chrisbanes/skills/using-chrisbanes-skills",
+  "cloudflare/skills/sandbox-sdk",
+  "convex/agent-skills/convex-add",
+  "convex/agent-skills/convex-improve-convex-plugin",
+  "convex/agent-skills/convex-migration-helper",
+  "convex/agent-skills/convex-performance-audit",
+  "convex/agent-skills/convex-quickstart",
+  "convex/agent-skills/convex-setup-auth",
+  "coreyhaines31/marketingskills/ab-test-setup",
+  "coreyhaines31/marketingskills/analytics-tracking",
+  "coreyhaines31/marketingskills/competitor-alternatives",
+  "coreyhaines31/marketingskills/email-sequence",
+  "coreyhaines31/marketingskills/form-cro",
+  "coreyhaines31/marketingskills/free-tool-strategy",
+  "coreyhaines31/marketingskills/launch-strategy",
+  "coreyhaines31/marketingskills/onboarding-cro",
+  "coreyhaines31/marketingskills/page-cro",
+  "coreyhaines31/marketingskills/paid-ads",
+  "coreyhaines31/marketingskills/paywall-upgrade-cro",
+  "coreyhaines31/marketingskills/popup-cro",
+  "coreyhaines31/marketingskills/pricing-strategy",
+  "coreyhaines31/marketingskills/product-marketing-context",
+  "coreyhaines31/marketingskills/referral-program",
+  "coreyhaines31/marketingskills/schema-markup",
+  "coreyhaines31/marketingskills/signup-flow-cro",
+  "coreyhaines31/marketingskills/social-content",
+  "degausai/wonda/wonda-cli",
+  "dontbesilent2025/dbskill/dbs-agent-migration",
+  "dontbesilent2025/dbskill/dbs-hook",
+  "dontbesilent2025/dbskill/dbs-slowisfast",
+  "dontbesilent2025/dbskill/dbs-xhs-title",
+  "dotnet/skills/configuring-opentelemetry-dotnet",
+  "dotnet/skills/minimal-api-file-upload",
+  "everyinc/compound-engineering-plugin/ce-dhh-rails-style",
+  "expo/skills/building-native-ui",
+  "expo/skills/expo-api-routes",
+  "expo/skills/expo-cicd-workflows",
+  "expo/skills/expo-deployment",
+  "expo/skills/expo-skill-eval",
+  "expo/skills/expo-skill-feedback",
+  "expo/skills/expo-tailwind-setup",
+  "expo/skills/native-data-fetching",
+  "expo/skills/upgrading-expo",
+  "expo/skills/use-dom",
+  "figma/mcp-server-guide/implement-design",
+  "firebase/agent-skills/developing-genkit-dart",
+  "firebase/agent-skills/developing-genkit-go",
+  "firebase/agent-skills/developing-genkit-js",
+  "firebase/agent-skills/developing-genkit-python",
+  "firebase/agent-skills/firebase-ai-logic",
+  "firebase/agent-skills/firebase-firestore-enterprise-native-mode",
+  "firebase/agent-skills/firebase-firestore-standard",
+  "firebase/agent-skills/firestore-security-rules-auditor",
+  "getsentry/sentry-for-ai/sentry-feature-setup",
+  "getsentry/skills/replay-ux-research",
+  "github/awesome-copilot/gh-cli",
+  "google-labs-code/stitch-skills/stitch-design",
+  "heygen-com/hyperframes/animejs",
+  "heygen-com/hyperframes/contribute-catalog",
+  "heygen-com/hyperframes/css-animations",
+  "heygen-com/hyperframes/embedded-captions",
+  "heygen-com/hyperframes/faceless-explainer",
+  "heygen-com/hyperframes/general-video",
+  "heygen-com/hyperframes/graphic-overlays",
+  "heygen-com/hyperframes/gsap",
+  "heygen-com/hyperframes/hyperframes-animation",
+  "heygen-com/hyperframes/hyperframes-audio",
+  "heygen-com/hyperframes/hyperframes-core",
+  "heygen-com/hyperframes/hyperframes-creative",
+  "heygen-com/hyperframes/hyperframes-keyframes",
+  "heygen-com/hyperframes/hyperframes-media",
+  "heygen-com/hyperframes/hyperframes-studio",
+  "heygen-com/hyperframes/lottie",
+  "heygen-com/hyperframes/motion-graphics",
+  "heygen-com/hyperframes/music-to-video",
+  "heygen-com/hyperframes/pr-to-video",
+  "heygen-com/hyperframes/product-launch-video",
+  "heygen-com/hyperframes/tailwind",
+  "heygen-com/hyperframes/talking-head-recut",
+  "heygen-com/hyperframes/three",
+  "heygen-com/hyperframes/typegpu",
+  "heygen-com/hyperframes/waapi",
+  "heygen-com/hyperframes/website-to-hyperframes",
+  "heygen-com/hyperframes/website-to-video",
+  "higgsfield-ai/skills/higgsfield-game-generation",
+  "home-assistant/core/home-assistant-integration-knowledge",
+  "ibelick/ui-skills/baseline-ui",
+  "ibelick/ui-skills/fixing-accessibility",
+  "ibelick/ui-skills/fixing-metadata",
+  "ibelick/ui-skills/fixing-motion-performance",
+  "juliusbrussee/caveman/compress",
+  "kalarislabs/research-agent-skills/mlflow",
+  "larksuite/cli/lark-minutes",
+  "larksuite/cli/lark-vc",
+  "larksuite/cli/lark-vc-agent",
+  "leonxlnx/taste-skill/brandkit",
+  "leonxlnx/taste-skill/design-taste-frontend-v1",
+  "leonxlnx/taste-skill/design-taste-frontend-v2-experimental",
+  "leonxlnx/taste-skill/full-output-enforcement",
+  "leonxlnx/taste-skill/gpt-taste",
+  "leonxlnx/taste-skill/high-end-visual-design",
+  "leonxlnx/taste-skill/image-to-code",
+  "leonxlnx/taste-skill/imagegen-frontend-mobile",
+  "leonxlnx/taste-skill/imagegen-frontend-web",
+  "leonxlnx/taste-skill/industrial-brutalist-ui",
+  "leonxlnx/taste-skill/minimalist-ui",
+  "leonxlnx/taste-skill/redesign-existing-projects",
+  "leonxlnx/taste-skill/stitch-design-taste",
+  "mattpocock/skills/batch-grill-me",
+  "mattpocock/skills/caveman",
+  "mattpocock/skills/chief-of-staff",
+  "mattpocock/skills/decision-mapping",
+  "mattpocock/skills/design-an-interface",
+  "mattpocock/skills/diagnose",
+  "mattpocock/skills/edit-article",
+  "mattpocock/skills/obsidian-vault",
+  "mattpocock/skills/qa",
+  "mattpocock/skills/request-refactor-plan",
+  "mattpocock/skills/resolving-merge-conflicts",
+  "mattpocock/skills/review",
+  "mattpocock/skills/setup-pre-commit",
+  "mattpocock/skills/to-issues",
+  "mattpocock/skills/to-prd",
+  "mattpocock/skills/ubiquitous-language",
+  "mattpocock/skills/write-a-skill",
+  "mattpocock/skills/writing-great-skills",
+  "mattpocock/skills/zoom-out",
+  "microsoft/azure-skills/azure-cost",
+  "microsoft/azure-skills/azure-cost-optimization",
+  "microsoft/azure-skills/azure-hosted-copilot-sdk",
+  "microsoft/azure-skills/azure-observability",
+  "microsoft/azure-skills/azure-postgres",
+  "microsoft/azure-skills/azure-rbac",
+  "microsoft/azure-skills/python-appservice-deploy",
+  "microsoft/win-dev-skills/winui-ui-testing",
+  "microsoft/win-dev-skills/winui-wpf-migration",
+  "moizibnyousaf/ai-agent-skills/code-refactoring",
+  "momentic-ai/skills/momentic-mobile-test",
+  "momentic-ai/skills/momentic-result-classification",
+  "neondatabase/agent-skills/neon-postgres-branches",
+  "neondatabase/agent-skills/neon-postgres-egress-optimizer",
+  "nextlevelbuilder/ui-ux-pro-max-skill/ckm:banner-design",
+  "nextlevelbuilder/ui-ux-pro-max-skill/ckm:brand",
+  "nextlevelbuilder/ui-ux-pro-max-skill/ckm:design",
+  "nextlevelbuilder/ui-ux-pro-max-skill/ckm:design-system",
+  "nextlevelbuilder/ui-ux-pro-max-skill/ckm:slides",
+  "nextlevelbuilder/ui-ux-pro-max-skill/ckm:ui-styling",
+  "openai/skills/slides",
+  "openai/skills/spreadsheet",
+  "openartifactsai/open-artifacts/dataviz",
+  "partme-ai/full-stack-skills/electron",
+  "pbakaus/impeccable/adapt",
+  "pbakaus/impeccable/animate",
+  "pbakaus/impeccable/arrange",
+  "pbakaus/impeccable/bolder",
+  "pbakaus/impeccable/clarify",
+  "pbakaus/impeccable/colorize",
+  "pbakaus/impeccable/critique",
+  "pbakaus/impeccable/delight",
+  "pbakaus/impeccable/distill",
+  "pbakaus/impeccable/extract",
+  "pbakaus/impeccable/frontend-design",
+  "pbakaus/impeccable/harden",
+  "pbakaus/impeccable/layout",
+  "pbakaus/impeccable/normalize",
+  "pbakaus/impeccable/onboard",
+  "pbakaus/impeccable/optimize",
+  "pbakaus/impeccable/overdrive",
+  "pbakaus/impeccable/polish",
+  "pbakaus/impeccable/quieter",
+  "pbakaus/impeccable/shape",
+  "pbakaus/impeccable/teach-impeccable",
+  "pbakaus/impeccable/typeset",
+  "refoundai/lenny-skills/managing-tech-debt",
+  "remotion-dev/skills/mediabunny",
+  "samber/cc-skills-golang/golang-linter",
+  "secondsky/claude-skills/cloudflare-durable-objects",
+  "sentry/dev/sentry-cli",
+  "software-mansion/argent/argent-android-emulator-setup",
+  "software-mansion/argent/argent-create-flow",
+  "software-mansion/argent/argent-device-interact",
+  "software-mansion/argent/argent-ios-simulator-setup",
+  "software-mansion/argent/argent-macos-app-interact",
+  "software-mansion/argent/argent-native-profiler",
+  "software-mansion/argent/argent-react-native-app-workflow",
+  "software-mansion/argent/argent-react-native-optimization",
+  "software-mansion/argent/argent-react-native-profiler",
+  "software-mansion/argent/argent-screen-recording",
+  "software-mansion/argent/argent-screenshot-diff",
+  "software-mansion/argent/argent-settings-permissions",
+  "software-mansion/argent/argent-test-ui-flow",
+  "software-mansion/argent/argent-tv-interact",
+  "stablyai/orca/computer-use",
+  "stripe/ai/upgrade-stripe",
+  "tavily-ai/skills/tavily-extract",
+  "unity-technologies/skills/localization",
+  "wshobson/agents/brand-landingpage"
+ ],
  "counts": {
   "categories": 16,
-  "skills": 618,
-  "avecAvertissementEleve": 8
+  "skills": 601,
+  "avecAvertissementEleve": 7
  },
  "categories": [
   {
    "id": "site-design",
    "label": "Sites web et design d’interface",
-   "candidates": 30,
+   "candidates": 23,
    "byScore": [
     "anthropics/skills/frontend-design",
     "nextlevelbuilder/ui-ux-pro-max-skill/ui-ux-pro-max",
     "vercel-labs/agent-skills/web-design-guidelines",
-    "leonxlnx/taste-skill/high-end-visual-design",
-    "leonxlnx/taste-skill/stitch-design-taste",
-    "leonxlnx/taste-skill/design-taste-frontend-v1",
     "emilkowalski/skills/apple-design",
     "shadcn/ui/shadcn",
-    "heygen-com/hyperframes/css-animations",
     "wshobson/agents/tailwind-design-system",
     "addyosmani/agent-skills/api-and-interface-design",
-    "coreyhaines31/marketingskills/cro"
+    "coreyhaines31/marketingskills/cro",
+    "coreyhaines31/marketingskills/launch",
+    "leonxlnx/taste-skill/design-taste-frontend",
+    "google-labs-code/stitch-skills/shadcn-ui",
+    "wshobson/agents/web-component-design"
    ],
    "byInstalls": [
     "anthropics/skills/frontend-design",
     "vercel-labs/agent-skills/web-design-guidelines",
     "leonxlnx/taste-skill/design-taste-frontend",
     "nextlevelbuilder/ui-ux-pro-max-skill/ui-ux-pro-max",
-    "leonxlnx/taste-skill/high-end-visual-design",
     "emilkowalski/skills/apple-design",
-    "leonxlnx/taste-skill/stitch-design-taste",
     "shadcn/ui/shadcn",
     "coreyhaines31/marketingskills/cro",
-    "coreyhaines31/marketingskills/launch"
+    "coreyhaines31/marketingskills/launch",
+    "addyosmani/agent-skills/api-and-interface-design",
+    "wshobson/agents/tailwind-design-system"
    ]
   },
   {
@@ -79,23 +293,22 @@
   {
    "id": "mobile",
    "label": "Applications mobiles",
-   "candidates": 38,
+   "candidates": 35,
    "byScore": [
-    "leonxlnx/taste-skill/imagegen-frontend-mobile",
     "emilkowalski/skills/animate-expo",
     "vercel-labs/agent-skills/vercel-react-native-skills",
     "emilkowalski/skills/write-swift",
     "emilkowalski/skills/mobile-native",
     "expo/skills/expo-dev-client",
     "expo/skills/expo-module",
-    "expo/skills/expo-tailwind-setup",
     "flutter/agent-plugins/flutter-apply-architecture-best-practices",
     "flutter/agent-plugins/flutter-build-responsive-layout",
     "affaan-m/ecc/liquid-glass-design",
-    "affaan-m/ecc/android-clean-architecture"
+    "affaan-m/ecc/android-clean-architecture",
+    "coreyhaines31/marketingskills/aso",
+    "expo/skills/expo-native-ui"
    ],
    "byInstalls": [
-    "leonxlnx/taste-skill/imagegen-frontend-mobile",
     "vercel-labs/agent-skills/vercel-react-native-skills",
     "emilkowalski/skills/animate-expo",
     "emilkowalski/skills/write-swift",
@@ -103,8 +316,9 @@
     "coreyhaines31/marketingskills/aso",
     "expo/skills/expo-dev-client",
     "expo/skills/expo-module",
-    "momentic-ai/skills/momentic-mobile-test",
-    "expo/skills/expo-tailwind-setup"
+    "flutter/agent-plugins/flutter-apply-architecture-best-practices",
+    "flutter/agent-plugins/flutter-build-responsive-layout",
+    "expo/skills/expo-native-ui"
    ]
   },
   {
@@ -203,7 +417,7 @@
   {
    "id": "ia",
    "label": "IA, agents et LLM",
-   "candidates": 44,
+   "candidates": 43,
    "byScore": [
     "anthropics/skills/skill-creator",
     "remotion-dev/skills/remotion-create",
@@ -212,11 +426,11 @@
     "google/agents-cli/google-agents-cli-eval",
     "vercel-labs/agent-browser/agent-browser",
     "google-labs-code/stitch-skills/enhance-prompt",
-    "anthropics/claude-code/agent-development",
     "anthropics/skills/claude-api",
     "affaan-m/ecc/prompt-optimizer",
     "cloudflare/skills/agents-sdk",
-    "affaan-m/ecc/eval-harness"
+    "affaan-m/ecc/eval-harness",
+    "github/awesome-copilot/typescript-mcp-server-generator"
    ],
    "byInstalls": [
     "vercel-labs/agent-browser/agent-browser",
@@ -234,20 +448,20 @@
   {
    "id": "tests",
    "label": "Tests, revue et débogage",
-   "candidates": 39,
+   "candidates": 37,
    "byScore": [
     "mattpocock/skills/tdd",
     "obra/superpowers/test-driven-development",
     "obra/superpowers/requesting-code-review",
     "mattpocock/skills/code-review",
     "emilkowalski/skills/review-animations",
-    "mattpocock/skills/qa",
     "obra/superpowers/systematic-debugging",
     "juliusbrussee/caveman/caveman-review",
     "juliusbrussee/caveman/caveman-evidence-review",
     "dietrichgebert/ponytail/ponytail-review",
     "microsoft/playwright-cli/playwright-cli",
-    "coreyhaines31/marketingskills/ab-testing"
+    "coreyhaines31/marketingskills/ab-testing",
+    "anthropics/skills/webapp-testing"
    ],
    "byInstalls": [
     "mattpocock/skills/tdd",
@@ -259,7 +473,7 @@
     "obra/superpowers/requesting-code-review",
     "microsoft/playwright-cli/playwright-cli",
     "anthropics/skills/webapp-testing",
-    "mattpocock/skills/qa"
+    "cloudflare/skills/web-perf"
    ]
   },
   {
@@ -296,7 +510,7 @@
   {
    "id": "securite",
    "label": "Sécurité",
-   "candidates": 23,
+   "candidates": 22,
    "byScore": [
     "microsoft/azure-skills/azure-compliance",
     "cloudflare/security-audit-skill/security-audit",
@@ -318,10 +532,10 @@
     "cloudflare/security-audit-skill/security-audit",
     "better-auth/skills/better-auth-best-practices",
     "addyosmani/agent-skills/security-and-hardening",
-    "convex/agent-skills/convex-setup-auth",
     "convex/agent-skills/convex-auth",
     "better-auth/skills/better-auth-security-best-practices",
-    "samber/cc-skills-golang/golang-security"
+    "samber/cc-skills-golang/golang-security",
+    "better-auth/skills/two-factor-authentication-best-practices"
    ]
   },
   {
@@ -358,12 +572,11 @@
   {
    "id": "documents",
    "label": "Documents bureautiques",
-   "candidates": 21,
+   "candidates": 20,
    "byScore": [
     "anthropics/skills/pdf",
     "anthropics/skills/pptx",
     "anthropics/skills/xlsx",
-    "nextlevelbuilder/ui-ux-pro-max-skill/ckm:slides",
     "nextlevelbuilder/ui-ux-pro-max-skill/ckmslides",
     "affaan-m/ecc/frontend-slides",
     "googleworkspace/cli/gws-slides",
@@ -371,7 +584,8 @@
     "firecrawl/anydoc/convert-documents-to-markdown",
     "wshobson/agents/startup-financial-modeling",
     "affaan-m/ecc/nutrient-document-processing",
-    "anthropics/knowledge-work-plugins/view-pdf"
+    "anthropics/knowledge-work-plugins/view-pdf",
+    "open.feishu.cn/lark-slides"
    ],
    "byInstalls": [
     "open.feishu.cn/lark-slides",
@@ -380,33 +594,32 @@
     "anthropics/skills/docx",
     "googleworkspace/cli/gws-slides",
     "googleworkspace/cli/recipe-create-presentation",
-    "nextlevelbuilder/ui-ux-pro-max-skill/ckm:slides",
     "nextlevelbuilder/ui-ux-pro-max-skill/ckmslides",
     "claude-office-skills/skills/html-slides",
-    "affaan-m/ecc/frontend-slides"
+    "affaan-m/ecc/frontend-slides",
+    "firecrawl/anydoc/convert-documents-to-markdown"
    ]
   },
   {
    "id": "ux",
    "label": "Design system, accessibilité, animation",
-   "candidates": 39,
+   "candidates": 37,
    "byScore": [
     "nextlevelbuilder/ui-ux-pro-max-skill/ui-ux-pro-max",
     "emilkowalski/skills/review-animations",
     "emilkowalski/skills/animation-vocabulary",
     "emilkowalski/skills/improve-animations",
-    "heygen-com/hyperframes/motion-graphics",
     "nextlevelbuilder/ui-ux-pro-max-skill/design-system",
     "google-labs-code/stitch-skills/design-md",
-    "heygen-com/hyperframes/css-animations",
     "heygen-com/hyperframes/motion-doctrine",
     "wshobson/agents/tailwind-design-system",
     "greensock/gsap-skills/gsap-core",
-    "greensock/gsap-skills/gsap-scrolltrigger"
+    "greensock/gsap-skills/gsap-scrolltrigger",
+    "greensock/gsap-skills/gsap-timeline",
+    "jakubkrehel/skills/better-typography"
    ],
    "byInstalls": [
     "nextlevelbuilder/ui-ux-pro-max-skill/ui-ux-pro-max",
-    "heygen-com/hyperframes/motion-graphics",
     "emilkowalski/skills/review-animations",
     "emilkowalski/skills/animation-vocabulary",
     "emilkowalski/skills/improve-animations",
@@ -414,16 +627,16 @@
     "greensock/gsap-skills/gsap-core",
     "greensock/gsap-skills/gsap-scrolltrigger",
     "greensock/gsap-skills/gsap-timeline",
-    "wshobson/agents/tailwind-design-system"
+    "wshobson/agents/tailwind-design-system",
+    "nextlevelbuilder/ui-ux-pro-max-skill/design-system"
    ]
   },
   {
    "id": "ecommerce",
    "label": "E-commerce, CMS et paiement",
-   "candidates": 29,
+   "candidates": 28,
    "byScore": [
     "stripe/ai/stripe-best-practices",
-    "stripe/ai/upgrade-stripe",
     "stripe/ai/stripe-projects",
     "nexscope-ai/ecommerce-skills/cross-border-ecommerce",
     "affaan-m/ecc/agent-payment-x402",
@@ -433,19 +646,20 @@
     "shopify/shopify-ai-toolkit/shopify-polaris-app-home",
     "wordpress/agent-skills/blueprint",
     "wordpress/agent-skills/wp-plugin-directory-guidelines",
-    "wordpress/agent-skills/wp-abilities-audit"
+    "wordpress/agent-skills/wp-abilities-audit",
+    "wshobson/agents/stripe-integration"
    ],
    "byInstalls": [
     "stripe/ai/stripe-best-practices",
     "stripe/ai/stripe-projects",
-    "stripe/ai/upgrade-stripe",
     "nexscope-ai/ecommerce-skills/cross-border-ecommerce",
     "docs.stripe.com/stripe-directory",
     "stripe/link-cli/create-payment-credential",
     "caffeinelabs/skills/extension-stripe",
     "docs.stripe.com/stripe-docs",
     "shopify/shopify-ai-toolkit/shopify-admin",
-    "okx/onchainos-skills/okx-agent-payments-protocol"
+    "okx/onchainos-skills/okx-agent-payments-protocol",
+    "wshobson/agents/stripe-integration"
    ]
   },
   {
@@ -482,9 +696,8 @@
   {
    "id": "desktop-jeu",
    "label": "Bureau, jeux et 3D",
-   "candidates": 38,
+   "candidates": 36,
    "byScore": [
-    "heygen-com/hyperframes/three",
     "affaan-m/ecc/swiftui-patterns",
     "github/awesome-copilot/game-engine",
     "gamedev-skills/awesome-gamedev-agent-skills/game-feel",
@@ -495,10 +708,10 @@
     "gamedev-skills/awesome-gamedev-agent-skills/godot-ui-control",
     "wshobson/agents/godot-gdscript-patterns",
     "cloudai-x/threejs-skills/threejs-fundamentals",
-    "cloudai-x/threejs-skills/threejs-shaders"
+    "cloudai-x/threejs-skills/threejs-shaders",
+    "wshobson/agents/unity-ecs-patterns"
    ],
    "byInstalls": [
-    "heygen-com/hyperframes/three",
     "cloudai-x/threejs-skills/threejs-animation",
     "cloudai-x/threejs-skills/threejs-fundamentals",
     "cloudai-x/threejs-skills/threejs-shaders",
@@ -506,8 +719,9 @@
     "gamedev-skills/awesome-gamedev-agent-skills/game-ui-ux",
     "avdlee/swiftui-agent-skill/swiftui-expert-skill",
     "gamedev-skills/awesome-gamedev-agent-skills/godot-ui-control",
-    "higgsfield-ai/skills/higgsfield-game-generation",
-    "wshobson/agents/godot-gdscript-patterns"
+    "wshobson/agents/godot-gdscript-patterns",
+    "affaan-m/ecc/swiftui-patterns",
+    "github/awesome-copilot/game-engine"
    ]
   }
  ],
@@ -727,196 +941,6 @@
     "site-design"
    ]
   },
-  "leonxlnx/taste-skill/high-end-visual-design": {
-   "id": "leonxlnx/taste-skill/high-end-visual-design",
-   "name": "high-end-visual-design",
-   "source": "leonxlnx/taste-skill",
-   "url": "https://www.skills.sh/leonxlnx/taste-skill/high-end-visual-design",
-   "installUrl": "https://github.com/leonxlnx/taste-skill",
-   "installs": 458993,
-   "official": false,
-   "stars": 133174,
-   "pushedAt": "2026-12-24",
-   "license": "MIT",
-   "description": "Classic style skill, opt-in: it runs only when called by name. A calm, polished look with soft contrast, generous whitespace and spring motion.",
-   "hash": "7781b7e033229465f799d8ad1c3395c2dd04a60f1ff8ef1ccaf151bfce2b6705",
-   "fileCount": 2,
-   "scripts": 0,
-   "audits": {
-    "Gen Agent Trust Hub": {
-     "status": "pass",
-     "riskLevel": "SAFE",
-     "auditedAt": "2026-09-15T04:55:36.063Z",
-     "summary": "The skill provides comprehensive UI/UX design guidelines and persona instructions for generating high-quality web designs. It contains no executable code, remote dependencies, or security risks.",
-     "slug": "agent-trust-hub"
-    },
-    "Socket": {
-     "status": "pass",
-     "riskLevel": null,
-     "auditedAt": "2026-10-19T05:25:35.821Z",
-     "summary": "No alerts",
-     "slug": "socket"
-    },
-    "Snyk": {
-     "status": "pass",
-     "riskLevel": "LOW",
-     "auditedAt": "2026-10-19T05:25:03.093406+00:00",
-     "summary": "Risk: LOW · No issues",
-     "slug": "snyk"
-    },
-    "Runlayer": {
-     "status": "pass",
-     "riskLevel": "LOW",
-     "auditedAt": "2026-03-15T23:41:58.503Z",
-     "summary": "1/1 file flagged",
-     "slug": "runlayer"
-    },
-    "ZeroLeaks": {
-     "status": "pass",
-     "riskLevel": "NONE",
-     "auditedAt": "2026-04-16T02:40:01.787Z",
-     "summary": "Score: 93/100 · 2 sections analyzed",
-     "slug": "zeroleaks"
-    }
-   },
-   "scan": {
-    "verdict": "vert",
-    "findings": []
-   },
-   "score": {
-    "total": 83,
-    "popularite": 30,
-    "source": 18,
-    "fraicheur": 15,
-    "securite": 20
-   },
-   "warnings": [],
-   "cats": [
-    "site-design"
-   ]
-  },
-  "leonxlnx/taste-skill/stitch-design-taste": {
-   "id": "leonxlnx/taste-skill/stitch-design-taste",
-   "name": "stitch-design-taste",
-   "source": "leonxlnx/taste-skill",
-   "url": "https://www.skills.sh/leonxlnx/taste-skill/stitch-design-taste",
-   "installUrl": "https://github.com/leonxlnx/taste-skill",
-   "installs": 394983,
-   "official": false,
-   "stars": 133174,
-   "pushedAt": "2026-12-24",
-   "license": "MIT",
-   "description": "Classic skill for Google Stitch, opt-in: it runs only when called by name. Writes an agent-friendly DESIGN.md with strict type, colour and layout rules.",
-   "hash": "7b8399e765ceaf14d328b68e5c579d40d9677e5ab9dc154142745ee6a3cccb0f",
-   "fileCount": 3,
-   "scripts": 0,
-   "audits": {
-    "Gen Agent Trust Hub": {
-     "status": "pass",
-     "riskLevel": "SAFE",
-     "auditedAt": "2026-10-20T06:33:39.497Z",
-     "summary": "The skill is a specialized UI/UX design specification template for the Google Stitch platform. It facilitates the creation of design documentation by providing structured guidelines on typography, color, and layout. No security vulnerabilities or malicious patterns were detected.",
-     "slug": "agent-trust-hub",
-     "categories": [
-      "EXTERNAL_DOWNLOADS",
-      "INDIRECT_PROMPT_INJECTION"
-     ]
-    },
-    "Socket": {
-     "status": "pass",
-     "riskLevel": null,
-     "auditedAt": "2026-10-19T17:31:15.963Z",
-     "summary": "No alerts",
-     "slug": "socket"
-    },
-    "Snyk": {
-     "status": "pass",
-     "riskLevel": "LOW",
-     "auditedAt": "2026-10-19T17:30:42.073889+00:00",
-     "summary": "Risk: LOW · No issues",
-     "slug": "snyk"
-    },
-    "ZeroLeaks": {
-     "status": "pass",
-     "riskLevel": "LOW",
-     "auditedAt": "2026-04-16T15:36:09.424Z",
-     "summary": "1 finding · Score: 86/100",
-     "slug": "zeroleaks"
-    }
-   },
-   "scan": {
-    "verdict": "vert",
-    "findings": []
-   },
-   "score": {
-    "total": 83,
-    "popularite": 30,
-    "source": 18,
-    "fraicheur": 15,
-    "securite": 20
-   },
-   "warnings": [],
-   "cats": [
-    "site-design"
-   ]
-  },
-  "leonxlnx/taste-skill/design-taste-frontend-v1": {
-   "id": "leonxlnx/taste-skill/design-taste-frontend-v1",
-   "name": "design-taste-frontend-v1",
-   "source": "leonxlnx/taste-skill",
-   "url": "https://www.skills.sh/leonxlnx/taste-skill/design-taste-frontend-v1",
-   "installUrl": "https://github.com/leonxlnx/taste-skill",
-   "installs": 330455,
-   "official": false,
-   "stars": 133174,
-   "pushedAt": "2026-12-24",
-   "license": "MIT",
-   "description": "The original taste-skill v1, kept for projects that depend on its exact behaviour. Opt-in: it runs only when called by name.",
-   "hash": "583611e8e8a2a94c9bc0f2ba10c90214be9d221949f4abf9c38c27cdf8a5f895",
-   "fileCount": 2,
-   "scripts": 0,
-   "audits": {
-    "Gen Agent Trust Hub": {
-     "status": "pass",
-     "riskLevel": "SAFE",
-     "auditedAt": "2026-10-14T00:25:39.561Z",
-     "summary": "The skill defines comprehensive frontend design guidelines and technical conventions for an AI agent. It focuses on aesthetic quality, performance guardrails, and implementation best practices for React and Next.js projects. No malicious behaviors or security risks were identified.",
-     "slug": "agent-trust-hub",
-     "categories": [
-      "INDIRECT_PROMPT_INJECTION"
-     ]
-    },
-    "Socket": {
-     "status": "pass",
-     "riskLevel": null,
-     "auditedAt": "2026-10-19T00:11:04.285Z",
-     "summary": "No alerts",
-     "slug": "socket"
-    },
-    "Snyk": {
-     "status": "pass",
-     "riskLevel": "LOW",
-     "auditedAt": "2026-10-19T00:09:58.561534+00:00",
-     "summary": "Risk: LOW · No issues",
-     "slug": "snyk"
-    }
-   },
-   "scan": {
-    "verdict": "vert",
-    "findings": []
-   },
-   "score": {
-    "total": 82,
-    "popularite": 29,
-    "source": 18,
-    "fraicheur": 15,
-    "securite": 20
-   },
-   "warnings": [],
-   "cats": [
-    "site-design"
-   ]
-  },
   "shadcn/ui/shadcn": {
    "id": "shadcn/ui/shadcn",
    "name": "shadcn",
@@ -997,64 +1021,6 @@
     "site-design"
    ]
   },
-  "heygen-com/hyperframes/css-animations": {
-   "id": "heygen-com/hyperframes/css-animations",
-   "name": "css-animations",
-   "source": "heygen-com/hyperframes",
-   "url": "https://www.skills.sh/heygen-com/hyperframes/css-animations",
-   "installUrl": "https://github.com/heygen-com/hyperframes",
-   "installs": 72309,
-   "official": false,
-   "stars": 113284,
-   "pushedAt": "2026-12-24",
-   "license": "Apache-2.0",
-   "description": "CSS animation adapter patterns for HyperFrames. Use when authoring CSS keyframes, animation-delay based timing, animation-fill-mode, animation-play-state, or CSS-only motion that HyperFrames must seek deterministically during preview and rendering.",
-   "hash": "df468749b06a8ec7369cfea69bf71bf65e46cfc376e837e439e26f4230852c6b",
-   "fileCount": 1,
-   "scripts": 0,
-   "audits": {
-    "Gen Agent Trust Hub": {
-     "status": "pass",
-     "riskLevel": "SAFE",
-     "auditedAt": "2026-04-30T14:09:27.594Z",
-     "summary": "The skill provides patterns and instructions for using CSS animations within the HyperFrames framework. It includes standard development validation steps using npx and references to official documentation.",
-     "slug": "agent-trust-hub",
-     "categories": [
-      "EXTERNAL_DOWNLOADS"
-     ]
-    },
-    "Socket": {
-     "status": "pass",
-     "riskLevel": null,
-     "auditedAt": "2026-04-30T14:11:31.470Z",
-     "summary": "No alerts",
-     "slug": "socket"
-    },
-    "Snyk": {
-     "status": "pass",
-     "riskLevel": "LOW",
-     "auditedAt": "2026-04-30T14:09:25.761852+00:00",
-     "summary": "Risk: LOW · No issues",
-     "slug": "snyk"
-    }
-   },
-   "scan": {
-    "verdict": "vert-remarques",
-    "findings": []
-   },
-   "score": {
-    "total": 73,
-    "popularite": 21,
-    "source": 17,
-    "fraicheur": 15,
-    "securite": 20
-   },
-   "warnings": [],
-   "cats": [
-    "site-design",
-    "ux"
-   ]
-  },
   "wshobson/agents/tailwind-design-system": {
    "id": "wshobson/agents/tailwind-design-system",
    "name": "tailwind-design-system",
@@ -1122,215 +1088,6 @@
    "cats": [
     "site-design",
     "ux"
-   ]
-  },
-  "heygen-com/hyperframes/website-to-video": {
-   "id": "heygen-com/hyperframes/website-to-video",
-   "name": "website-to-video",
-   "source": "heygen-com/hyperframes",
-   "url": "https://www.skills.sh/heygen-com/hyperframes/website-to-video",
-   "installUrl": "https://github.com/heygen-com/hyperframes",
-   "installs": 97357,
-   "official": false,
-   "stars": 113284,
-   "pushedAt": "2026-12-24",
-   "license": "Apache-2.0",
-   "description": "Capture a general website/URL and turn it into a video OF the site — tour, showcase, or social clip built from captured screenshots and the site's own brand assets. Use for portfolio / blog / docs / landing-page showcases. Not a product launch or promo, even from a URL (/product-launch-video). Unclear → /hyperframes.",
-   "hash": "65eee4dd3eda3f43d10e0a95541c741ae18a454d8246b106d61dff707ec1ea28",
-   "fileCount": 13,
-   "scripts": 1,
-   "audits": {
-    "Gen Agent Trust Hub": {
-     "status": "pass",
-     "riskLevel": "SAFE",
-     "auditedAt": "2026-07-11T02:54:11.195Z",
-     "summary": "The skill facilitates the automated generation of videos from website URLs by capturing site assets and orchestrating video beats. The primary security considerations involve the ingestion of untrusted external website content which could lead to indirect prompt injection, and the dynamic generation and execution of JavaScript code for video compositions.",
-     "slug": "agent-trust-hub",
-     "categories": [
-      "PROMPT_INJECTION",
-      "COMMAND_EXECUTION",
-      "EXTERNAL_DOWNLOADS"
-     ]
-    },
-    "Socket": {
-     "status": "pass",
-     "riskLevel": null,
-     "auditedAt": "2026-07-11T02:54:23.088Z",
-     "summary": "No alerts",
-     "slug": "socket"
-    },
-    "Snyk": {
-     "status": "warn",
-     "riskLevel": "MEDIUM",
-     "auditedAt": "2026-07-11T02:54:11.164136+00:00",
-     "summary": "Risk: MEDIUM · 2 issues",
-     "slug": "snyk"
-    }
-   },
-   "scan": {
-    "verdict": "vert-remarques",
-    "findings": []
-   },
-   "score": {
-    "total": 69,
-    "popularite": 23,
-    "source": 17,
-    "fraicheur": 15,
-    "securite": 14
-   },
-   "warnings": [
-    {
-     "level": "moyen",
-     "code": "AUDIT_WARN",
-     "text": "Avertissement d’audit : Snyk (Risk: MEDIUM · 2 issues)"
-    }
-   ],
-   "cats": [
-    "site-design"
-   ]
-  },
-  "expo/skills/expo-tailwind-setup": {
-   "id": "expo/skills/expo-tailwind-setup",
-   "name": "expo-tailwind-setup",
-   "source": "expo/skills",
-   "url": "https://www.skills.sh/expo/skills/expo-tailwind-setup",
-   "installUrl": "https://github.com/expo/skills",
-   "installs": 53563,
-   "official": true,
-   "stars": 4458,
-   "pushedAt": "2026-12-18",
-   "license": "MIT",
-   "description": "Framework (OSS). Set up Tailwind CSS v4 in Expo with react-native-css and NativeWind v5 for universal styling",
-   "hash": "e13f0138f12c4e5b09de9f3eadd39e57a5500eee0763d89c6124c4f3879f5b49",
-   "fileCount": 2,
-   "scripts": 0,
-   "audits": {
-    "Gen Agent Trust Hub": {
-     "status": "pass",
-     "riskLevel": "SAFE",
-     "auditedAt": "2026-02-17T18:50:26.239Z",
-     "summary": "The skill contains no files or code to analyze and therefore poses no security risk.",
-     "slug": "agent-trust-hub",
-     "categories": [
-      "NO_CODE"
-     ]
-    },
-    "Socket": {
-     "status": "pass",
-     "riskLevel": null,
-     "auditedAt": "2026-03-18T16:47:56.238Z",
-     "summary": "No alerts",
-     "slug": "socket"
-    },
-    "Snyk": {
-     "status": "pass",
-     "riskLevel": "LOW",
-     "auditedAt": "2026-02-17T22:15:59.819738+00:00",
-     "summary": "Risk: LOW · No issues",
-     "slug": "snyk"
-    },
-    "Runlayer": {
-     "status": "pass",
-     "riskLevel": "NONE",
-     "auditedAt": "2026-02-26T16:24:59.103Z",
-     "summary": "1 file scanned · No issues",
-     "slug": "runlayer"
-    },
-    "ZeroLeaks": {
-     "status": "pass",
-     "riskLevel": "LOW",
-     "auditedAt": "2026-04-16T14:31:07.494Z",
-     "summary": "2 findings · Score: 80/100",
-     "slug": "zeroleaks"
-    }
-   },
-   "scan": {
-    "verdict": "vert-remarques",
-    "findings": []
-   },
-   "score": {
-    "total": 69,
-    "popularite": 20,
-    "source": 14,
-    "fraicheur": 15,
-    "securite": 20
-   },
-   "warnings": [],
-   "cats": [
-    "site-design",
-    "mobile"
-   ]
-  },
-  "heygen-com/hyperframes/website-to-hyperframes": {
-   "id": "heygen-com/hyperframes/website-to-hyperframes",
-   "name": "website-to-hyperframes",
-   "source": "heygen-com/hyperframes",
-   "url": "https://www.skills.sh/heygen-com/hyperframes/website-to-hyperframes",
-   "installUrl": "https://github.com/heygen-com/hyperframes",
-   "installs": 89315,
-   "official": false,
-   "stars": 113284,
-   "pushedAt": "2026-12-24",
-   "license": "Apache-2.0",
-   "description": "Capture a website and create a HyperFrames video from it. Use when: (1) a user provides a URL and wants a video, (2) someone says \"capture this site\", \"turn this into a video\", \"make a promo from my site\", (3) the user wants a social ad, product tour, or any video based on an existing website, (4) the user shares a link and asks for any kind of video content. Even if the user just pastes a URL — t",
-   "hash": "efd61bd08f79921dba79e353c369c5c28185a47d215a4c2e33974fdbfe45cb1d",
-   "fileCount": 13,
-   "scripts": 1,
-   "audits": {
-    "Gen Agent Trust Hub": {
-     "status": "pass",
-     "riskLevel": "SAFE",
-     "auditedAt": "2026-05-26T19:48:03.252Z",
-     "summary": "The skill allows users to create videos from websites using the hyperframes toolset. It has a potential indirect prompt injection surface because it ingests and processes untrusted content from external websites to generate video scripts and code.",
-     "slug": "agent-trust-hub",
-     "categories": [
-      "PROMPT_INJECTION",
-      "COMMAND_EXECUTION",
-      "EXTERNAL_DOWNLOADS"
-     ]
-    },
-    "Socket": {
-     "status": "pass",
-     "riskLevel": null,
-     "auditedAt": "2026-05-26T19:48:42.484Z",
-     "summary": "No alerts",
-     "slug": "socket"
-    },
-    "Snyk": {
-     "status": "warn",
-     "riskLevel": "MEDIUM",
-     "auditedAt": "2026-05-26T19:47:48.550430+00:00",
-     "summary": "Risk: MEDIUM · 2 issues",
-     "slug": "snyk"
-    },
-    "ZeroLeaks": {
-     "status": "pass",
-     "riskLevel": "NONE",
-     "auditedAt": "2026-04-16T19:04:10.681Z",
-     "summary": "Score: 93/100 · 2 sections analyzed",
-     "slug": "zeroleaks"
-    }
-   },
-   "scan": {
-    "verdict": "vert-remarques",
-    "findings": []
-   },
-   "score": {
-    "total": 68,
-    "popularite": 22,
-    "source": 17,
-    "fraicheur": 15,
-    "securite": 14
-   },
-   "warnings": [
-    {
-     "level": "moyen",
-     "code": "AUDIT_WARN",
-     "text": "Avertissement d’audit : Snyk (Risk: MEDIUM · 2 issues)"
-    }
-   ],
-   "cats": [
-    "site-design"
    ]
   },
   "leonxlnx/taste-skill/design-taste-frontend": {
@@ -2477,63 +2234,6 @@
     "frontend"
    ]
   },
-  "leonxlnx/taste-skill/imagegen-frontend-mobile": {
-   "id": "leonxlnx/taste-skill/imagegen-frontend-mobile",
-   "name": "imagegen-frontend-mobile",
-   "source": "leonxlnx/taste-skill",
-   "url": "https://www.skills.sh/leonxlnx/taste-skill/imagegen-frontend-mobile",
-   "installUrl": "https://github.com/leonxlnx/taste-skill",
-   "installs": 373874,
-   "official": false,
-   "stars": 133174,
-   "pushedAt": "2026-12-24",
-   "license": "MIT",
-   "description": "Moved to github.com/Leonxlnx/imagegen-skills. Runs only when called by name.",
-   "hash": "204b3c27496997632c028897e678880843a9e2d0e4a03c2831427ad87e079bf5",
-   "fileCount": 2,
-   "scripts": 0,
-   "audits": {
-    "Gen Agent Trust Hub": {
-     "status": "pass",
-     "riskLevel": "SAFE",
-     "auditedAt": "2026-10-19T18:13:09.917Z",
-     "summary": "The skill is a comprehensive set of art direction instructions for generating premium mobile app concept images. It focuses entirely on visual design, layout, and user flow aesthetics. The skill does not contain any code, does not access the network, and does not interact with the file system or sensitive data. It explicitly prohibits the agent from generating code, ensuring it remains a pure image-generation utility.",
-     "slug": "agent-trust-hub",
-     "categories": [
-      "NO_CODE"
-     ]
-    },
-    "Socket": {
-     "status": "pass",
-     "riskLevel": null,
-     "auditedAt": "2026-10-19T09:48:21.376Z",
-     "summary": "No alerts",
-     "slug": "socket"
-    },
-    "Snyk": {
-     "status": "pass",
-     "riskLevel": "LOW",
-     "auditedAt": "2026-10-19T09:47:48.414734+00:00",
-     "summary": "Risk: LOW · No issues",
-     "slug": "snyk"
-    }
-   },
-   "scan": {
-    "verdict": "vert-remarques",
-    "findings": []
-   },
-   "score": {
-    "total": 82,
-    "popularite": 29,
-    "source": 18,
-    "fraicheur": 15,
-    "securite": 20
-   },
-   "warnings": [],
-   "cats": [
-    "mobile"
-   ]
-  },
   "emilkowalski/skills/animate-expo": {
    "id": "emilkowalski/skills/animate-expo",
    "name": "animate-expo",
@@ -3234,72 +2934,6 @@
    ],
    "cats": [
     "mobile"
-   ]
-  },
-  "momentic-ai/skills/momentic-mobile-test": {
-   "id": "momentic-ai/skills/momentic-mobile-test",
-   "name": "momentic-mobile-test",
-   "source": "momentic-ai/skills",
-   "url": "https://www.skills.sh/momentic-ai/skills/momentic-mobile-test",
-   "installUrl": "https://github.com/momentic-ai/skills",
-   "installs": 54371,
-   "official": false,
-   "stars": 19,
-   "pushedAt": "2026-12-16",
-   "license": "NOASSERTION",
-   "description": "Create, run, and maintain Momentic mobile E2E tests and modules for Android and iOS.",
-   "hash": "9cd2ca539af635bb70f90c3a2da0fe8a61eac75ed0b11f2fa0109800c8211938",
-   "fileCount": 3,
-   "scripts": 0,
-   "audits": {
-    "Gen Agent Trust Hub": {
-     "status": "pass",
-     "riskLevel": "SAFE",
-     "auditedAt": "2026-11-08T01:32:08.567Z",
-     "summary": "This skill provides a set of instructions and tools for authoring and running mobile end-to-end tests using the Momentic platform. It enables basic environment setup, test validation, and the execution of automated steps on Android and iOS devices, while also supporting custom JavaScript for advanced test logic.",
-     "slug": "agent-trust-hub",
-     "categories": [
-      "COMMAND_EXECUTION",
-      "INDIRECT_PROMPT_INJECTION",
-      "DYNAMIC_EXECUTION"
-     ]
-    },
-    "Socket": {
-     "status": "pass",
-     "riskLevel": null,
-     "auditedAt": "2026-11-09T01:31:58.067Z",
-     "summary": "No alerts",
-     "slug": "socket"
-    },
-    "Snyk": {
-     "status": "pass",
-     "riskLevel": "LOW",
-     "auditedAt": "2026-11-08T01:31:34.131390+00:00",
-     "summary": "Risk: LOW · No issues",
-     "slug": "snyk"
-    }
-   },
-   "scan": {
-    "verdict": "vert-remarques",
-    "findings": []
-   },
-   "score": {
-    "total": 55,
-    "popularite": 20,
-    "source": 0,
-    "fraicheur": 15,
-    "securite": 20
-   },
-   "warnings": [
-    {
-     "level": "info",
-     "code": "LOW_STARS",
-     "text": "Dépôt peu connu : 19 étoiles."
-    }
-   ],
-   "cats": [
-    "mobile",
-    "tests"
    ]
   },
   "wshobson/agents/nodejs-backend-patterns": {
@@ -6674,77 +6308,6 @@
     "ia"
    ]
   },
-  "anthropics/claude-code/agent-development": {
-   "id": "anthropics/claude-code/agent-development",
-   "name": "agent development",
-   "source": "anthropics/claude-code",
-   "url": "https://www.skills.sh/anthropics/claude-code/agent-development",
-   "installUrl": "https://github.com/anthropics/claude-code",
-   "installs": 19597,
-   "official": true,
-   "stars": 160317,
-   "pushedAt": "2026-12-24",
-   "license": null,
-   "description": "This skill should be used when the user asks to \"create an agent\", \"add an agent\", \"write a subagent\", \"agent frontmatter\", \"when to use description\", \"agent examples\", \"agent tools\", \"agent colors\", \"autonomous agent\", or needs guidance on agent structure, system prompts, triggering conditions, or agent development best practices for Claude Code plugins.",
-   "hash": "694bbf9a7ec49aa38a29e043742c92b21b0318d21f112d9b46482f14242a749c",
-   "fileCount": 7,
-   "scripts": 1,
-   "audits": {
-    "Gen Agent Trust Hub": {
-     "status": "pass",
-     "riskLevel": "SAFE",
-     "auditedAt": "2026-10-23T01:11:05.737Z",
-     "summary": "This skill provides comprehensive documentation, templates, and scripts for developing autonomous agents. It includes a potential consideration regarding indirect prompt injection surfaces in its AI-assisted generation templates, where user-supplied descriptions are interpolated into prompts for generating agent configurations. The included validation script and security analyzer examples follow best practices for secure development.",
-     "slug": "agent-trust-hub",
-     "categories": [
-      "INDIRECT_PROMPT_INJECTION"
-     ]
-    },
-    "Socket": {
-     "status": "pass",
-     "riskLevel": null,
-     "auditedAt": "2026-10-20T20:51:47.448Z",
-     "summary": "No alerts",
-     "slug": "socket"
-    },
-    "Snyk": {
-     "status": "pass",
-     "riskLevel": "LOW",
-     "auditedAt": "2026-10-20T20:51:16.227542+00:00",
-     "summary": "Risk: LOW · No issues",
-     "slug": "snyk"
-    },
-    "Runlayer": {
-     "status": "pass",
-     "riskLevel": "LOW",
-     "auditedAt": "2026-02-26T16:56:44.562Z",
-     "summary": "1/7 files flagged",
-     "slug": "runlayer"
-    },
-    "ZeroLeaks": {
-     "status": "pass",
-     "riskLevel": "NONE",
-     "auditedAt": "2026-04-16T11:44:06.073Z",
-     "summary": "Score: 93/100 · 2 sections analyzed",
-     "slug": "zeroleaks"
-    }
-   },
-   "scan": {
-    "verdict": "vert",
-    "findings": []
-   },
-   "score": {
-    "total": 73,
-    "popularite": 15,
-    "source": 23,
-    "fraicheur": 15,
-    "securite": 20
-   },
-   "warnings": [],
-   "cats": [
-    "ia"
-   ]
-  },
   "anthropics/skills/claude-api": {
    "id": "anthropics/skills/claude-api",
    "name": "claude-api",
@@ -7932,67 +7495,6 @@
    "score": {
     "total": 84,
     "popularite": 29,
-    "source": 20,
-    "fraicheur": 15,
-    "securite": 20
-   },
-   "warnings": [],
-   "cats": [
-    "tests"
-   ]
-  },
-  "mattpocock/skills/qa": {
-   "id": "mattpocock/skills/qa",
-   "name": "qa",
-   "source": "mattpocock/skills",
-   "url": "https://www.skills.sh/mattpocock/skills/qa",
-   "installUrl": "https://github.com/mattpocock/skills",
-   "installs": 198904,
-   "official": false,
-   "stars": 356743,
-   "pushedAt": "2026-12-23",
-   "license": "MIT",
-   "description": "Interactive QA session where user reports bugs or issues conversationally, and the agent files GitHub issues. Explores the codebase in the background for context and domain language. Use when user wants to report bugs, do QA, file issues conversationally, or mentions \"QA session\".",
-   "hash": "ff51ac368113871b3eafab4d8c05a5d2a72d9b4830ee7b8d7f3b0380ff432e10",
-   "fileCount": 2,
-   "scripts": 0,
-   "audits": {
-    "Gen Agent Trust Hub": {
-     "status": "pass",
-     "riskLevel": "SAFE",
-     "auditedAt": "2026-05-19T18:26:22.143Z",
-     "summary": "The 'qa' skill is an interactive tool designed for bug reporting and GitHub issue creation. It uses the GitHub CLI and codebase context to file structured issues based on user conversations. No malicious patterns or security vulnerabilities were identified.",
-     "slug": "agent-trust-hub"
-    },
-    "Socket": {
-     "status": "pass",
-     "riskLevel": null,
-     "auditedAt": "2026-05-19T18:26:01.854Z",
-     "summary": "No alerts",
-     "slug": "socket"
-    },
-    "Snyk": {
-     "status": "pass",
-     "riskLevel": "LOW",
-     "auditedAt": "2026-05-19T18:25:58.169869+00:00",
-     "summary": "Risk: LOW · No issues",
-     "slug": "snyk"
-    },
-    "ZeroLeaks": {
-     "status": "pass",
-     "riskLevel": "NONE",
-     "auditedAt": "2026-04-16T11:09:52.792Z",
-     "summary": "Score: 93/100 · 2 sections analyzed",
-     "slug": "zeroleaks"
-    }
-   },
-   "scan": {
-    "verdict": "vert",
-    "findings": []
-   },
-   "score": {
-    "total": 81,
-    "popularite": 26,
     "source": 20,
     "fraicheur": 15,
     "securite": 20
@@ -10586,68 +10088,6 @@
     "securite"
    ]
   },
-  "convex/agent-skills/convex-setup-auth": {
-   "id": "convex/agent-skills/convex-setup-auth",
-   "name": "convex-setup-auth",
-   "source": "convex/agent-skills",
-   "url": "https://www.skills.sh/convex/agent-skills/convex-setup-auth",
-   "installUrl": "https://github.com/convex/agent-skills",
-   "installs": 93853,
-   "official": false,
-   "stars": 70,
-   "pushedAt": "2026-12-16",
-   "license": "Apache-2.0",
-   "description": "",
-   "hash": null,
-   "fileCount": 0,
-   "scripts": 0,
-   "audits": {
-    "Gen Agent Trust Hub": {
-     "status": "pass",
-     "riskLevel": "SAFE",
-     "auditedAt": "2026-05-01T04:55:07.769Z",
-     "summary": "The skill facilitates the setup of authentication in Convex applications by providing guided workflows for several trusted providers. It follows industry security standards, such as server-side identity verification and proper handling of environment variables, and references only official documentation and vendor-controlled resources.",
-     "slug": "agent-trust-hub"
-    },
-    "Socket": {
-     "status": "pass",
-     "riskLevel": null,
-     "auditedAt": "2026-05-01T04:56:32.302Z",
-     "summary": "No alerts",
-     "slug": "socket"
-    },
-    "Snyk": {
-     "status": "pass",
-     "riskLevel": "LOW",
-     "auditedAt": "2026-05-01T04:54:46.729686+00:00",
-     "summary": "Risk: LOW · No issues",
-     "slug": "snyk"
-    }
-   },
-   "scan": null,
-   "score": {
-    "total": 58,
-    "popularite": 23,
-    "source": 0,
-    "fraicheur": 15,
-    "securite": 20
-   },
-   "warnings": [
-    {
-     "level": "info",
-     "code": "NOT_SCANNED",
-     "text": "Contenu non contrôlé : fichiers indisponibles."
-    },
-    {
-     "level": "info",
-     "code": "LOW_STARS",
-     "text": "Dépôt peu connu : 70 étoiles."
-    }
-   ],
-   "cats": [
-    "securite"
-   ]
-  },
   "convex/agent-skills/convex-auth": {
    "id": "convex/agent-skills/convex-auth",
    "name": "convex-auth",
@@ -12181,80 +11621,6 @@
     "documents"
    ]
   },
-  "nextlevelbuilder/ui-ux-pro-max-skill/ckm:slides": {
-   "id": "nextlevelbuilder/ui-ux-pro-max-skill/ckm:slides",
-   "name": "ckm:slides",
-   "source": "nextlevelbuilder/ui-ux-pro-max-skill",
-   "url": "https://www.skills.sh/nextlevelbuilder/ui-ux-pro-max-skill/ckm%3Aslides",
-   "installUrl": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
-   "installs": 31879,
-   "official": false,
-   "stars": 169465,
-   "pushedAt": "2026-12-24",
-   "license": "MIT",
-   "description": "Create strategic HTML presentations with Chart.js, design tokens, responsive layouts, copywriting formulas, and contextual slide strategies.",
-   "hash": "fe6274bb368370025900da6ca8045c845e626a896109571a2a17d9f2d46f69ce",
-   "fileCount": 6,
-   "scripts": 0,
-   "audits": {
-    "Gen Agent Trust Hub": {
-     "status": "pass",
-     "riskLevel": "SAFE",
-     "auditedAt": "2026-09-01T14:07:09.833Z",
-     "summary": "The skill is safe for its intended purpose of creating strategic slide decks. It contains cross-skill script dependencies and an indirect prompt injection surface typical of document generation tools. A minor metadata discrepancy exists regarding the author name.",
-     "slug": "agent-trust-hub",
-     "categories": [
-      "INDIRECT_PROMPT_INJECTION",
-      "COMMAND_EXECUTION",
-      "EXTERNAL_DOWNLOADS",
-      "METADATA_POISONING"
-     ]
-    },
-    "Socket": {
-     "status": "pass",
-     "riskLevel": null,
-     "auditedAt": "2026-09-01T14:06:51.068Z",
-     "summary": "No alerts",
-     "slug": "socket"
-    },
-    "Snyk": {
-     "status": "pass",
-     "riskLevel": "LOW",
-     "auditedAt": "2026-09-01T14:05:48.161098+00:00",
-     "summary": "Risk: LOW · No issues",
-     "slug": "snyk"
-    },
-    "Runlayer": {
-     "status": "pass",
-     "riskLevel": "NONE",
-     "auditedAt": "2026-03-10T06:02:13.224Z",
-     "summary": "6 files scanned · No issues",
-     "slug": "runlayer"
-    },
-    "ZeroLeaks": {
-     "status": "pass",
-     "riskLevel": "NONE",
-     "auditedAt": "2026-04-16T10:38:06.192Z",
-     "summary": "Score: 93/100 · 2 sections analyzed",
-     "slug": "zeroleaks"
-    }
-   },
-   "scan": {
-    "verdict": "vert",
-    "findings": []
-   },
-   "score": {
-    "total": 70,
-    "popularite": 17,
-    "source": 18,
-    "fraicheur": 15,
-    "securite": 20
-   },
-   "warnings": [],
-   "cats": [
-    "documents"
-   ]
-  },
   "nextlevelbuilder/ui-ux-pro-max-skill/ckmslides": {
    "id": "nextlevelbuilder/ui-ux-pro-max-skill/ckmslides",
    "name": "slides",
@@ -13051,72 +12417,6 @@
     "ux"
    ]
   },
-  "heygen-com/hyperframes/motion-graphics": {
-   "id": "heygen-com/hyperframes/motion-graphics",
-   "name": "motion-graphics",
-   "source": "heygen-com/hyperframes",
-   "url": "https://www.skills.sh/heygen-com/hyperframes/motion-graphics",
-   "installUrl": "https://github.com/heygen-com/hyperframes",
-   "installs": 515132,
-   "official": false,
-   "stars": 113284,
-   "pushedAt": "2026-12-24",
-   "license": "Apache-2.0",
-   "description": "Use when creating a short, design-led motion graphic where motion is the message — kinetic typography, stat count-up, chart/data-viz hit, logo sting / brand lockup, lower-third / callout / social overlay, animated map (highlight regions, connect places, zoom to a location), animated tweet / news-article / headline, webpage / UI animation (scroll, cursor, callouts), or fusing a real image's geometr",
-   "hash": "a09ea512753878c317fe2547f9429ae4d3dbe5ffb56c3ae3648badd456cd8adb",
-   "fileCount": 23,
-   "scripts": 2,
-   "audits": {
-    "Gen Agent Trust Hub": {
-     "status": "pass",
-     "riskLevel": "SAFE",
-     "auditedAt": "2026-10-20T06:51:00.252Z",
-     "summary": "This skill facilitates the creation of design-led motion graphics by orchestrating tools like Puppeteer and FFmpeg. It downloads animation blocks from a specialized registry and fetches mapping libraries from well-known CDNs. While it processes external content like web pages and social media posts, it utilizes structured templates and includes specific verification steps, including a localized coordinate-finding protocol to ensure visual accuracy.",
-     "slug": "agent-trust-hub",
-     "categories": [
-      "EXTERNAL_DOWNLOADS",
-      "COMMAND_EXECUTION",
-      "DYNAMIC_EXECUTION",
-      "INDIRECT_PROMPT_INJECTION"
-     ]
-    },
-    "Socket": {
-     "status": "pass",
-     "riskLevel": null,
-     "auditedAt": "2026-10-19T04:16:37.446Z",
-     "summary": "No alerts",
-     "slug": "socket"
-    },
-    "Snyk": {
-     "status": "warn",
-     "riskLevel": "MEDIUM",
-     "auditedAt": "2026-10-19T04:16:04.486730+00:00",
-     "summary": "Risk: MEDIUM · 1 issue",
-     "slug": "snyk"
-    }
-   },
-   "scan": {
-    "verdict": "vert-remarques",
-    "findings": []
-   },
-   "score": {
-    "total": 77,
-    "popularite": 31,
-    "source": 17,
-    "fraicheur": 15,
-    "securite": 14
-   },
-   "warnings": [
-    {
-     "level": "moyen",
-     "code": "AUDIT_WARN",
-     "text": "Avertissement d’audit : Snyk (Risk: MEDIUM · 1 issue)"
-    }
-   ],
-   "cats": [
-    "ux"
-   ]
-  },
   "nextlevelbuilder/ui-ux-pro-max-skill/design-system": {
    "id": "nextlevelbuilder/ui-ux-pro-max-skill/design-system",
    "name": "design-system",
@@ -13595,74 +12895,6 @@
    "score": {
     "total": 71,
     "popularite": 23,
-    "source": 13,
-    "fraicheur": 15,
-    "securite": 20
-   },
-   "warnings": [],
-   "cats": [
-    "ecommerce"
-   ]
-  },
-  "stripe/ai/upgrade-stripe": {
-   "id": "stripe/ai/upgrade-stripe",
-   "name": "upgrade-stripe",
-   "source": "stripe/ai",
-   "url": "https://www.skills.sh/site/stripe.ai/upgrade-stripe",
-   "installUrl": null,
-   "installs": 76493,
-   "official": true,
-   "stars": 2164,
-   "pushedAt": "2026-12-23",
-   "license": "MIT",
-   "description": "Guide for upgrading Stripe API versions, webhook endpoints, server-side SDKs, Stripe.js, and mobile SDKs",
-   "hash": "9631aaa45d6f30a84f5ff20799a620fd2fa9ba04c0f106429ad493a91020e0a1",
-   "fileCount": 1,
-   "scripts": 0,
-   "audits": {
-    "Gen Agent Trust Hub": {
-     "status": "pass",
-     "riskLevel": "SAFE",
-     "auditedAt": "2026-11-12T15:13:31.449Z",
-     "summary": "This skill is a developer guide for upgrading Stripe API integrations. It provides standard configuration examples, versioning explanations, and best practices using official Stripe resources and tools. No security issues were detected.",
-     "slug": "agent-trust-hub"
-    },
-    "Socket": {
-     "status": "pass",
-     "riskLevel": null,
-     "auditedAt": "2026-11-12T15:06:06.586Z",
-     "summary": "No alerts",
-     "slug": "socket"
-    },
-    "Snyk": {
-     "status": "pass",
-     "riskLevel": "LOW",
-     "auditedAt": "2026-11-12T15:13:28.031546+00:00",
-     "summary": "Risk: LOW · No issues",
-     "slug": "snyk"
-    },
-    "Runlayer": {
-     "status": "pass",
-     "riskLevel": "NONE",
-     "auditedAt": "2026-03-04T18:05:43.194Z",
-     "summary": "1 file scanned · No issues",
-     "slug": "runlayer"
-    },
-    "ZeroLeaks": {
-     "status": "pass",
-     "riskLevel": "NONE",
-     "auditedAt": "2026-04-15T20:19:47.153Z",
-     "summary": "Score: 93/100 · 2 sections analyzed",
-     "slug": "zeroleaks"
-    }
-   },
-   "scan": {
-    "verdict": "vert-remarques",
-    "findings": []
-   },
-   "score": {
-    "total": 70,
-    "popularite": 22,
     "source": 13,
     "fraicheur": 15,
     "securite": 20
@@ -15591,57 +14823,6 @@
     "methode"
    ]
   },
-  "heygen-com/hyperframes/three": {
-   "id": "heygen-com/hyperframes/three",
-   "name": "three",
-   "source": "heygen-com/hyperframes",
-   "url": "https://www.skills.sh/heygen-com/hyperframes/three",
-   "installUrl": "https://github.com/heygen-com/hyperframes",
-   "installs": 69325,
-   "official": false,
-   "stars": 113284,
-   "pushedAt": "2026-12-24",
-   "license": "Apache-2.0",
-   "description": "Three.js and WebGL adapter patterns for HyperFrames. Use when creating deterministic Three.js scenes, WebGL canvas layers, AnimationMixer timelines, camera motion, shader-driven visuals, or canvas renders that respond to HyperFrames hf-seek events.",
-   "hash": "d40f783d8687f93b19657c193811c78304f84dd276ad344c38045e57b03de187",
-   "fileCount": 1,
-   "scripts": 0,
-   "audits": {
-    "Gen Agent Trust Hub": {
-     "status": "pass",
-     "riskLevel": "SAFE",
-     "auditedAt": "2026-04-30T14:09:24.574Z",
-     "summary": "This skill provides documentation and code patterns for integrating Three.js with HyperFrames. It uses a trusted CDN for its library dependency and standard CLI tools for validation. No security issue"
-    },
-    "Socket": {
-     "status": "pass",
-     "riskLevel": null,
-     "auditedAt": "2026-04-30T14:11:22.587Z",
-     "summary": "No alerts"
-    },
-    "Snyk": {
-     "status": "pass",
-     "riskLevel": "LOW",
-     "auditedAt": "2026-04-30T14:09:27.452951+00:00",
-     "summary": "Risk: LOW · No issues"
-    }
-   },
-   "scan": {
-    "verdict": "vert-remarques",
-    "findings": []
-   },
-   "score": {
-    "total": 73,
-    "popularite": 21,
-    "source": 17,
-    "fraicheur": 15,
-    "securite": 20
-   },
-   "warnings": [],
-   "cats": [
-    "desktop-jeu"
-   ]
-  },
   "github/awesome-copilot/game-engine": {
    "id": "github/awesome-copilot/game-engine",
    "name": "game-engine",
@@ -16284,77 +15465,6 @@
     "securite": 20
    },
    "warnings": [],
-   "cats": [
-    "desktop-jeu"
-   ]
-  },
-  "higgsfield-ai/skills/higgsfield-game-generation": {
-   "id": "higgsfield-ai/skills/higgsfield-game-generation",
-   "name": "higgsfield-game-generation",
-   "source": "higgsfield-ai/skills",
-   "url": "https://www.skills.sh/higgsfield-ai/skills/higgsfield-game-generation",
-   "installUrl": "https://github.com/higgsfield-ai/skills",
-   "installs": 26585,
-   "official": false,
-   "stars": 2254,
-   "pushedAt": "2026-12-06",
-   "license": "MIT",
-   "description": "Build and iterate playable browser games, or create game-specific sprites, textures, animated 3D assets, music, SFX, and voice with Higgsfield CLI. Use when: \"make a game\", \"build a browser game\", \"create game assets\", \"make a spritesheet\", \"generate a tileable texture\", \"animate a 3D game character\", or \"deploy/publish my game\". Supports solo, local multiplayer, and online multiplayer games. NOT ",
-   "hash": "18321dc7329a9fabe82612c411e1add2ebe11ddb195a54152f0190a181e6aff5",
-   "fileCount": 26,
-   "scripts": 11,
-   "audits": {
-    "Gen Agent Trust Hub": {
-     "status": "pass",
-     "riskLevel": "SAFE",
-     "auditedAt": "2026-07-16T19:49:34.786Z",
-     "summary": "The skill provides an extensive suite of tools for game development and asset generation. It is authored by higgsfield-ai and correctly utilizes its own vendor-hosted CLI tools and well-known official"
-    },
-    "Socket": {
-     "status": "pass",
-     "riskLevel": null,
-     "auditedAt": "2026-07-16T19:50:46.405Z",
-     "summary": "No alerts"
-    },
-    "Snyk": {
-     "status": "fail",
-     "riskLevel": "CRITICAL",
-     "auditedAt": "2026-07-16T19:49:33.724780+00:00",
-     "summary": "Risk: CRITICAL · 2 issues"
-    }
-   },
-   "scan": {
-    "verdict": "rouge",
-    "findings": [
-     {
-      "rule": "DL_EXEC",
-      "sev": "high",
-      "label": "Télécharge un programme et l’exécute aussitôt",
-      "file": "SKILL.md",
-      "line": 27,
-      "excerpt": "curl -fsSL https://raw.githubusercontent.com/higgsfield-ai/cli/main/install.sh | sh"
-     }
-    ]
-   },
-   "score": {
-    "total": 39,
-    "popularite": 16,
-    "source": 8,
-    "fraicheur": 15,
-    "securite": 0
-   },
-   "warnings": [
-    {
-     "level": "eleve",
-     "code": "AUDIT_FAIL",
-     "text": "Audit en échec : Snyk (Risk: CRITICAL · 2 issues)"
-    },
-    {
-     "level": "eleve",
-     "code": "SCAN_RED",
-     "text": "Notre contrôle : Télécharge un programme et l’exécute aussitôt"
-    }
-   ],
    "cats": [
     "desktop-jeu"
    ]

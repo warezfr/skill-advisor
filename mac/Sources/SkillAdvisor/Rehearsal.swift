@@ -13,8 +13,9 @@ enum Rehearsal {
         Task {
             let model = AppModel.shared
             for step in script.split(separator: ";") {
-                let part = step.split(separator: ":", maxSplits: 1).map(String.init), value = part.count > 1 ? part[1] : ""
-                await model.work?.value
+                // « ! » devant une étape : ne pas attendre la fin du geste en cours (voir un avancement).
+                let part = step.drop { $0 == "!" }.split(separator: ":", maxSplits: 1).map(String.init), value = part.count > 1 ? part[1] : ""
+                if !step.hasPrefix("!") { await model.work?.value }
                 switch part[0] {
                 case "wait": try? await Task.sleep(for: .seconds(Double(value) ?? 1))
                 case "shot": shoot(value)
@@ -44,6 +45,8 @@ enum Rehearsal {
                 case "fates":
                     // Trois issues possibles d'une installation, sans rien télécharger.
                     model.rehearseFates()
+                case "basket": model.rehearseBasket(value)
+                case "go": model.install(model.planner.remaining)
                 case "backup": model.perform(.backupMachine(label: value, parts: ["settings", "skills", "mcp", "plugins"], secrets: false))
                 case "project": model.perform(.openProject(value.isEmpty ? nil : value))
                 case "print": print(value, model.notice?.text ?? "", model.planner.basket.map(\.name), model.planner.fates.count, model.state.mine.count)

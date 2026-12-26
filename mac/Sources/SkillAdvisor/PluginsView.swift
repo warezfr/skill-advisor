@@ -35,7 +35,7 @@ struct PluginsView: View {
                 Spacer()
                 SearchField(prompt: "Chercher un plugin", text: $query).frame(minWidth: 150, maxWidth: 240)
             }
-            Split {
+            Split(pinned: (catalog ? entry : open) != nil) {
                 LazyVStack(alignment: .leading, spacing: 2) { if catalog { catalogList } else { installedList } }.card(10)
             } detail: {
                 if catalog {
@@ -92,9 +92,11 @@ private struct PluginDetail: View {
     var plugin: Plugin
     @Binding var asked: PluginVerb?
 
-    var body: some View {
-        let verbs = model.state.plugins.verbs(for: plugin), c = plugin.contents
-        VStack(alignment: .leading, spacing: 12) {
+    var body: some View { Pinned { about } foot: { foot }.disabled(model.busy != nil) }
+
+    private var about: some View {
+        let c = plugin.contents
+        return VStack(alignment: .leading, spacing: 12) {
             HStack { Heading(plugin.label); Spacer(); Tag(plugin.isOn ? "Actif" : "Désactivé", plugin.isOn ? .ok : .plain) }
             Text(c?.description ?? "Sans description").font(.body(14)).foregroundStyle(Color.ink).wraps()
             Small([c?.author, c?.version.map { "version \($0)" }].compactMap { $0 }.joined(separator: " · "))
@@ -107,24 +109,27 @@ private struct PluginDetail: View {
                 ForEach(c?.hooks ?? [], id: \.self) { Tag("Hook \($0)", .warn) }
             }
             if c?.hooks?.isEmpty == false { Small("Un hook s’exécute seul, sans vous demander, au moment indiqué.") }
-            if let verb = asked {
-                let lines = model.state.plugins.commands(for: plugin, verb)
-                Small(lines.count > 1 ? "Commandes lancées" : "Commande lancée")
-                CodeBox(lines.joined(separator: "\n"))
-                ConfirmBox(text: question(verb), verb: word(verb), destructive: verb == .uninstall) { asked = nil; model.perform(.plugin(name: plugin.name, title: plugin.label, verb: verb)) } cancel: { asked = nil }
-            } else if verbs.isEmpty {
-                Small("Ce plugin se gère depuis son agent : aucune commande ne permet de le changer d’ici.")
-            } else {
-                Flow(spacing: 8) {
-                    if verbs.contains(.update) { Button("Mettre à jour…") { asked = .update }.buttonStyle(Pill()) }
-                    if plugin.isOn, verbs.contains(.disable) { Button("Désactiver…") { asked = .disable }.buttonStyle(Pill(quiet: true)) }
-                    if !plugin.isOn, verbs.contains(.enable) { Button("Réactiver…") { asked = .enable }.buttonStyle(Pill(quiet: true)) }
-                    if verbs.contains(.uninstall) { Button("Désinstaller…") { asked = .uninstall }.buttonStyle(Pill(quiet: true, danger: true)) }
-                }
+        }
+        .card(18)
+    }
+
+    @ViewBuilder private var foot: some View {
+        let verbs = model.state.plugins.verbs(for: plugin)
+        if let verb = asked {
+            let lines = model.state.plugins.commands(for: plugin, verb)
+            Small(lines.count > 1 ? "Commandes lancées" : "Commande lancée")
+            CodeBox(lines.joined(separator: "\n"))
+            ConfirmBox(text: question(verb), verb: word(verb), destructive: verb == .uninstall) { asked = nil; model.perform(.plugin(name: plugin.name, title: plugin.label, verb: verb)) } cancel: { asked = nil }
+        } else if verbs.isEmpty {
+            Small("Ce plugin se gère depuis son agent : aucune commande ne permet de le changer d’ici.")
+        } else {
+            Flow(spacing: 8) {
+                if verbs.contains(.update) { Button("Mettre à jour…") { asked = .update }.buttonStyle(Pill()) }
+                if plugin.isOn, verbs.contains(.disable) { Button("Désactiver…") { asked = .disable }.buttonStyle(Pill(quiet: true)) }
+                if !plugin.isOn, verbs.contains(.enable) { Button("Réactiver…") { asked = .enable }.buttonStyle(Pill(quiet: true)) }
+                if verbs.contains(.uninstall) { Button("Désinstaller…") { asked = .uninstall }.buttonStyle(Pill(quiet: true, danger: true)) }
             }
         }
-        .disabled(model.busy != nil)
-        .card(18)
     }
 
     private func word(_ v: PluginVerb) -> String { switch v { case .enable: "Réactiver"; case .disable: "Désactiver"; case .update: "Mettre à jour"; case .uninstall: "Désinstaller" } }
@@ -146,6 +151,10 @@ private struct PluginInstallCard: View {
     @State private var project = false
 
     var body: some View {
+        Pinned { about } foot: { foot }.disabled(model.busy != nil)
+    }
+
+    private var about: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top) { ScoreTile(score: entry.score?.total, size: 44); VStack(alignment: .leading, spacing: 1) { Heading(entry.label); Small([entry.author, entry.market].compactMap { $0 }.joined(separator: " · ")) } }
             Text(entry.description ?? "Sans description").font(.body(14)).foregroundStyle(Color.ink).wraps()
@@ -154,16 +163,18 @@ private struct PluginInstallCard: View {
             Small("Commande lancée")
             CodeBox(entry.command + (entry.agent == "claude-code" ? " --scope " + (project ? "project" : "user") : ""))
             if model.state.project != nil, entry.agent == "claude-code" { Toggle("Seulement dans le projet ouvert", isOn: $project).toggleStyle(.checkbox).font(.body(14)).foregroundStyle(Color.ink) }
-            if asking {
-                ConfirmBox(text: "Un plugin peut contenir des hooks, qui s’exécutent sans vous demander. Installer \(entry.label) pour \(model.state.agentName(entry.agent)) ?", verb: "Installer") { asking = false; model.perform(.installPlugin(id: entry.id, title: entry.label, project: project, force: false)) } cancel: { asking = false }
-            } else {
-                Flow(spacing: 8) {
-                    Button("Installer…") { asking = true }.buttonStyle(Pill())
-                    if let link = entry.page { Button("Voir la source", systemImage: "arrow.up.right") { openURL(link) }.buttonStyle(Pill(quiet: true)) }
-                }
+        }
+        .card(18)
+    }
+
+    @ViewBuilder private var foot: some View {
+        if let busy = model.busy { Working(text: busy.text) } else if asking {
+            ConfirmBox(text: "Un plugin peut contenir des hooks, qui s’exécutent sans vous demander. Installer \(entry.label) pour \(model.state.agentName(entry.agent)) ?", verb: "Installer") { asking = false; model.perform(.installPlugin(id: entry.id, title: entry.label, project: project, force: false)) } cancel: { asking = false }
+        } else {
+            Flow(spacing: 8) {
+                Button("Installer…") { asking = true }.buttonStyle(Pill())
+                if let link = entry.page { Button("Voir la source", systemImage: "arrow.up.right") { openURL(link) }.buttonStyle(Pill(quiet: true)) }
             }
         }
-        .disabled(model.busy != nil)
-        .card(18)
     }
 }

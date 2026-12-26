@@ -212,7 +212,6 @@
         mobile: { kw: ['mobile e2e', 'widgettester'] }
       },
       needs: {
-        qa: { kw: ['qa', 'github issues'] },
         ab: { kw: ['a/b', 'ab-testing', 'experiment'] },
         secu: { cats: ['securite'], kw: ['=security'] }
       }
@@ -331,8 +330,7 @@
       },
       needs: {
         shop: { kw: ['storefront', 'cart', '=admin', 'customer'] },
-        intl: { kw: ['cross-border', 'international', 'markets'] },
-        upgrade: { kw: ['upgrade-stripe', 'api versions'] }
+        intl: { kw: ['cross-border', 'international', 'markets'] }
       }
     },
     methode: {

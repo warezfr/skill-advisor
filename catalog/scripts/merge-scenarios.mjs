@@ -19,6 +19,10 @@ const OUT = args[1] === '--out' && args[2] ? path.resolve(args[2]) : null;
 const read = (f) => fs.readFileSync(path.join(SNAP, f), 'utf8');
 const rd = (f) => JSON.parse(read(f));
 const base = rd('base-catalog.json'), search = rd('base-search.json'), cand = rd('candidats.json'), control = rd('controle.json'), review = rd('relecture.json');
+// Skills que leur dépôt ne contient plus (gone.mjs) : ni notés, ni cherchables, ni proposés.
+const lost = new Set(rd('disparus.json').gone);
+for (const id of lost) { delete base.skills[id]; delete search.details[id]; }
+search.items = search.items.filter((r) => !lost.has(r[0]));
 const scenarios = read('scenarios.tsv').trim().split(/\r?\n/).map((l) => { const [id, , , goal] = l.split('\t'); return { id, goal }; });
 
 // Catégorie d'un scénario : celle de son objectif (première catégorie « base » de MAP dans prototype/src/reco.js).
@@ -38,7 +42,7 @@ const categoryOf = (sc) => {
 const GREEN = new Set(['vert', 'vert-remarques']);
 const byId = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 // Ajouts : contrôle complet et vert. Orange, rouge, partiel ou non contrôlé : pas ajouté.
-const added = [...new Set([...cand.nouveaux, ...cand.notesNouvelles])].filter((id) => !base.skills[id] && control[id]?.complet && GREEN.has(control[id].verdict)).sort(byId);
+const added = [...new Set([...cand.nouveaux, ...cand.notesNouvelles])].filter((id) => !lost.has(id) && !base.skills[id] && control[id]?.complet && GREEN.has(control[id].verdict)).sort(byId);
 const fiches = {};
 for (const id of Object.keys(base.skills)) {
   const s = structuredClone(cand.skills[id]);
@@ -101,6 +105,8 @@ const categories = base.categories.map((c) => {
 
 const catalog = {
   generatedAt: cand.generatedAt, source: base.source, weights: base.weights, totalSkillsListed: base.totalSkillsListed,
+  // Lu aussi par le moteur (app/lib/catalog.mjs) : une base en ligne liste encore ces skills.
+  gone: [...lost],
   counts: { categories: categories.length, skills: Object.keys(fiches).length, avecAvertissementEleve: Object.values(fiches).filter((s) => s.warnings.some((w) => w.level === 'eleve')).length },
   categories, skills: fiches,
 };
@@ -118,6 +124,7 @@ const date = (d) => d.slice(0, 10).split('-').reverse().join('/');
 const md = markdown(catalog, 'Base du ' + date(catalog.generatedAt) + '. Fichier généré par `catalog/scripts/merge-scenarios.mjs` à partir de `catalog/' + path.basename(SNAP) + '/`, ne pas modifier à la main.', [
   'Les ' + added.length + ' skills ajoutés ont été contrôlés en entier (lecture statique, rien n’est exécuté) ; aucun verdict orange ou rouge n’est ajouté. Pour eux, au plus 3 auditeurs de skills.sh sont lisibles, sans détail.',
   'Les audits des ' + Object.keys(base.skills).length + ' fiches d’origine n’ont pas été rafraîchis.',
+  lost.size + ' skills listés par skills.sh ne sont plus dans leur dépôt (vérifié le ' + date(rd('disparus.json').checkedAt) + ') : ils sont écartés.',
   'Dans la recherche, les installations des skills non notés datent du ' + date(search.generatedAt) + '.',
 ]);
 

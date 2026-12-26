@@ -27,6 +27,8 @@ public actor Engine {
     private var process: Process?
     /// Le moteur lit la fin de ce tuyau : il se ferme avec l'application, même après un plantage, et le moteur s'arrête.
     private var lifeline: Pipe?
+    /// Fin du journal du moteur : le détail brut d'un échec s'y trouve, jamais dans ses réponses.
+    private let journal = OSAllocatedUnfairLock(initialState: "")
 
     public init() {}
 
@@ -48,11 +50,12 @@ public actor Engine {
             let data = handle.availableData
             if data.isEmpty { handle.readabilityHandler = nil; feed.finish() } else { feed.yield(data) }
         }
-        let trouble = OSAllocatedUnfairLock(initialState: "")
+        let trouble = journal
+        trouble.withLock { $0 = "" }
         err.fileHandleForReading.readabilityHandler = { handle in
             let data = handle.availableData
             if data.isEmpty { handle.readabilityHandler = nil; return }
-            trouble.withLock { $0 = String(($0 + String(decoding: data, as: UTF8.self)).suffix(2000)) }
+            trouble.withLock { $0 = String(($0 + String(decoding: data, as: UTF8.self)).suffix(20_000)) }
         }
         p.terminationHandler = { _ in onExit() }
         do { try p.run() } catch {
@@ -73,6 +76,17 @@ public actor Engine {
         }
         let detail = trouble.withLock { $0 }.split(separator: "\n").last.map(String.init)
         throw EngineError(code: "START", message: "Le moteur de Skill Advisor n’a pas démarré." + (detail.map { " " + $0 } ?? ""))
+    }
+
+    /// Détail technique du dernier échec noté pour ce skill, ou sous ce code d'erreur.
+    public func detail(for key: String) -> String? { Self.detail(for: key, in: journal.withLock { $0 }) }
+
+    /// Le moteur écrit « [serveur] nom : texte brut », sur une ou plusieurs lignes.
+    static func detail(for key: String, in journal: String) -> String? {
+        guard let start = journal.range(of: "[serveur] \(key) : ", options: .backwards) else { return nil }
+        let rest = journal[start.upperBound...]
+        let text = rest[..<(rest.range(of: "\n[serveur] ")?.lowerBound ?? rest.endIndex)].trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? nil : String(text.prefix(1500))
     }
 
     public func stop() {

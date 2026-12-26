@@ -11,6 +11,8 @@ struct McpView: View {
     @State private var entry: String?
     @State private var picked: Set<String> = []
     @State private var limit = 40
+    @State private var removing = false
+    @State private var keep = true
 
     enum Filter: String, CaseIterable {
         case all = "Tous", on = "Actifs", off = "Désactivés", differs = "Réglages différents"
@@ -29,9 +31,6 @@ struct McpView: View {
     var body: some View {
         let total = model.mcpCatalog?.servers.count
         Page(title: "Serveurs MCP", detail: mine.list.count.of("installé", "installés") + (total.map { ", \($0.grouped) au catalogue" } ?? "")) {
-            if !catalog, !picked.isEmpty {
-                Button("Sauvegarder la sélection", systemImage: "archivebox") { model.perform(.backupServers(mine.list.filter { picked.contains($0.id) }.map(\.ref), secrets: false)) }.buttonStyle(Pill()).disabled(model.busy != nil)
-            }
         } content: {
             HStack {
                 Filters(options: [(false, "Installés \(mine.list.count)"), (true, "Catalogue" + (total.map { " \($0.grouped)" } ?? ""))], pick: $catalog)
@@ -39,11 +38,12 @@ struct McpView: View {
                 Spacer()
                 SearchField(prompt: "Chercher un serveur", text: $query).frame(minWidth: 150, maxWidth: 240)
             }
-            Split {
+            Split(pinned: (catalog ? entry : open) != nil) {
                 LazyVStack(alignment: .leading, spacing: 2) {
                     if catalog { catalogList } else { installedList }
                 }
                 .card(10)
+                if !catalog, !selection.isEmpty { bulk }
             } detail: {
                 if catalog {
                     if let e = model.mcpCatalog?.servers.first(where: { $0.id == entry }) { McpInstallCard(entry: e).id(e.id) } else { hint("Installer un serveur", "Choisissez un serveur pour voir sa commande exacte, ses variables et les agents où l’installer.") }
@@ -54,13 +54,40 @@ struct McpView: View {
         }
         .onChange(of: model.planner.openServer, initial: true) { arrive() }
         .onChange(of: query) { limit = 40 }
-        .onChange(of: model.state.mcp) { picked.formIntersection(mine.list.map(\.id)) }
+        .onChange(of: model.state.mcp) { picked.formIntersection(mine.list.map(\.id)); removing = false }
     }
 
-    /// Arrivée depuis une recommandation du Conseil.
+    private var selection: [McpServer] { mine.list.filter { picked.contains($0.id) } }
+
+    /// Les gestes sur plusieurs serveurs à la fois.
+    private var bulk: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if removing {
+                ConfirmBox(text: "\(selection.map(\.name).listed) : retirés de tous vos agents.", keep: ("Garder une sauvegarde", $keep), verb: "Retirer", destructive: true) {
+                    removing = false; model.perform(.removeServers(selection.map(\.ref), backup: keep))
+                } cancel: { removing = false }
+            } else {
+                HStack(spacing: 8) {
+                    Text(selection.count.of("serveur choisi", "serveurs choisis")).font(.title(14.5)).foregroundStyle(Color.ink)
+                    Spacer()
+                    Button("Sauvegarder") { model.perform(.backupServers(selection.map(\.ref), secrets: false)) }.buttonStyle(Pill(quiet: true))
+                    let on = selection.filter(\.isOn)
+                    if on.isEmpty { Button("Réactiver") { model.perform(.switchServers(selection.map(\.ref), on: true)) }.buttonStyle(Pill(quiet: true)) } else {
+                        Button("Désactiver") { model.perform(.switchServers(on.map(\.ref), on: false)) }.buttonStyle(Pill(quiet: true))
+                    }
+                    Button("Retirer…") { keep = true; removing = true }.buttonStyle(Pill(quiet: true, danger: true))
+                }
+                .disabled(model.busy != nil)
+            }
+        }
+        .card(14)
+    }
+
+    /// Arrivée depuis une recommandation du Conseil, ou depuis un agent.
     private func arrive() {
         guard let id = model.planner.openServer else { return }
         model.planner.openServer = nil
+        if mine.list.contains(where: { $0.id == id }) { catalog = false; filter = .all; query = ""; open = id; return }
         catalog = true; entry = id
         query = model.mcpCatalog?.servers.first { $0.id == id }?.name ?? ""
     }
@@ -105,42 +132,66 @@ private struct McpDetail: View {
     @State private var keep = true
     @State private var secrets = false
     @State private var agents: Set<String> = []
-    private enum Ask { case remove, backup, copy }
+    private enum Ask: Equatable { case remove, removeFrom(String), backup, copy, edit }
 
     /// Agents où ce serveur n'est pas encore.
     private var others: [McpInventory.Host] { (model.state.mcp.agents ?? []).filter { $0.error == nil && $0.scope != "project" && server.ag?[$0.id] == nil } }
 
     var body: some View {
+        if asking == .edit {
+            // Le formulaire prend toute la place : il défile seul.
+            ScrollView { McpEditor(server: server) { asking = nil }.padding(.bottom, 26) }.scrollBounceBehavior(.basedOnSize).disabled(model.busy != nil)
+        } else { Pinned { about } foot: { foot }.disabled(model.busy != nil) }
+    }
+
+    private var about: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack { Heading(server.name); Spacer(); Tag(server.isOn ? "Actif" : "Désactivé", server.isOn ? .ok : .plain) }
             Small(server.url == nil ? "Ce que l’agent lance" : "Ce que l’agent appelle")
             CodeBox(server.target)
-            ForEach((server.ag ?? [:]).keys.sorted(), id: \.self) { id in
-                ForEach(Array((server.ag?[id] ?? []).enumerated()), id: \.offset) { _, place in
-                    HStack(alignment: .top) {
-                        VStack(alignment: .leading, spacing: 1) { Text(model.state.agentName(id)).font(.title(14)).foregroundStyle(Color.ink); Small(place.path.map(model.tilde) ?? "") }
-                        Spacer(minLength: 4)
-                        if place.same == false { Tag("Différent", .warn) }
-                    }
-                }
-            }
+            Small("Chez vos agents")
+            ForEach(hosts, id: \.self) { host($0) }
             if !server.variables.isEmpty { Small("Variables lues"); Flow { ForEach(server.variables, id: \.self) { Tag($0, symbol: "key") } } }
-            switch asking {
-            case .remove:
-                ConfirmBox(text: "\(server.name) sera retiré de : \((server.ag ?? [:]).keys.sorted().map(model.state.agentName).listed).", keep: ("Garder une sauvegarde", $keep), verb: "Retirer", destructive: true) { asking = nil; model.perform(.removeServer(server.ref, backup: keep)) } cancel: { asking = nil }
-            case .backup:
-                ConfirmBox(text: secrets ? "Le fichier contiendra vos valeurs secrètes. Gardez-le pour vous." : "Les valeurs secrètes sont remplacées par le nom de leur variable.", keep: ("Inclure les valeurs secrètes", $secrets), verb: "Sauvegarder") { asking = nil; model.perform(.backupServers([server.ref], secrets: secrets)) } cancel: { asking = nil }
-            case .copy: copy
-            case nil:
-                Flow(spacing: 8) {
-                    if !others.isEmpty { Button("Copier vers un autre agent") { secrets = false; agents = []; asking = .copy }.buttonStyle(Pill()) }
-                    Button("Sauvegarder") { secrets = false; asking = .backup }.buttonStyle(Pill(quiet: true))
-                    Button("Retirer") { keep = true; asking = .remove }.buttonStyle(Pill(quiet: true, danger: true))
-                }
+        }
+        .card(18)
+    }
+
+    @ViewBuilder private var foot: some View {
+        switch asking {
+        case .remove:
+            ConfirmBox(text: "\(server.name) sera retiré de : \((server.ag ?? [:]).keys.sorted().map(model.state.agentName).listed).", keep: ("Garder une sauvegarde", $keep), verb: "Retirer", destructive: true) { asking = nil; model.perform(.removeServer(server.ref, backup: keep)) } cancel: { asking = nil }
+        case .removeFrom(let id):
+            ConfirmBox(text: "\(server.name) sera retiré de \(model.state.agentName(id)). Les autres agents le gardent.", keep: ("Garder une sauvegarde", $keep), verb: "Retirer", destructive: true) { asking = nil; model.perform(.removeServer(server.ref, backup: keep, agents: [id])) } cancel: { asking = nil }
+        case .edit: EmptyView()
+        case .backup:
+            ConfirmBox(text: secrets ? "Le fichier contiendra vos valeurs secrètes. Gardez-le pour vous." : "Les valeurs secrètes sont remplacées par le nom de leur variable.", keep: ("Inclure les valeurs secrètes", $secrets), verb: "Sauvegarder") { asking = nil; model.perform(.backupServers([server.ref], secrets: secrets)) } cancel: { asking = nil }
+        case .copy: copy
+        case nil:
+            Flow(spacing: 8) {
+                Button("Modifier…") { asking = .edit }.buttonStyle(Pill())
+                if !others.isEmpty { Button("Copier vers un autre agent") { secrets = false; agents = []; asking = .copy }.buttonStyle(Pill(quiet: true)) }
+                Button("Sauvegarder") { secrets = false; asking = .backup }.buttonStyle(Pill(quiet: true))
+                Button(hosts.count > 1 ? "Retirer partout…" : "Retirer…") { keep = true; asking = .remove }.buttonStyle(Pill(quiet: true, danger: true))
             }
         }
-        .disabled(model.busy != nil)
-        .card(18)
+    }
+
+    private var hosts: [String] { (server.ag ?? [:]).keys.sorted() }
+
+    /// Un agent : interrupteur, fichier de réglages, retrait chez lui seul.
+    private func host(_ id: String) -> some View {
+        let places = server.ag?[id] ?? [], path = places.compactMap(\.path).first
+        return HStack(alignment: .top, spacing: 6) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(model.state.agentName(id)).font(.title(14)).foregroundStyle(Color.ink)
+                Small(path.map(model.tilde) ?? "")
+                if places.contains(where: { $0.same == false }) { Small("Réglages différents des autres") }
+            }
+            Spacer(minLength: 4)
+            if let path { SmallButton(title: "Ouvrir les réglages de \(model.state.agentName(id))", symbol: "doc.text") { Panels.edit(path) } }
+            if hosts.count > 1 { SmallButton(title: "Retirer de \(model.state.agentName(id))", symbol: "minus") { keep = true; asking = .removeFrom(id) } }
+            Switch(label: "Actif chez \(model.state.agentName(id))", on: server.isOn(id)) { model.perform(.switchServer(server.ref, on: $0, agents: [id])) }.padding(.top, 2)
+        }
     }
 
     private var copy: some View {
@@ -171,6 +222,10 @@ struct McpInstallCard: View {
     private var chosen: Set<String> { agents ?? Set(hosts.first { $0.id == "claude-code" }.map { [$0.id] } ?? hosts.prefix(1).map(\.id)) }
 
     var body: some View {
+        Pinned { about } foot: { foot }.disabled(model.busy != nil)
+    }
+
+    private var about: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top) { ScoreTile(score: entry.score?.total, size: 44); VStack(alignment: .leading, spacing: 1) { Heading(entry.name); Small(entry.sourceText + (entry.stars.map { " · \($0.grouped) étoiles" } ?? "")) } }
             if let d = entry.description { Text(d).font(.body(14)).foregroundStyle(Color.ink).wraps() }
@@ -188,9 +243,13 @@ struct McpInstallCard: View {
                 if let d = v.description, !d.isEmpty { Small(d) }
             }
             if !entry.variables.isEmpty { Small("Laissé vide, l’agent lira la variable du même nom. Une valeur saisie est écrite dans les réglages de l’agent, sur cette machine.") }
-            if let reply {
-                Text(reply.text).font(.title(14)).foregroundStyle(reply.done ? Tone.ok.ink : Tone.warn.ink).wraps().textSelection(.enabled)
-            }
+        }
+        .card(18)
+    }
+
+    @ViewBuilder private var foot: some View {
+        if let reply { Text(reply.text).font(.title(14)).foregroundStyle(reply.done ? Tone.ok.ink : Tone.warn.ink).wraps().textSelection(.enabled) }
+        if let busy = model.busy { Working(text: busy.text) } else {
             Flow(spacing: 8) {
                 if reply?.held != nil { Button("Installer malgré tout") { install(force: true) }.buttonStyle(Pill(danger: true)) } else if reply?.isPresent == true { Button("Remplacer") { install(replace: true) }.buttonStyle(Pill(quiet: true)) } else {
                     Button("Installer dans " + chosen.count.of("agent", "agents")) { install() }.buttonStyle(Pill()).disabled(chosen.isEmpty)
@@ -198,8 +257,6 @@ struct McpInstallCard: View {
                 if let link = entry.page { Button("Voir la source", systemImage: "arrow.up.right") { openURL(link) }.buttonStyle(Pill(quiet: true)) }
             }
         }
-        .disabled(model.busy != nil)
-        .card(18)
     }
 
     private func install(replace: Bool = false, force: Bool = false) {
@@ -212,5 +269,80 @@ struct McpInstallCard: View {
             if r.done { values = [:] }
             model.adopt(r.state)
         }
+    }
+}
+
+/// Modifier un serveur sur place. Une valeur secrète reste cachée : un champ laissé vide la garde.
+private struct McpEditor: View {
+    @Environment(AppModel.self) private var model
+    var server: McpServer
+    var close: () -> Void
+    /// Un agent, ou tous.
+    @State private var agent: String?
+    @State private var draft: McpDraft
+    @State private var keep = true
+
+    init(server: McpServer, close: @escaping () -> Void) {
+        self.server = server
+        self.close = close
+        // Des réglages différents se modifient un agent à la fois : les mêmes arguments partout effaceraient l'écart.
+        let first = server.differs == true ? server.ag?.keys.sorted().first : nil
+        _agent = State(initialValue: first)
+        _draft = State(initialValue: McpDraft(server.settings(of: first)))
+    }
+
+    var body: some View {
+        let ids = (server.ag ?? [:]).keys.sorted()
+        VStack(alignment: .leading, spacing: 12) {
+            Heading("Modifier \(server.name)")
+            if ids.count > 1 {
+                Small("Modifier chez")
+                Flow {
+                    if server.differs != true { Chip(text: "Tous", on: agent == nil) { pick(nil) } }
+                    ForEach(ids, id: \.self) { id in Chip(text: model.state.agentName(id), on: agent == id) { pick(id) } }
+                }
+            }
+            if draft.isRemote { InputField(label: "Adresse", prompt: "https://", text: $draft.url) } else {
+                InputField(label: "Commande", prompt: "npx", text: $draft.command)
+                if draft.canEditArgs {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Arguments, un par ligne").font(.body(13)).foregroundStyle(Color.inkSoft)
+                        TextField("Arguments", text: $draft.args, prompt: Text("Aucun").foregroundStyle(Color.inkSoft), axis: .vertical)
+                            .textFieldStyle(.plain).labelsHidden().font(.code()).foregroundStyle(Color.ink).lineLimit(2...12)
+                            .padding(12).background(Color.soft, in: .rect(cornerRadius: 14, style: .continuous))
+                        if draft.args.contains(McpSettings.mask) { Small("•••• cache une valeur secrète. Laissez-le pour la garder.") }
+                    }
+                } else { Small("Les arguments de ce serveur se modifient dans son fichier de réglages.") }
+            }
+            Small(draft.isRemote ? "En-têtes" : "Variables")
+            ForEach($draft.lines) { $line in
+                HStack(alignment: .bottom, spacing: 6) {
+                    if line.isNew {
+                        VStack(spacing: 6) {
+                            InputField(label: "Nom", prompt: draft.isRemote ? "X-Api-Key" : "API_KEY", text: $line.name)
+                            InputField(label: "Valeur", prompt: "Valeur", text: $line.value)
+                        }
+                    } else { InputField(label: line.name, prompt: line.isSecret ? "Valeur gardée" : "Vide", text: $line.value, secret: line.isSecret) }
+                    SmallButton(title: "Retirer \(line.name)", symbol: "minus") { draft.lines.removeAll { $0.id == line.id } }.padding(.bottom, 5)
+                }
+            }
+            Button(draft.isRemote ? "Ajouter un en-tête" : "Ajouter une variable", systemImage: "plus") { draft.addLine() }.buttonStyle(Pill(quiet: true, height: 32))
+            Toggle("Garder une sauvegarde", isOn: $keep).toggleStyle(.checkbox).font(.body(14)).foregroundStyle(Color.ink)
+            Flow(spacing: 8) {
+                Button("Enregistrer") {
+                    guard let patch = draft.patch else { return }
+                    model.perform(.editServer(server.ref, patch, agents: agent.map { [$0] }, backup: keep))
+                    close()
+                }
+                .buttonStyle(Pill()).disabled(draft.patch == nil)
+                Button("Annuler", action: close).buttonStyle(Pill(quiet: true)).keyboardShortcut(.cancelAction)
+            }
+        }
+        .card(18)
+    }
+
+    private func pick(_ id: String?) {
+        agent = id
+        draft = McpDraft(server.settings(of: id))
     }
 }

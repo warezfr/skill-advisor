@@ -101,6 +101,8 @@ function fakeLib() {
     async mcpDisable(a) { log.push(['mcpDisable', a]); maybeThrow([a.name]); return { done: [{ agent: 'cursor', mcpId: 'cursor' }], failed: [] }; },
     async mcpEnable(a) { log.push(['mcpEnable', a]); maybeThrow([a.name]); return { done: [], failed: [] }; },
     async mcpRemove(a) { log.push(['mcpRemove', a]); maybeThrow([a.name]); return { removed: [], failed: [], backups: [] }; },
+    async mcpEdit(a) { log.push(['mcpEdit', a]); return { done: [{ agent: 'cursor', mcpId: 'cursor' }], failed: [], backups: [] }; },
+    async resetAgent(a) { log.push(['resetAgent', a]); return { skills: { removed: [], backups: [], failed: [] }, mcp: { removed: ['x'], backups: [], failed: [] } }; },
     async mcpBackup(a) { log.push(['mcpBackup', a]); return { backup: { id: '20261116-100000-mcp-github', kind: 'mcp' }, failed: [] }; },
     async mcpApply(a) { log.push(['mcpApply', a]); return { applied: [], skipped: [], failed: [], backups: [], warnings: [] }; },
     async pluginCatalog() { return { generatedAt: '2026-11-16T00:00:00Z', plugins: [{ id: 'x@claude-plugins-official' }] }; },
@@ -1574,6 +1576,19 @@ test('catalogue : la variable CATALOG_URL sert d\'adresse par défaut', async ()
     if (old === undefined) delete process.env.CATALOG_URL; else process.env.CATALOG_URL = old;
     s.close(); clearCatalogCache();
   }
+});
+
+test('modifier un serveur MCP, remettre un agent à zéro : corps contrôlés', async () => {
+  const at = (n) => lib.log.filter((l) => l[0] === n).at(-1)[1];
+  let r = await api('POST', '/api/mcp/edit', { body: { name: 'github', agents: ['cursor'], set: { env: { A: '1' } }, backup: true, home: '/x' } });
+  assert.equal(r.status, 200, r.text);
+  assert.ok(r.json.state);
+  assert.deepEqual(at('mcpEdit'), { name: 'github', scope: 'global', agents: ['cursor'], set: { env: { A: '1' } }, backup: true });
+  assert.equal((await api('POST', '/api/mcp/edit', { body: { name: 'github' } })).status, 400);
+  r = await api('POST', '/api/agents/reset', { body: { id: 'cursor', mcp: true } });
+  assert.equal(r.status, 200, r.text);
+  assert.deepEqual(at('resetAgent'), { agent: 'cursor', skills: false, mcp: true, backup: false });
+  assert.equal((await api('POST', '/api/agents/reset', { body: { id: '../x', mcp: true } })).status, 400);
 });
 
 test('serveurs MCP : disable, enable, remove, backup, apply, restore, et contrôles des corps', async () => {

@@ -41,6 +41,110 @@ struct OtherGesturesTests {
         }
     }
 
+    @Test("Installer dépôt par dépôt : l’avancement se suit, et un échec dit sa cause sans arrêter les autres")
+    @MainActor func installByBatch() async throws {
+        try await withEngine { client, _ in
+            let boite = "https://gitlab.com/acme/boite", parti = "https://gitlab.com/acme/parti"
+            let orders = [(boite, "notes-de-version"), (parti, "ailleurs"), (boite, "retire-depuis"), (boite, "revue-api")].map { SkillOrder(id: $0.1, source: $0.0, name: $0.1) }
+            var seen: [String] = [], fates: [String: InstallFate] = [:]
+            let left = try await client.install(orders, agents: ["claude-code"], project: false,
+                                                begin: { seen.append("\($0.done)/\($0.total) \($0.source.suffix(5))"); return true }, settle: { new, _ in fates.merge(new) { $1 } })
+            #expect(left.isEmpty && seen == ["0/4 boite", "3/4 parti"])
+            #expect(fates["notes-de-version"] == .installed && fates["revue-api"] == .installed)
+            guard case .failed(let gone) = fates["retire-depuis"], case .failed(let repo) = fates["ailleurs"] else { Issue.record("deux échecs attendus : \(fates)"); return }
+            #expect(gone.cause == .gone && !gone.canRetry && gone.available.sorted() == ["notes-de-version", "plan-de-test", "revue-api"])
+            #expect(repo.cause == .repository && !repo.message.contains("terminal"), "\(repo.message)")
+
+            let stopped = try await client.install([orders[1], orders[3]], agents: ["claude-code"], project: false, begin: { $0.done == 0 }, settle: { _, _ in })
+            #expect(stopped.map(\.name) == ["revue-api"])
+        }
+    }
+
+    @Test("Modifier un serveur : une valeur secrète non touchée reste, et l’annulation remet tout")
+    func editServer() async throws {
+        try await withEngine { client, home in
+            let s = try #require(try await client.state().mcp.list.first { $0.name == "github" })
+            let file = home + "/.cursor/mcp.json", before = try String(contentsOfFile: file, encoding: .utf8)
+            let other = try #require(["claude-code", "cursor"].first { s.ag?[$0]?.first?.view != nil })
+            #expect(s.settings(of: other).args != s.args)
+            var draft = McpDraft(s.settings(of: "cursor"))
+            #expect(draft.patch == nil && draft.lines.first?.isSecret == true)
+            draft.args = draft.args.replacing("2.0.0", with: "2.1.0")
+            draft.addLine(); draft.lines[1].name = "GITHUB_TOOLSETS"; draft.lines[1].value = "issues"
+            let r = await client.perform(.editServer(s.ref, try #require(draft.patch), agents: ["cursor"], backup: true))
+            #expect(!r.failed && r.text.contains("Cursor"), "\(r.text)")
+            let after = try String(contentsOfFile: file, encoding: .utf8)
+            #expect(after.contains("github-mcp-server:2.1.0") && after.contains("GITHUB_TOOLSETS") && after.contains("faux-secret-pour-essai-2"))
+            let back = await client.perform(try #require(r.undo).gesture)
+            #expect(!back.failed, "\(back.text)")
+            #expect(try !String(contentsOfFile: file, encoding: .utf8).contains("GITHUB_TOOLSETS") && before.contains("faux-secret-pour-essai-2"))
+
+            // Un seul agent à la fois, puis plusieurs serveurs d'un coup.
+            let off = await client.perform(.switchServer(s.ref, on: false, agents: ["cursor"]))
+            let now = try #require(off.state?.mcp.list.first { $0.name == "github" })
+            #expect(!now.isOn("cursor") && now.isOn("claude-code"), "\(off.text)")
+            let pair = try #require(off.state).mcp.list.filter { $0.name != "github" }.map(\.ref)
+            let gone = await client.perform(.removeServers(pair, backup: true))
+            #expect(gone.state?.mcp.list.map(\.name) == ["github"], "\(gone.text)")
+            let all = await client.perform(try #require(gone.undo).gesture)
+            #expect(all.state?.mcp.list.count == 3, "\(all.text)")
+        }
+    }
+
+    @Test("Brouillon d’un serveur : seuls les changements partent, jamais un masque")
+    func draft() {
+        let settings = McpSettings(command: "npx", args: ["-y", "x", "--token", "••••"], env: ["LOG": "info", "KEY": "••••"])
+        var d = McpDraft(settings)
+        #expect(d.patch == nil)
+        d.command = "uvx"
+        d.lines.removeAll { $0.name == "LOG" }
+        #expect(d.patch?.fields == ["command": "uvx", "env": .object(["LOG": .null])])
+        d.lines[0].value = "faux-neuf"
+        #expect(d.patch?.fields["env"] == .object(["LOG": .null, "KEY": "faux-neuf"]))
+        d.args += "\n--verbose\n"
+        #expect(d.patch?.fields["args"] == ["-y", "x", "--token", "••••", "--verbose"])
+        var remote = McpDraft(McpSettings(url: "https://a.dev/mcp", headers: ["Authorization": "••••"]))
+        #expect(remote.isRemote && remote.patch == nil)
+        remote.url = "https://b.dev/mcp"
+        #expect(remote.patch?.fields == ["url": "https://b.dev/mcp"])
+        #expect(!McpDraft(McpSettings(command: "sh", args: ["-c", "a\nb"])).canEditArgs)
+    }
+
+    @Test("Le détail d’un échec se lit dans le journal du moteur")
+    func journal() {
+        let log = "[serveur] docx : vieux\n[serveur] pdf : fatal: un\n  deux\n[serveur] docx : fatal: neuf\n"
+        #expect(Engine.detail(for: "pdf", in: log) == "fatal: un\n  deux")
+        #expect(Engine.detail(for: "docx", in: log) == "fatal: neuf")
+        #expect(Engine.detail(for: "autre", in: log) == nil)
+    }
+
+    @Test("Remettre un agent à zéro : skills et serveurs, chez lui seulement, puis restaurer")
+    func resetAgent() async throws {
+        try await withEngine { client, home in
+            let cursor = try String(contentsOfFile: home + "/.cursor/mcp.json", encoding: .utf8)
+            func folders() throws -> [String] { try FileManager.default.contentsOfDirectory(atPath: home + "/.claude/skills").sorted() }
+            let before = try folders()
+            let r = await client.perform(.resetAgent(id: "claude-code", name: "Claude Code", skills: true, servers: true, backup: true))
+            #expect(!r.failed, "\(r.text)")
+            let s = try #require(r.state)
+            #expect(!s.mine.contains { $0.ag?["claude-code"] != nil && $0.kind != "plugin" } && !s.mcp.list.contains { $0.ag?["claude-code"] != nil })
+            #expect(s.plugins.list.count == 3)
+            #expect(try String(contentsOfFile: home + "/.cursor/mcp.json", encoding: .utf8) == cursor)
+            // Le skill à risque attend un second accord ; il n'empêche pas les autres de revenir.
+            let first = await client.perform(try #require(r.undo).gesture)
+            #expect(first.failed && first.text.contains("risky-installer"), "\(first.text)")
+            // docx est un lien cassé : rien à sauvegarder, et c'est dit dès la remise à zéro.
+            #expect(r.text.contains("docx : lien cassé"), "\(r.text)")
+            #expect(try folders() == before.filter { $0 != "risky-installer" && $0 != "docx" }, "\(first.text)")
+            let back = await client.perform(try #require(first.undo).gesture)
+            #expect(!back.failed, "\(back.text)")
+            #expect(try folders() == before.filter { $0 != "docx" })
+            #expect(back.state?.mcp.list.contains { $0.ag?["claude-code"] != nil } == true, "\(back.text)")
+            // Le dossier partagé ne se vide pas au nom d'un seul agent.
+            #expect(await client.perform(.resetAgent(id: "cursor", name: "Cursor", skills: true, servers: true, backup: true)).failed)
+        }
+    }
+
     @Test("Installer un serveur du catalogue : la valeur saisie va dans les réglages, pas dans la réponse affichée")
     func installServer() async throws {
         try await withEngine { client, home in

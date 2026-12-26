@@ -158,7 +158,7 @@ Skill Advisor knows 78 agents and finds the ones installed on your machine. Choo
 
 ### 8. Search, in light or dark
 
-"Recherche" (Search) looks among 1,862 skills, with filters by project type, installs and warnings. The screen shows the date and the source of the base: "Base du 24/12/2026 · copie fournie" means the copy shipped with the application. The moon button switches to the dark theme.
+"Recherche" (Search) looks among 1,674 skills, with filters by project type, installs and warnings. The screen shows the date and the source of the base: "Base du 24/12/2026 · copie fournie" means the copy shipped with the application. The moon button switches to the dark theme.
 
 | Search | Dark theme |
 |---|---|
@@ -199,8 +199,8 @@ The 11 rules look for: download-and-run commands, hidden code, prompt injection,
 
 ## The catalogue
 
-- 618 rated skills in 16 project types feed the advice. Each has a score, an install count, the stars of its repository and its warnings. A warning never removes a skill from the list: it is shown, and you decide.
-- The search covers 1,862 of the 92,899 skills listed by skills.sh: the most installed ones, plus the ones picked for the scenarios.
+- 601 rated skills in 16 project types feed the advice. Each has a score, an install count, the stars of its repository and its warnings. A warning never removes a skill from the list: it is shown, and you decide.
+- The search covers 1,674 of the 92,899 skills listed by skills.sh: the most installed ones, plus the ones picked for the scenarios.
 - The base is a copy dated 24 December 2026, shipped with the application.
 - Read it here: [catalog/CATALOGUE.md](catalog/CATALOGUE.md) (in French). Raw data: [catalog/catalog.json](catalog/catalog.json).
 

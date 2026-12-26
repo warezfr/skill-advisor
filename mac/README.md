@@ -11,6 +11,11 @@ lui parle sur `127.0.0.1`, et l'arrête quand elle quitte. Toutes les règles de
 | `Support` | Info.plist, icône, police Outfit (licence SIL OFL, `Fonts/OFL.txt`), et le module qui arrête le moteur avec l'application. |
 | `Tests` | Tests unitaires, et tests du vrai moteur sur un dossier personnel jetable. |
 
+Ce qui se gère depuis l'application : les skills (activer ou couper chez un seul agent, mettre à jour, désinstaller), les serveurs
+MCP (modifier, couper, copier, retirer, un par un ou à plusieurs), les plugins et les agents (remettre à zéro, retirer de la liste).
+Un retrait propose toujours une sauvegarde ; les commandes des plugins sont montrées avant d'être lancées. Une installation avance
+dépôt par dépôt, et un échec dit sa raison.
+
 Le conseil et la recherche ne sont pas réécrits en Swift : l'application exécute les fichiers de l'interface web
 (`prototype/src/reco.js`, `scenarios.js` et les catalogues) dans JavaScriptCore. Une règle changée là vaut donc pour les deux.
 L'apparence (clair, sombre, comme le Mac) se choisit dans Réglages ou en bas de la barre latérale.
