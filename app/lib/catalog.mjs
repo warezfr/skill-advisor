@@ -224,6 +224,14 @@ async function fetchBoth(base, fetchImpl, signal) {
   return toSearch(cat, idx);
 }
 
+// skills.sh, et donc une base en ligne, liste encore des skills que leur dépôt ne contient plus : leur installation
+// échouerait. Ceux que catalog/scripts/gone.mjs a relevés sont écartés (liste « gone » du catalogue fourni).
+let gone = null;
+async function withoutGone(search) {
+  gone ||= new Set(await bundled(BUNDLED).then((c) => (Array.isArray(c.gone) ? c.gone : []), () => []));
+  return { ...search, items: search.items.filter((r) => !gone.has(r[0])), details: Object.fromEntries(Object.entries(search.details).filter(([id]) => !gone.has(id))) };
+}
+
 const pending = new Map();
 
 // Rend { source: 'online' | 'bundled', generatedAt, search }. Ne lève jamais d'erreur : en cas de doute, la copie fournie.
@@ -237,7 +245,7 @@ export async function getSearchData(opts = {}) {
     const base = catalogBase(await configuredUrl(home, opts.url));
     if (!base || typeof fetchImpl !== 'function') return await fallback();
     const hit = await readCache(home, base, t);
-    if (hit) return { source: 'online', generatedAt: hit.search.generatedAt, search: hit.search };
+    if (hit) return { source: 'online', generatedAt: hit.search.generatedAt, search: await withoutGone(hit.search) };
     // Une seule fois à la fois par dossier et par adresse.
     const key = home + '\n' + base;
     if (!pending.has(key)) {
@@ -248,7 +256,7 @@ export async function getSearchData(opts = {}) {
       })().finally(() => pending.delete(key)));
     }
     const search = await pending.get(key);
-    return { source: 'online', generatedAt: search.generatedAt, search };
+    return { source: 'online', generatedAt: search.generatedAt, search: await withoutGone(search) };
   } catch {
     return fallback();
   }

@@ -17,10 +17,16 @@ Fixes offered on each point to review, 112 project scenarios, a library of 618 r
 - A point marked as read comes back when the content of the skill changes. A skill with a link that leaves its folder cannot be marked. The marks are kept in `reviewed.json` and are not part of the full configuration backup.
 - Advice: 112 project scenarios in 16 families (landing page, front end, macOS app, API, RAG, shop…) with a search that accepts synonyms and typing mistakes. A scenario fills in the answers and goes straight to the recommendations; the answers can still be changed. The 17 goals are unchanged.
 - Library: 376 skills added to the rated ones (618 instead of 242), 1,862 searchable (instead of 1,551). Every added skill passed the full static check; those that download and run programs, ask for elevated rights or read credential files were left out.
+- Mac application (macOS 14), native, with the nine screens and a light and a dark theme. It is built from `mac/` and is not distributed yet.
+- Mac application, install screen: the button stays visible, the progress is shown repository by repository with a way to stop, and each failure gives its reason, what the repository holds today and the technical detail.
+- Mac application, agents: reset an agent (its skills, its MCP servers, or both, with a backup), remove it from the list with or without its content, and turn each of its MCP servers on or off.
+- Mac application, MCP servers: edit the command, arguments, address, variables and headers in place (a secret stays hidden and is kept when left empty), act on one agent only, and turn off or remove several servers at once. A skill can be turned off for one agent.
+- API: `POST /api/mcp/edit`, `POST /api/agents/reset`, `code` and `available` on a failed install, `offAgents` on a row, `view` on an MCP place.
 - API: `POST /api/skills/repair`, `POST /api/reviewed`, `hash` in `GET /api/skills/preview`, `over: "link"` in `POST /api/backups/restore`, the row fields `reviewed`, `fix`, `mark`, `ambiguous` and `copies`, and the 409 codes `NOT_REPAIRABLE`, `CHANGED` and `AMBIGUOUS`.
 
 ### Changed
 
+- Library: 212 skills that skills.sh still lists but that left their repository are gone (601 rated, 1,674 searchable). `catalog/scripts/gone.mjs` checks them. Two advice answers that no rated skill served any more were removed.
 - « Mettre à jour » on several skills leaves out the versions you chose to keep, and says how many.
 - When two different skills share a folder name, turning off or uninstalling one names every copy it touches.
 - The preview of an update also lists files that become executable, links and files under `.git/`. It is refused past 5,000 entries; so are installs and backups whose links lead to more than 5,000 entries.

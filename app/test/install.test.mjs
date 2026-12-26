@@ -157,6 +157,10 @@ test('chaque élément est validé seul ; source ou skill introuvable dit en fra
   assert.match(by['a:b'], /ne sait pas installer un skill qui porte ce nom/);
   assert.match(by['absent-skill'], /introuvable dans/);
   assert.match(by.y, /Source introuvable ou privée/);
+  // La cause, pour proposer le bon geste : skill retiré du dépôt (avec les noms présents), ou dépôt absent.
+  const why = Object.fromEntries(r.failed.map((f) => [f.name, [f.code, f.available]]));
+  assert.deepEqual(why['absent-skill'], ['SKILL_NOT_FOUND', ['bon']]);
+  assert.deepEqual(why.y, ['SOURCE_NOT_FOUND', undefined]);
   for (const m of Object.values(by)) assert.doesNotMatch(m, /fatal|clone|repository|GitHub limite/i, m);
   // Le texte brut reste dans detail, pour le terminal.
   assert.match(r.failed.find((f) => f.name === 'y').detail || '', /git|repository|clone/i);
