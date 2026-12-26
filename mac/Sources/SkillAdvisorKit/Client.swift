@@ -45,11 +45,13 @@ private struct Refusal: Decodable {
     var error: String?
     var message: String?
     var names: [String]?
+    /// Agents qui lisent le dossier partagé, quand un geste ne peut pas viser l'un d'eux seul.
+    var readers: [String]?
 }
 
 /// Une valeur JSON à envoyer.
 public enum JSON: Encodable, Sendable, Equatable, ExpressibleByStringLiteral, ExpressibleByBooleanLiteral, ExpressibleByArrayLiteral {
-    case string(String), bool(Bool), list([String])
+    case string(String), bool(Bool), int(Int), list([String]), array([JSON]), object([String: JSON]), null
 
     public init(stringLiteral value: String) { self = .string(value) }
     public init(booleanLiteral value: Bool) { self = .bool(value) }
@@ -60,6 +62,10 @@ public enum JSON: Encodable, Sendable, Equatable, ExpressibleByStringLiteral, Ex
         switch self {
         case .string(let v): try c.encode(v)
         case .bool(let v): try c.encode(v)
+        case .int(let v): try c.encode(v)
+        case .array(let v): try c.encode(v)
+        case .object(let v): try c.encode(v)
+        case .null: try c.encodeNil()
         case .list(let v): try c.encode(v)
         }
     }
@@ -103,27 +109,44 @@ public struct EngineClient: Sendable {
         let _: Ignored = try await send("GET", "/api/skills/check")
     }
 
-    public func post(_ path: String, _ body: [String: JSON]) async throws -> Reply {
-        try await send("POST", path, body: body)
+    public func post(_ path: String, _ body: [String: JSON]) async throws -> Reply { try await post(path, body, as: Reply.self) }
+
+    func post<T: Decodable>(_ path: String, _ body: [String: JSON], as type: T.Type) async throws -> T {
+        try await send("POST", path, body: .json(body))
     }
 
-    private func send<T: Decodable>(_ method: String, _ path: String, body: [String: JSON]? = nil) async throws -> T {
-        var request = URLRequest(url: base.appending(path: path))
+    enum Body { case json([String: JSON]), archive(Data) }
+
+    func send<T: Decodable>(_ method: String, _ path: String, query: [URLQueryItem] = [], body: Body? = nil) async throws -> T {
+        let data = try await raw(method, path, query: query, body: body)
+        do { return try JSONDecoder().decode(T.self, from: data) } catch {
+            throw EngineError(code: "BAD_STATE", message: "Réponse inattendue du moteur de Skill Advisor.")
+        }
+    }
+
+    /// Le corps de la réponse, tel quel : une archive, ou un texte JSON à remettre au moteur de conseil.
+    func raw(_ method: String, _ path: String, query: [URLQueryItem] = [], body: Body? = nil) async throws -> Data {
+        var url = base.appending(path: path)
+        if !query.isEmpty { url.append(queryItems: query) }
+        var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue(token, forHTTPHeaderField: "X-SA-Token")
-        if let body {
+        switch body {
+        case .json(let fields):
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            request.httpBody = try JSONEncoder().encode(body)
+            request.httpBody = try JSONEncoder().encode(fields)
+        case .archive(let data):
+            request.setValue("application/gzip", forHTTPHeaderField: "Content-Type")
+            request.httpBody = data
+        case nil: break
         }
         let data: Data, response: URLResponse
         do { (data, response) = try await session.data(for: request) } catch is CancellationError { throw CancellationError() } catch { throw EngineError.offline }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200 else {
             let r = try? JSONDecoder().decode(Refusal.self, from: data)
-            throw EngineError(code: r?.error ?? "HTTP", message: r?.message ?? "Le moteur a refusé la demande (code \(status)).", names: r?.names ?? [])
+            throw EngineError(code: r?.error ?? "HTTP", message: r?.message ?? "Le moteur a refusé la demande (code \(status)).", names: r?.names ?? r?.readers ?? [])
         }
-        do { return try JSONDecoder().decode(T.self, from: data) } catch {
-            throw EngineError(code: "BAD_STATE", message: "Réponse inattendue du moteur de Skill Advisor.")
-        }
+        return data
     }
 }

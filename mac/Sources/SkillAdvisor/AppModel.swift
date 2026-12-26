@@ -16,22 +16,45 @@ final class AppModel {
     }
 
     enum Screen: String, CaseIterable, Identifiable {
-        case machine, skills, backups
+        case machine, advice, search, skills, mcp, plugins, agents, backups, settings
         var id: Self { self }
         var title: String {
             switch self {
             case .machine: "Ma machine"
+            case .advice: "Conseil"
+            case .search: "Recherche"
             case .skills: "Mes skills"
+            case .mcp: "Serveurs MCP"
+            case .plugins: "Plugins"
+            case .agents: "Agents"
             case .backups: "Sauvegardes"
+            case .settings: "Réglages"
             }
         }
-        var key: KeyboardShortcut {
+        /// Nom court, sous l'icône du dock.
+        var short: String {
             switch self {
-            case .machine: KeyboardShortcut("1")
-            case .skills: KeyboardShortcut("2")
-            case .backups: KeyboardShortcut("3")
+            case .machine: "Machine"
+            case .skills: "Skills"
+            case .mcp: "MCP"
+            case .backups: "Sauvegardes"
+            default: title
             }
         }
+        var symbol: String {
+            switch self {
+            case .machine: "house"
+            case .advice: "lightbulb"
+            case .search: "magnifyingglass"
+            case .skills: "square.stack.3d.up"
+            case .mcp: "server.rack"
+            case .plugins: "powerplug"
+            case .agents: "cpu"
+            case .backups: "archivebox"
+            case .settings: "slider.horizontal.3"
+            }
+        }
+        var key: KeyboardShortcut { KeyboardShortcut(KeyEquivalent(Character(String(Self.allCases.firstIndex(of: self)! + 1)))) }
     }
 
     /// Message d'un geste fait hors des cartes (Mes skills, Sauvegardes) ou d'une annulation.
@@ -47,13 +70,25 @@ final class AppModel {
     /// Échec d'un geste, écrit dans sa carte.
     private(set) var cardErrors: [String: Notice] = [:]
     private(set) var busy: (key: String, text: String)?
-    private(set) var history = MoodHistory()
     /// Augmente à chaque point réglé : la mascotte saute.
     private(set) var cheers = 0
     var notice: Notice?
-    var screen = Screen.machine
+    /// Le message du dernier geste ne suit pas d'un écran à l'autre.
+    var screen = Screen.machine { didSet { if screen != oldValue, busy == nil { notice = nil } } }
+    var look = AppModel.savedLook { didSet { applyLook() } }
     /// Skill ouvert dans « Mes skills ».
     var openSkill: String?
+
+    /// Conseil et recherche, avec leur sélection.
+    let planner = Planner()
+    private(set) var book: AdviceBook?
+    /// Le conseil n'a pas pu être chargé : le reste de l'application marche.
+    /// Vrai si une version publiée depuis a remplacé celle livrée avec l'application.
+    private(set) var bookIsFresh = false
+    private(set) var bookError: String?
+    private(set) var mcpCatalog: McpCatalog?
+    private(set) var pluginCatalog: PluginCatalog?
+    @ObservationIgnored private(set) var advisor: Advisor?
 
     /// Démarrage ou geste en cours : l'application l'attend avant de quitter.
     @ObservationIgnored private(set) var work: Task<Void, Never>?
@@ -117,6 +152,7 @@ final class AppModel {
                 self.client = client
                 apply(try await client.state(), fresh: true)
                 phase = .ready
+                Task { await loadAdvice(client) }
             } catch {
                 await engine.stop()
                 phase = .failed((error as? EngineError)?.message ?? "Le moteur de Skill Advisor n’a pas démarré.")
@@ -135,7 +171,29 @@ final class AppModel {
         #endif
         guard let resources = Bundle.main.resourceURL else { throw EngineError(code: "START", message: "Application incomplète. Téléchargez-la à nouveau.") }
         let node = try await NodeFinder.find(bundled: resources.appending(path: "node/bin/node"))
-        return EngineSetup(node: node, root: resources.appending(path: "engine"), guardian: resources.appending(path: "parent-watch.mjs"), home: home)
+        var extra: [String: String] = [:]
+        #if DEBUG
+        // Les commandes des agents liraient les vrais réglages : jamais dans un essai.
+        extra = ["SA_PLUGIN_CLI": "off", "SA_CATALOG_DATA": "off"]
+        #endif
+        return EngineSetup(node: node, root: resources.appending(path: "engine"), guardian: resources.appending(path: "parent-watch.mjs"), home: home, extra: extra)
+    }
+
+    /// Le conseil vient avec la copie fournie, puis passe à la base du jour si le moteur en a une plus récente.
+    private func loadAdvice(_ client: EngineClient) async {
+        if advisor == nil {
+            guard let folder = Bundle.main.resourceURL?.appending(path: "engine/prototype/src") else { return }
+            do {
+                let advisor = try await Task.detached { try Advisor(folder: folder) }.value
+                book = try await advisor.book()
+                self.advisor = advisor
+                bookError = nil
+            } catch { bookError = (error as? EngineError)?.message ?? "Le conseil n’a pas pu être chargé." }
+        }
+        async let servers = client.mcpCatalog(), plugins = client.pluginCatalog(), data = client.searchData()
+        if let c = try? await servers { mcpCatalog = c }
+        if let c = try? await plugins { pluginCatalog = c }
+        if let advisor, let data = try? await data, (try? await advisor.use(searchData: data)) == true { book = try? await advisor.book(); bookIsFresh = true }
     }
 
     private func engineStopped() {
@@ -178,7 +236,6 @@ final class AppModel {
         let points = new.points(held: held)
         cards = (fresh ? [] : cards).merged(with: points, solving: solved)
         cardErrors = fresh ? [:] : cardErrors.filter { key, _ in cards.contains { $0.id == key } }
-        history.record(points.count { $0.level != .info })
     }
 
     // MARK: Gestes
@@ -238,10 +295,85 @@ final class AppModel {
         }
     }
 
+    /// Une lecture ou une écriture demandée par un écran, avec ses propres suites. Même file que les gestes.
+    func job(_ text: String, _ body: @escaping (EngineClient) async throws -> Void) { run(key: "screen", text, body) }
+
+    /// Une lecture sans écriture : elle n'occupe pas l'application.
+    func read<T: Sendable>(_ body: (EngineClient) async throws -> T) async throws -> T {
+        guard let client else { throw EngineError(code: "STOPPED", message: "Le moteur de Skill Advisor s’est arrêté.") }
+        return try await body(client)
+    }
+
+    /// Deux gestes à la suite : le second part de l'état laissé par le premier, et seulement s'il a réussi.
+    func chain(_ first: MachineGesture, then next: @escaping (MachineState) -> MachineGesture?) {
+        job(first.progress) { [self] client in
+            var out = await client.perform(first)
+            adopt(out.state)
+            if !out.failed, let gesture = next(state) {
+                busy = ("screen", gesture.progress)
+                out = await client.perform(gesture)
+                adopt(out.state)
+            }
+            notice = Notice(text: out.text, failed: out.failed, undo: out.undo)
+        }
+    }
+
+    /// État rendu par le moteur au bout d'un parcours.
+    func adopt(_ new: MachineState?) { if let new { apply(new, fresh: false) } }
+
     func show(_ row: Row) {
         openSkill = row.id
         screen = .skills
     }
+}
+
+// MARK: Apparence, chemins, destinations
+
+extension AppModel {
+    private static var home: String? { ProcessInfo.processInfo.environment["SA_HOME"].flatMap { $0.isEmpty ? nil : $0 } }
+    private static var savedLook: Look { UserDefaults.standard.string(forKey: "look").flatMap(Look.init) ?? .light }
+
+    func applyLook() {
+        NSApp.appearance = look.appearance
+        // Un essai ne change pas le choix de la vraie application.
+        if Self.home == nil { UserDefaults.standard.set(look.rawValue, forKey: "look") }
+    }
+
+    /// Chemin court, avec « ~ » pour le dossier personnel.
+    func tilde(_ path: String) -> String {
+        for home in [Self.home, NSHomeDirectory()].compactMap({ $0 }) where path == home || path.hasPrefix(home + "/") { return "~" + path.dropFirst(home.count) }
+        return path
+    }
+
+    struct Target: Identifiable { var id: String, name: String, note: String, folder: String }
+
+    /// Où un skill peut être installé. Les agents qui lisent le dossier partagé forment une seule destination.
+    func targets(project: Bool) -> [Target] {
+        let here = state.presentAgents.filter { !project || $0.custom != true }
+        let readers = here.filter { $0.universal == true }
+        let base = project ? (state.project.map { tilde($0) + "/" } ?? "") : "~/"
+        var out: [Target] = []
+        if !readers.isEmpty { out.append(Target(id: "shared", name: "Dossier partagé", note: "Une seule copie, lue par \(readers.map(\.name).listed)", folder: base + ".agents/skills")) }
+        for a in here where a.universal != true {
+            let folder = project ? base + (a.projectDir ?? "") : tilde(a.globalDir ?? "")
+            out.append(Target(id: a.id, name: a.name, note: folder, folder: folder))
+        }
+        return out
+    }
+
+    /// Destinations cochées d'avance : celles choisies dans l'écran Agents.
+    func defaultTargets(project: Bool) -> Set<String> {
+        let wanted = Set(state.presentAgents.filter { $0.target == true }.map { $0.universal == true ? "shared" : $0.id })
+        let all = Set(targets(project: project).map(\.id))
+        return wanted.intersection(all).isEmpty ? all : wanted.intersection(all)
+    }
+
+    var installedIDs: Set<String> { Set(state.mine.map(\.skillID)) }
+}
+
+extension [String] {
+    /// « a, b et c »
+    var listed: String { count < 2 ? joined() : dropLast().joined(separator: ", ") + " et " + last! }
 }
 
 /// Humeur de la mascotte.
@@ -258,32 +390,6 @@ enum Mood: Int {
         case .worried: "inquiète"
         case .thinking: "elle réfléchit"
         }
-    }
-}
-
-/// Nombre de points par jour, noté à chaque lecture. Un jour sans lecture reste vide : rien n'est inventé.
-struct MoodHistory {
-    private let key: String
-    private(set) var days: [String: Int]
-
-    init(home: String? = ProcessInfo.processInfo.environment["SA_HOME"]) {
-        // Un dossier d'essai ne se mélange pas à la vraie machine.
-        key = home.map { "history " + $0 } ?? "history"
-        days = UserDefaults.standard.dictionary(forKey: key) as? [String: Int] ?? [:]
-    }
-
-    static func name(_ date: Date) -> String { date.formatted(.iso8601.year().month().day().dateSeparator(.dash)) }
-
-    mutating func record(_ count: Int, on date: Date = .now) {
-        days[Self.name(date)] = count
-        let recent = Set((0..<30).compactMap { Calendar.current.date(byAdding: .day, value: -$0, to: date) }.map(Self.name))
-        days = days.filter { recent.contains($0.key) }
-        UserDefaults.standard.set(days, forKey: key)
-    }
-
-    /// Les sept derniers jours, aujourd'hui à droite.
-    var week: [(name: String, date: Date, count: Int?)] {
-        (0..<7).reversed().compactMap { Calendar.current.date(byAdding: .day, value: -$0, to: .now) }.map { (Self.name($0), $0, days[Self.name($0)]) }
     }
 }
 

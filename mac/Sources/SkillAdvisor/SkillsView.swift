@@ -1,18 +1,21 @@
 import SkillAdvisorKit
 import SwiftUI
 
+/// Mes skills : la liste à gauche, le skill ouvert à droite, et les gestes sur plusieurs à la fois.
 struct SkillsView: View {
     @Environment(AppModel.self) private var model
     @State private var query = ""
     @State private var filter = Filter.all
+    @State private var picked: Set<String> = []
+    @State private var removing = false
+    @State private var keep = true
 
-    enum Filter: String, CaseIterable, Identifiable {
+    enum Filter: String, CaseIterable {
         case all = "Tous", review = "À voir", updates = "Mises à jour", off = "Désactivés"
-        var id: Self { self }
         func keeps(_ row: Row) -> Bool {
             switch self {
             case .all: true
-            case .review: row.isOn && row.needsReview
+            case .review: row.isOn && (row.needsReview || row.hasBrokenLink || row.hasOtherCopy)
             case .updates: row.hasUpdate
             case .off: !row.isOn
             }
@@ -24,162 +27,197 @@ struct SkillsView: View {
             .filter { filter.keeps($0) && (query.isEmpty || $0.name.localizedStandardContains(query) || ($0.desc ?? "").localizedStandardContains(query)) }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
+    private var selection: [Row] { model.state.mine.filter { picked.contains($0.id) && $0.isWritable } }
+    private var open: Row? { model.state.mine.first { $0.id == model.openSkill } }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 14) {
-                Text("Mes skills").font(.round(34, .heavy)).tracking(-0.6).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+        Page(title: "Mes skills", detail: model.state.mine.count.of("skill", "skills") + " dans " + model.state.presentAgents.count.of("agent", "agents")) {
+            Button("Chercher des mises à jour", systemImage: "arrow.triangle.2.circlepath") { model.checkUpdates() }.buttonStyle(Pill()).disabled(model.busy != nil)
+        } content: {
+            HStack {
+                Filters(options: Filter.allCases.compactMap { f in
+                    let n = model.state.mine.count(where: f.keeps)
+                    return f == .all || n > 0 || f == filter ? (f, "\(f.rawValue) \(n)") : nil
+                }, pick: $filter)
                 Spacer()
-                SearchField(text: $query)
+                SearchField(prompt: "Chercher un skill", text: $query).frame(width: 250)
             }
-            HStack(spacing: 6) {
-                ForEach(Filter.allCases) { f in
-                    let count = model.state.mine.count(where: f.keeps)
-                    if f == .all || count > 0 || f == filter {
-                        Button { filter = f } label: {
-                            Text("\(f.rawValue) \(count)")
-                                .font(.round(14, .bold)).monospacedDigit()
-                                .foregroundStyle(f == filter ? .white : Color.ink)
-                                .padding(.horizontal, 14).frame(height: 32)
-                                .background(f == filter ? Color.ink : .white.opacity(0.45), in: .capsule)
-                                .contentShape(.capsule)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(f == filter ? .isSelected : [])
-                    }
+            Split {
+                LazyVStack(alignment: .leading, spacing: 2) {
+                    ForEach(rows) { row($0) }
+                    if rows.isEmpty { Empty(model.state.mine.isEmpty ? "Aucun skill sur cette machine. Le conseil vous aide à choisir le premier." : "Aucun skill ne correspond.") }
                 }
-            }
-            if let notice = model.notice { NoticeView(notice: notice) }
-            if rows.isEmpty {
-                Text(model.state.mine.isEmpty ? "Aucun skill sur cette machine." : "Aucun skill ne correspond.")
-                    .font(.round(17, .semibold)).foregroundStyle(Color.ink)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        LazyVStack(spacing: 8) { ForEach(rows) { SkillRow(row: $0) } }.padding(.bottom, 24)
-                    }
-                    .scrollIndicators(.never)
-                    .onAppear { if let id = model.openSkill { proxy.scrollTo(id, anchor: .center) } }
+                .card(10)
+                if !selection.isEmpty { bulk }
+            } detail: {
+                if let open { SkillDetail(row: open).id(open.id) } else {
+                    VStack(alignment: .leading, spacing: 8) { Heading("Un skill, en détail"); Small("Ouvrez un skill pour voir où il est, ce que le contrôle a relevé et ce qu’une mise à jour changerait.") }.card(18)
                 }
             }
         }
-        .padding(.horizontal, 48)
-        .padding(.top, 8)
-        .frame(maxWidth: 1080)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .onChange(of: model.state) { picked.formIntersection(model.state.mine.map(\.id)); removing = false }
+        .onAppear { if open?.isOn == false { filter = .all } }
     }
-}
 
-struct SearchField: View {
-    @Binding var text: String
-    @FocusState private var focused: Bool
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").foregroundStyle(Color.inkSoft).accessibilityHidden(true)
-            TextField("Chercher un skill", text: $text)
-                .textFieldStyle(.plain)
-                .focused($focused)
-                .foregroundStyle(Color.ink)
-                .onExitCommand { text = "" }
-        }
-        .font(.round(15))
-        .padding(.horizontal, 15)
-        .frame(width: 270, height: 40)
-        .background(.white, in: .capsule)
-        .overlay { if focused { Capsule().strokeBorder(Color.ink, lineWidth: 2) } }
-        // ⌘F, comme partout sur Mac.
-        .background { Button("Chercher") { focused = true }.keyboardShortcut("f").opacity(0).accessibilityHidden(true) }
-    }
-}
-
-struct SkillRow: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var still
-    var row: Row
-    @State private var removing = false
-    @State private var keep = true
-
-    private var open: Bool { model.openSkill == row.id }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 14) {
-                Button {
-                    withAnimation(still ? nil : .spring(duration: 0.35, bounce: 0.15)) { model.openSkill = open ? nil : row.id }
-                    removing = false
-                } label: {
-                    HStack(spacing: 14) {
-                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).rotationEffect(.degrees(open ? 90 : 0)).foregroundStyle(Color.inkSoft).accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(row.name).font(.round(16.5, .bold)).foregroundStyle(Color.ink).lineLimit(1)
-                            Text(row.desc ?? "Sans description").font(.round(14)).foregroundStyle(Color.inkSoft).lineLimit(open ? 6 : 1).multilineTextAlignment(.leading)
-                        }
-                        Spacer(minLength: 12)
-                        if let (text, color) = tag {
-                            Text(text).font(.round(13, .bold)).foregroundStyle(color)
-                        }
-                    }
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityValue(open ? "ouvert" : "fermé")
-                if model.busy?.key == "screen" && open { ProgressView().controlSize(.small) }
-                Toggle("Actif : \(row.name)", isOn: Binding(get: { row.isOn }, set: toggle))
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                    .tint(.leaf)
-                    .disabled(!row.isWritable || model.busy != nil)
+    private func row(_ row: Row) -> some View {
+        PickRow(title: row.name, text: row.desc ?? "Sans description", on: model.openSkill == row.id, dim: !row.isOn) { model.openSkill = model.openSkill == row.id ? nil : row.id } leading: {
+            Toggle("Choisir \(row.name)", isOn: Binding(get: { picked.contains(row.id) }, set: { if $0 { picked.insert(row.id) } else { picked.remove(row.id) } }))
+                .labelsHidden().toggleStyle(.checkbox).disabled(!row.isWritable)
+        } trailing: {
+            let tag = row.tag
+            Tag(tag.0, tag.1)
+            Switch(label: "Actif : \(row.name)", on: row.isOn) { on in
+                guard let folder = row.folder else { return }
+                model.perform(on ? .enable(name: row.name, folder: folder, agents: nil) : .disable(row))
             }
-            if open { details.transition(.opacity) }
+            .disabled(!row.isWritable || model.busy != nil)
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 12)
-        .background(.white.opacity(row.isOn ? 1 : 0.6), in: .rect(cornerRadius: 22, style: .continuous))
     }
 
-    private func toggle(_ on: Bool) {
-        guard let folder = row.folder else { return }
-        model.perform(on ? .enable(name: row.name, folder: folder, agents: nil) : .disable(row))
-    }
-
-    private var tag: (String, Color)? {
-        if !row.isOn { return ("Désactivé", .inkSoft) }
-        if row.isRisky { return row.needsReview ? ("Motif à risque", .alarm) : ("Relu", .inkSoft) }
-        if row.hasUpdate { return ("Mise à jour", Color(hex: 0x1F5FD1)) }
-        if row.warn == 1 { return ("À regarder", Color(hex: 0x9A5200)) }
-        return nil
-    }
-
-    private var details: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(places).font(.round(14)).foregroundStyle(Color.inkSoft)
-            Text(verbatim: row.path).font(.system(size: 12.5, design: .monospaced)).foregroundStyle(Color.inkSoft).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
-            if row.scan?.findings?.isEmpty == false { FindingList(row: row) }
+    private var bulk: some View {
+        VStack(alignment: .leading, spacing: 10) {
             if removing {
-                ConfirmBox(text: model.uninstallText(row), keep: ("Garder une sauvegarde", $keep), verb: "Désinstaller", destructive: true) {
-                    removing = false
-                    model.perform(.uninstall(row, backup: keep))
+                ConfirmBox(text: "\(selection.map(\.name).listed) : retirés de tous vos agents.", keep: ("Garder une sauvegarde", $keep), verb: "Désinstaller", destructive: true) {
+                    removing = false; model.perform(.uninstallAll(selection, backup: keep))
                 } cancel: { removing = false }
             } else {
                 HStack(spacing: 8) {
-                    if row.isRisky, row.needsReview, row.mark?.risk != nil, row.isWritable {
-                        Button("Relu, je le garde") { model.perform(.keepRisk(row)) }.buttonStyle(Pill())
+                    Text(selection.count.of("skill choisi", "skills choisis")).font(.title(14.5)).foregroundStyle(Color.ink)
+                    Spacer()
+                    Button("Sauvegarder") { model.perform(.backupSkills(selection, label: nil)) }.buttonStyle(Pill(quiet: true))
+                    if selection.contains(where: \.isOn) { Button("Désactiver") { model.perform(.disableAll(selection.filter(\.isOn))) }.buttonStyle(Pill(quiet: true)) } else {
+                        Button("Réactiver") { model.perform(.enableAll(folders: selection.compactMap(\.folder))) }.buttonStyle(Pill(quiet: true))
                     }
-                    Button("Montrer dans le Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: row.path)]) }.buttonStyle(Pill(quiet: true))
-                    if row.isWritable { Button("Désinstaller") { keep = true; removing = true }.buttonStyle(Pill(tint: .alarm, quiet: true)) }
+                    Button("Désinstaller") { keep = true; removing = true }.buttonStyle(Pill(quiet: true, danger: true))
                 }
                 .disabled(model.busy != nil)
             }
         }
-        .padding(.leading, 26)
-        .padding(.bottom, 4)
+        .card(14)
+    }
+}
+
+extension Row {
+    var tag: (String, Tone) {
+        if !isOn { return ("Désactivé", .plain) }
+        if isRisky { return needsReview ? ("Motif à risque", .bad) : ("Relu", .plain) }
+        if hasBrokenLink { return ("Lien cassé", .link) }
+        if hasOtherCopy { return ("Copie différente", .warn) }
+        if hasUpdate { return ("Mise à jour", .info) }
+        if warn == 1 { return ("À regarder", .warn) }
+        return ("En ordre", .ok)
+    }
+}
+
+struct SkillDetail: View {
+    @Environment(AppModel.self) private var model
+    var row: Row
+    @State private var removing = false
+    @State private var forcing = false
+    @State private var guide = false
+    @State private var keep = true
+    @State private var preview: UpdatePreview?
+    @State private var problem: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top) {
+                Text(row.name).font(.title(19)).foregroundStyle(Color.ink).wraps().textSelection(.enabled)
+                Spacer(minLength: 6)
+                Tag(row.tag.0, row.tag.1)
+            }
+            Text(row.desc ?? "Sans description").font(.body(14)).foregroundStyle(Color.ink).wraps()
+            Small(places)
+            if row.hasUpdate { update }
+            ForEach(faults) { FaultLine(point: $0) }
+            if row.scan?.findings?.isEmpty == false { Small("Relevé par le contrôle"); FindingList(row: row) }
+            if row.isRisky, row.needsReview, row.mark?.risk != nil, row.isWritable { Button("Relu, je le garde") { model.perform(.keepRisk(row)) }.buttonStyle(Pill(quiet: true)) }
+            CodeBox(model.tilde(row.path))
+            if guide { GuideLine(name: row.name); GuideText() }
+            if removing {
+                ConfirmBox(text: model.uninstallText(row), keep: ("Garder une sauvegarde", $keep), verb: "Désinstaller", destructive: true) { removing = false; model.perform(.uninstall(row, backup: keep)) } cancel: { removing = false }
+            } else {
+                Flow(spacing: 8) {
+                    Button("Ouvrir le dossier") { Panels.reveal(row.path) }.buttonStyle(Pill(quiet: true))
+                    Button(guide ? "Fermer le guide" : "Guide") { guide.toggle() }.buttonStyle(Pill(quiet: true))
+                    if row.isWritable {
+                        Button("Sauvegarder") { model.perform(.backupSkills([row], label: nil)) }.buttonStyle(Pill(quiet: true))
+                        Button("Désinstaller") { keep = true; removing = true }.buttonStyle(Pill(quiet: true, danger: true))
+                    }
+                }
+            }
+        }
+        .disabled(model.busy != nil)
+        .card(18)
+        .task(id: row.hasUpdate) {
+            guard row.hasUpdate, let folder = row.folder else { return }
+            do { preview = try await model.read { try await $0.preview(update: folder) } } catch { problem = (error as? EngineError)?.message ?? "L’aperçu n’a pas pu être lu." }
+        }
+    }
+
+    /// Liens et copies à régler : les mêmes points que sur l'accueil.
+    private var faults: [Point] { model.state.points().filter { $0.row?.id == row.id && ($0.kind == .link || $0.kind == .copy) } }
+
+    @ViewBuilder private var update: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Ce qui change").font(.title(15)).foregroundStyle(Color.ink)
+            if let p = preview {
+                ForEach(p.files.prefix(8), id: \.path) { f in
+                    HStack(spacing: 6) {
+                        Text(verbatim: f.path).font(.code()).foregroundStyle(Color.ink).lineLimit(1).truncationMode(.middle)
+                        Spacer(minLength: 4)
+                        if let n = f.added?.count, n > 0 { Text("+\(n)").font(.code()).foregroundStyle(Tone.ok.ink) }
+                        if let n = f.removed?.count, n > 0 { Text("−\(n)").font(.code()).foregroundStyle(Tone.bad.ink) }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                if p.files.count > 8 { Small("Et \((p.files.count - 8).of("autre fichier", "autres fichiers")).") }
+                HStack { Small("Nouvelle version"); Spacer(); if let v = p.scan?.verdict.flatMap(Verdict.init) { Tag(v.text, v.tone) } }
+                if p.isRisky, let f = p.scan?.findings { FindingList(f) }
+                if forcing {
+                    ConfirmBox(text: "La nouvelle version contient un motif à risque. Vos agents pourront suivre ces instructions.", keep: ("Garder une copie de la version actuelle", $keep), verb: "Installer malgré tout", destructive: true) { forcing = false; model.perform(.update([row], backup: keep, force: true)) } cancel: { forcing = false }
+                } else {
+                    Toggle("Garder une copie de la version actuelle", isOn: $keep).toggleStyle(.checkbox).font(.body(13.5)).foregroundStyle(Color.ink)
+                    Flow(spacing: 8) {
+                        Button("Mettre à jour") { if p.isRisky { forcing = true } else { model.perform(.update([row], backup: keep)) } }.buttonStyle(Pill())
+                        if let hash = p.hash { Button("Garder ma version") { model.perform(.keepVersion(row, hash: hash)) }.buttonStyle(Pill(quiet: true)) }
+                    }
+                    Small("Vos modifications dans ce dossier seront remplacées.")
+                }
+            } else if let problem { Small(problem) } else { ProgressView().controlSize(.small) }
+        }
     }
 
     private var places: String {
         let names = (row.ag ?? [:]).keys.sorted().map(model.state.agentName)
-        let place = row.scope == "project" ? "Skill de projet" : names.isEmpty ? "Aucun agent ne le charge" : "Dans " + names.joined(separator: ", ")
+        let place = row.scope == "project" ? "Skill de projet" : row.kind == "plugin" ? "Apporté par un plugin" : names.isEmpty ? "Aucun agent ne le charge" : "Dans " + names.joined(separator: ", ")
         return [place, row.src == "local" || row.src == nil ? "copié à la main" : "depuis " + row.src!].joined(separator: " · ")
+    }
+}
+
+private struct FaultLine: View {
+    @Environment(AppModel.self) private var model
+    var point: Point
+    @State private var asking: Action?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(point.text).font(.title(14)).foregroundStyle(Color.ink).wraps()
+            if let note = point.note { Small(note) }
+            if let asking {
+                ConfirmBox(text: model.question(asking, point), verb: asking.short, destructive: asking.isDestructive) { go(asking) } cancel: { self.asking = nil }
+            } else {
+                Flow(spacing: 8) {
+                    ForEach(point.actions.filter { $0 != .disable && $0 != .uninstall }, id: \.self) { action in
+                        Button(action.label) { if action == .keepCopy || action == .keepRisk { go(action) } else { asking = action } }.buttonStyle(Pill(quiet: action != point.actions.first))
+                    }
+                }
+            }
+        }
+    }
+
+    private func go(_ action: Action) {
+        asking = nil
+        if let gesture = point.gesture(action) { model.perform(gesture) }
     }
 }

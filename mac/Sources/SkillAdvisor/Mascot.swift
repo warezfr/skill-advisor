@@ -105,7 +105,7 @@ struct MascotView: View {
 
     private func draw(_ ctx: inout GraphicsContext) {
         let lift = motion.lift, breath = still ? 0 : sin(motion.time * 2) * 4
-        ctx.fill(Path(ellipseIn: CGRect(x: 65 + lift, y: 434, width: 300 - lift * 2, height: 30)), with: .color(.ink.opacity(0.16)))
+        ctx.fill(Path(ellipseIn: CGRect(x: 65 + lift, y: 434, width: 300 - lift * 2, height: 30)), with: .color(.night.opacity(0.16)))
 
         let plates: [(Color, Double)] = [(Color(hex: 0x1D56C9), 0), (Color(hex: 0x2F8FE8), -1), (Color(hex: 0x63C3F2), 1), (.white, -0.4)]
         var face = CGPoint.zero
@@ -127,7 +127,7 @@ struct MascotView: View {
         let open = still || resting ? 1 : motion.blink
         for x in [160.0, 270.0] {
             let c = CGPoint(x: x + motion.eyeX.value, y: 122 + motion.eyeY.value)
-            ctx.fill(Path(ellipseIn: CGRect(x: c.x - 15, y: c.y - 20 * open, width: 30, height: 40 * open)), with: .color(.ink))
+            ctx.fill(Path(ellipseIn: CGRect(x: c.x - 15, y: c.y - 20 * open, width: 30, height: 40 * open)), with: .color(.night))
             if open == 1 { ctx.fill(Path(ellipseIn: CGRect(x: c.x - 0.5, y: c.y - 13.5, width: 11, height: 11)), with: .color(.white)) }
         }
         let line = StrokeStyle(lineWidth: 7, lineCap: .round)
@@ -135,38 +135,13 @@ struct MascotView: View {
         ctx.stroke(Path { p in
             p.move(to: CGPoint(x: 215 - w, y: y))
             p.addQuadCurve(to: CGPoint(x: 215 + w, y: y), control: CGPoint(x: 215, y: y + motion.curve.value))
-        }, with: .color(.ink), style: line)
+        }, with: .color(.night), style: line)
         if motion.brow.value > 0.02 {
             ctx.stroke(Path { p in
                 p.move(to: CGPoint(x: 138, y: 92)); p.addLine(to: CGPoint(x: 172, y: 83))
                 p.move(to: CGPoint(x: 292, y: 92)); p.addLine(to: CGPoint(x: 258, y: 83))
-            }, with: .color(.ink.opacity(min(1, motion.brow.value))), style: line)
+            }, with: .color(.night.opacity(min(1, motion.brow.value))), style: line)
         }
-    }
-}
-
-/// Petite tête d'un jour de la semaine. Sans mesure ce jour-là : un simple contour.
-struct DayFace: View {
-    var count: Int?
-
-    var body: some View {
-        Canvas { ctx, size in
-            let box = CGRect(x: 1.5, y: 4, width: size.width - 3, height: size.height - 8)
-            let shape = Path(roundedRect: box, cornerRadius: 11, style: .continuous)
-            guard let count else {
-                ctx.stroke(shape, with: .color(.white.opacity(0.35)), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
-                return
-            }
-            let n = min(count, 4)
-            ctx.fill(shape, with: .color([Color.mint, .butter, Color(hex: 0xFFAE5C), Color(hex: 0xFF8A6E), Color(hex: 0xFF6F5C)][n]))
-            for x in [12.0, 22.0] { ctx.fill(Path(ellipseIn: CGRect(x: x - 2.2, y: 12.8, width: 4.4, height: 4.4)), with: .color(.ink)) }
-            let y = n == 0 ? 20.0 : n < 3 ? 21.5 : 23.5, bend = n == 0 ? 5.0 : n < 3 ? 0 : -5
-            ctx.stroke(Path { p in
-                p.move(to: CGPoint(x: 11.5, y: y))
-                p.addQuadCurve(to: CGPoint(x: 22.5, y: y), control: CGPoint(x: 17, y: y + bend))
-            }, with: .color(.ink), style: StrokeStyle(lineWidth: 2, lineCap: .round))
-        }
-        .frame(width: 34, height: 34)
     }
 }
 

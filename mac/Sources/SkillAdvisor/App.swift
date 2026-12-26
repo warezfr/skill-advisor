@@ -10,13 +10,11 @@ struct SkillAdvisorApp: App {
         Window("Skill Advisor", id: "main") {
             RootView()
                 .environment(model)
-                .frame(minWidth: 980, minHeight: 660)
-                // Une seule palette, vive et claire : elle fait partie du personnage.
-                .preferredColorScheme(.light)
+                .frame(minWidth: 1040, minHeight: 700)
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentMinSize)
-        .defaultSize(width: 1140, height: 776)
+        .defaultSize(width: 1200, height: 800)
         .commands { AppCommands(model: model) }
 
         MenuBarExtra {
@@ -42,6 +40,8 @@ struct AppCommands: Commands {
             }
             .pickerStyle(.inline)
             .labelsHidden()
+            Divider()
+            Picker("Apparence", selection: $model.look) { ForEach(Look.allCases) { Text($0.title).tag($0) } }
             Divider()
         }
         CommandMenu("Machine") {
@@ -73,6 +73,7 @@ struct StatusMenu: View {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        AppModel.shared.applyLook()
         AppModel.shared.launch()
         #if DEBUG
         Rehearsal.runIfAsked()

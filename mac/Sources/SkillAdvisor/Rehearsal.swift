@@ -3,7 +3,7 @@ import AppKit
 import SkillAdvisorKit
 
 /// Répétition pour les essais à l'écran, absente de la version publiée. SA_REHEARSE décrit une suite d'étapes :
-///   wait:1.5 · shot:/chemin.png · screen:skills · ask:risk:disable · do:risk:disable · undo · open:pdf · updates · size:980x660 · click:120x80 · film:/dossier · look:0.5x-0.4 · say:texte · quit
+///   wait:1.5 · shot:/chemin.png · screen:skills · ask:risk:disable · do:risk:disable · undo · open:pdf · updates · size:980x660 · click:120x80 · film:/dossier · look:0.5x-0.4 · theme:dark · scenario:landing-page · goal:site · step:3 · server:id · plugin:id · say:texte · quit
 /// « do » fait le geste comme le bouton de confirmation, avec une sauvegarde quand le geste en propose une.
 enum Rehearsal {
     static let ask = Notification.Name("SARehearsalAsk")
@@ -27,13 +27,26 @@ enum Rehearsal {
                     let want = value.split(separator: ":").map(String.init)
                     guard want.count == 2, let action = Action(rawValue: want[1]),
                           let point = model.cards.lazy.compactMap({ if case .point(let p) = $0, p.kind.rawValue == want[0] { p } else { nil } }).first else { print("introuvable : \(step)"); continue }
-                    if part[0] == "ask" { NotificationCenter.default.post(name: ask, object: (point.id, action)) } else if let g = gesture(action, point) { model.perform(g, card: .point(point)) }
+                    if part[0] == "ask" { NotificationCenter.default.post(name: ask, object: (point.id, action)) } else if let g = point.gesture(action) { model.perform(g, card: .point(point)) }
                 case "size":
                     let s = value.split(separator: "x").compactMap { Double($0) }
                     if s.count == 2 { window?.setContentSize(NSSize(width: s[0], height: s[1])) }
                 case "click":
                     let c = value.split(separator: "x").compactMap { Double($0) }
                     if c.count == 2 { click(NSPoint(x: c[0], y: c[1])) }
+                case "theme": model.look = Look(rawValue: value) ?? .light
+                case "find": model.planner.query = value
+                case "scenario": if let s = model.book?.scenarios.first(where: { $0.id == value }) { model.start(s) }
+                case "goal": if let g = model.book?.goals.first(where: { $0.id == value }) { model.start(g) }
+                case "step": model.planner.step = .init(rawValue: Int(value) ?? 0) ?? .goal
+                case "server": model.planner.openServer = value; model.screen = .mcp
+                case "plugin": model.planner.openPlugin = value; model.screen = .plugins
+                case "fates":
+                    // Trois issues possibles d'une installation, sans rien télécharger.
+                    model.rehearseFates()
+                case "backup": model.perform(.backupMachine(label: value, parts: ["settings", "skills", "mcp", "plugins"], secrets: false))
+                case "project": model.perform(.openProject(value.isEmpty ? nil : value))
+                case "print": print(value, model.notice?.text ?? "", model.planner.basket.map(\.name), model.planner.fates.count, model.state.mine.count)
                 case "film": film(value)
                 case "look":
                     let c = value.split(separator: "x").compactMap { Double($0) }
@@ -58,22 +71,11 @@ enum Rehearsal {
 
     private static var window: NSWindow? { NSApp.windows.first { $0.identifier?.rawValue.contains("main") == true } ?? NSApp.windows.first { $0.contentView != nil && $0.isVisible && $0.styleMask.contains(.titled) } }
 
-    private static func gesture(_ action: Action, _ p: Point) -> MachineGesture? {
-        switch action {
-        case .updateAll: .update(p.rows, backup: true)
-        case .disable: p.row.map { .disable($0) }
-        case .uninstall: p.row.map { .uninstall($0, backup: true) }
-        case .keepRisk: p.row.map { .keepRisk($0) }
-        case .keepCopy: .keepCopy(p.row!, agent: p.agent!)
-        case .relink: .repair(.relink, p.row!, agent: p.agent!)
-        case .unlink: .repair(.unlink, p.row!, agent: p.agent!)
-        case .align: .repair(.align, p.row!, agent: p.agent!)
-        }
-    }
-
     /// Un vrai clic, remis à la fenêtre : il passe par les mêmes contrôles que la souris. Origine en haut à gauche.
     private static func click(_ point: NSPoint) {
         guard let window, let view = window.contentView?.superview else { return }
+        // Une fenêtre à l'arrière-plan prend le premier clic pour elle.
+        NSApp.activate(); window.makeKeyAndOrderFront(nil)
         let place = NSPoint(x: point.x, y: view.bounds.height - point.y)
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
             if let event = NSEvent.mouseEvent(with: type, location: place, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) {

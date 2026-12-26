@@ -204,8 +204,17 @@ extension [Card] {
 }
 
 extension Sequence where Element: Hashable {
-    func uniqued() -> [Element] {
+    public func uniqued() -> [Element] {
         var seen = Set<Element>()
         return filter { seen.insert($0).inserted }
+    }
+}
+
+extension String {
+    /// Le catalogue coupe les longues descriptions n'importe où : on finit sur un mot entier, avec des points de suspension.
+    public var wholeWords: String {
+        let text = trimmingCharacters(in: .whitespacesAndNewlines)
+        guard text.count >= 150, let last = text.last, last.isLetter || last.isNumber || last == ",", let cut = text.lastIndex(of: " ") else { return text }
+        return text[..<cut].trimmingCharacters(in: CharacterSet(charactersIn: " ,;:(-")) + "…"
     }
 }

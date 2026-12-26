@@ -3,9 +3,9 @@ import Testing
 @testable import SkillAdvisorKit
 
 /// Vrai moteur, vrais fichiers, dossier personnel jetable créé par Tests/fixture.mjs. Aucun réseau.
-private let mac = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+let mac = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
-private func fixture(_ args: String...) async throws -> String {
+func fixture(_ args: String...) async throws -> String {
     let node = try await NodeFinder.find(bundled: nil)
     let p = Process(), out = Pipe()
     p.executableURL = node
@@ -18,12 +18,12 @@ private func fixture(_ args: String...) async throws -> String {
     return String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
 }
 
-private func withEngine(_ args: String..., body: (EngineClient, String) async throws -> Void) async throws {
+func withEngine(_ args: String..., body: (EngineClient, String) async throws -> Void) async throws {
     let home = args.isEmpty ? try await fixture() : try await fixture(args[0])
     // Garde-fou : jamais le vrai dossier personnel.
     try #require(home.contains("/sa-test-") && home != NSHomeDirectory())
     let engine = Engine()
-    let setup = EngineSetup(node: try await NodeFinder.find(bundled: nil), root: mac.deletingLastPathComponent(), guardian: mac.appending(path: "Support/parent-watch.mjs"), home: home, extra: ["SA_CATALOG_DATA": "off"])
+    let setup = EngineSetup(node: try await NodeFinder.find(bundled: nil), root: mac.deletingLastPathComponent(), guardian: mac.appending(path: "Support/parent-watch.mjs"), home: home, extra: ["SA_CATALOG_DATA": "off", "SA_PLUGIN_CLI": "off"])
     do {
         let client = try await engine.start(setup) {}
         try await body(client, home)
@@ -142,7 +142,7 @@ struct EngineTests {
         let p = Process(), life = Pipe(), out = Pipe()
         p.executableURL = try await NodeFinder.find(bundled: nil)
         p.arguments = ["--import", mac.appending(path: "Support/parent-watch.mjs").absoluteString, mac.deletingLastPathComponent().appending(path: "app/server.mjs").path, "--no-open", "--home", home]
-        p.environment = ProcessInfo.processInfo.environment.merging(["SA_CATALOG_DATA": "off"]) { $1 }
+        p.environment = ProcessInfo.processInfo.environment.merging(["SA_CATALOG_DATA": "off", "SA_PLUGIN_CLI": "off"]) { $1 }
         p.standardInput = life
         p.standardOutput = out
         try p.run()

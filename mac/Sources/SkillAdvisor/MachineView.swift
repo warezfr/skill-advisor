@@ -10,8 +10,8 @@ struct MachineView: View {
         HStack(alignment: .top, spacing: 32) {
             VStack(alignment: .leading, spacing: 10) {
                 Text(model.speech)
-                    .font(.round(37, .heavy))
-                    .tracking(-0.7)
+                    .font(.title(36))
+                    .tracking(-0.8)
                     .foregroundStyle(Color.ink)
                     .lineLimit(3)
                     .minimumScaleFactor(0.7)
@@ -20,12 +20,12 @@ struct MachineView: View {
                     .contentTransition(.opacity)
                     .accessibilityAddTraits(.isHeader)
                 Text(detail)
-                    .font(.round(16, .semibold))
+                    .font(.title(15.5))
                     .foregroundStyle(Color.ink.opacity(0.78))
                     .fixedSize(horizontal: false, vertical: true)
                 if model.phase == .ready, !model.state.mine.isEmpty {
                     Button("Chercher des mises à jour", systemImage: "arrow.triangle.2.circlepath") { model.checkUpdates() }
-                        .buttonStyle(Pill(quiet: true))
+                        .buttonStyle(Pill())
                         .disabled(model.busy != nil)
                 }
                 Spacer(minLength: 0)
@@ -35,22 +35,23 @@ struct MachineView: View {
             }
             .frame(minWidth: 330, idealWidth: 480, maxWidth: 500)
 
-            VStack(spacing: 14) {
+            VStack(spacing: 12) {
                 switch model.phase {
                 case .starting: Spacer()
                 case .failed(let message), .stopped(let message): FailureCard(message: message); Spacer()
                 case .ready:
                     if let notice = model.notice { NoticeView(notice: notice) }
                     CardList()
-                    WeekStrip()
+                    Tiles()
+                    BuildBar()
                 }
             }
             .frame(minWidth: 500, idealWidth: 526, maxWidth: 640)
         }
-        .padding(.leading, 58)
-        .padding(.trailing, 44)
-        .padding(.top, 16)
-        .padding(.bottom, 38)
+        .padding(.leading, 34)
+        .padding(.trailing, 26)
+        .padding(.top, 34)
+        .padding(.bottom, 26)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -75,12 +76,12 @@ struct FailureCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(message).font(.round(17, .semibold)).foregroundStyle(Color.ink).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+            Text(message).font(.title(16)).foregroundStyle(Color.ink).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
             Button("Relancer") { model.launch() }.buttonStyle(Pill())
         }
         .padding(24)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white, in: .rect(cornerRadius: 28))
+        .background(Color.card, in: .rect(cornerRadius: 26))
     }
 }
 
@@ -128,10 +129,10 @@ struct Badge: View {
     var color: Color
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: 26, weight: .semibold))
+            .font(.system(size: 22, weight: .medium))
             .foregroundStyle(.white)
-            .frame(width: 62, height: 62)
-            .background(color, in: .rect(cornerRadius: 21, style: .continuous))
+            .frame(width: 54, height: 54)
+            .background(color, in: .rect(cornerRadius: 18, style: .continuous))
             .accessibilityHidden(true)
     }
 }
@@ -151,9 +152,9 @@ struct PointCard: View {
             HStack(spacing: 16) {
                 Badge(symbol: symbol, color: color)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(point.title).font(.round(20, .heavy)).foregroundStyle(Color.ink).lineLimit(1).truncationMode(.middle)
-                    Text(point.text).font(.round(15)).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true)
-                    if let note = point.note { Text(note).font(.round(13.5)).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true) }
+                    Text(point.title).font(.title(18.5)).foregroundStyle(Color.ink).lineLimit(1).truncationMode(.middle)
+                    Text(point.text).font(.body(14.5)).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    if let note = point.note { Text(note).font(.body(13.5)).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true) }
                 }
                 Spacer(minLength: 8)
                 if model.busy?.key == point.id {
@@ -165,14 +166,14 @@ struct PointCard: View {
             if let asking { confirmation(asking) }
             if let error = model.cardErrors[point.id] {
                 HStack(spacing: 10) {
-                    Text(error.text).font(.round(14, .semibold)).foregroundStyle(Color.alarm).fixedSize(horizontal: false, vertical: true)
+                    Text(error.text).font(.title(14)).foregroundStyle(Tone.bad.ink).fixedSize(horizontal: false, vertical: true)
                     if let undo = error.undo { Button(undo.label) { model.perform(undo.gesture) }.buttonStyle(Pill(quiet: true)) }
                 }
             }
         }
-        .padding(18)
-        .frame(minHeight: 104)
-        .background(.white, in: .rect(cornerRadius: 28, style: .continuous))
+        .padding(16)
+        .frame(minHeight: 86)
+        .background(Color.card, in: .rect(cornerRadius: 26, style: .continuous))
         .modifier(Lift())
         .accessibilityElement(children: .contain)
         .accessibilityLabel(point.title)
@@ -193,7 +194,7 @@ struct PointCard: View {
     @ViewBuilder private var controls: some View {
         if let first = point.actions.first {
             Button(first.short) { ask(first) }
-                .buttonStyle(Pill(height: 44))
+                .buttonStyle(Pill(height: 40))
                 .accessibilityLabel("\(first.label) : \(point.title)")
         }
         if point.actions.count > 1 || point.row != nil {
@@ -210,7 +211,7 @@ struct PointCard: View {
                     .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(Color.ink)
                     .frame(width: 40, height: 40)
-                    .background(Color.ink.opacity(0.08), in: .circle)
+                    .background(Color.soft, in: .circle)
                     .contentShape(.circle)
             }
             .menuStyle(.button)
@@ -229,37 +230,12 @@ struct PointCard: View {
 
     private func go(_ action: Action) {
         question = nil
-        guard let gesture = gesture(action) else { return }
+        guard let gesture = point.gesture(action, backup: keep) else { return }
         model.perform(gesture, card: .point(point))
     }
 
-    private func gesture(_ action: Action) -> MachineGesture? {
-        if action == .updateAll { return .update(point.rows, backup: keep) }
-        guard let row = point.row else { return nil }
-        switch action {
-        case .disable: return .disable(row)
-        case .uninstall: return .uninstall(row, backup: keep)
-        case .keepRisk: return .keepRisk(row)
-        case .keepCopy: return point.agent.map { .keepCopy(row, agent: $0) }
-        case .relink: return point.agent.map { .repair(.relink, row, agent: $0) }
-        case .unlink: return point.agent.map { .repair(.unlink, row, agent: $0) }
-        case .align: return point.agent.map { .repair(.align, row, agent: $0) }
-        case .updateAll: return nil
-        }
-    }
-
     private func confirmation(_ action: Action) -> some View {
-        let agent = point.agent.map(model.state.agentName) ?? ""
-        let target = point.agent.flatMap { point.row?.fixFrom?[$0] }.map { " Il mène aujourd’hui à \($0)." } ?? ""
-        let text = switch action {
-        case .disable: "Vos agents ne chargeront plus \(point.title). Rien n’est effacé."
-        case .uninstall: point.row.map { model.uninstallText($0) } ?? ""
-        case .relink: "Le lien de \(agent) mènera à la copie commune. Aucun fichier n’est effacé." + target
-        case .unlink: "Seul le lien cassé de \(agent) est retiré." + target
-        case .align: "La copie de \(agent) est sauvegardée, puis remplacée par un lien vers la version commune."
-        case .updateAll: "Nouvelle version de : \(point.rows.map(\.name).joined(separator: ", ")). Vos modifications dans ces dossiers seront remplacées. Une version qui ajoute un motif à risque n’est pas installée."
-        case .keepRisk, .keepCopy: ""
-        }
+        let text = model.question(action, point)
         let box: (String, Binding<Bool>)? = switch action {
         case .uninstall: ("Garder une sauvegarde", $keep)
         case .updateAll: ("Garder une copie de la version actuelle", $keep)
@@ -292,33 +268,44 @@ struct PointCard: View {
     }
 }
 
+extension Point {
+    func gesture(_ action: Action, backup: Bool = true) -> MachineGesture? {
+        if action == .updateAll { return .update(rows, backup: backup) }
+        guard let row else { return nil }
+        return switch action {
+        case .disable: .disable(row)
+        case .uninstall: .uninstall(row, backup: backup)
+        case .keepRisk: .keepRisk(row)
+        case .keepCopy: agent.map { .keepCopy(row, agent: $0) }
+        case .relink: agent.map { .repair(.relink, row, agent: $0) }
+        case .unlink: agent.map { .repair(.unlink, row, agent: $0) }
+        case .align: agent.map { .repair(.align, row, agent: $0) }
+        case .updateAll: nil
+        }
+    }
+}
+
 extension AppModel {
+    /// Ce que le geste va changer, dit avant de le faire.
+    func question(_ action: Action, _ point: Point) -> String {
+        let agent = point.agent.map(state.agentName) ?? ""
+        let target = point.agent.flatMap { point.row?.fixFrom?[$0] }.map { " Il mène aujourd’hui à \($0)." } ?? ""
+        return switch action {
+        case .disable: "Vos agents ne chargeront plus \(point.title). Rien n’est effacé."
+        case .uninstall: point.row.map { uninstallText($0) } ?? ""
+        case .relink: "Le lien de \(agent) mènera à la copie commune. Aucun fichier n’est effacé." + target
+        case .unlink: "Seul le lien cassé de \(agent) est retiré." + target
+        case .align: "La copie de \(agent) est sauvegardée, puis remplacée par un lien vers la version commune."
+        case .updateAll: "Nouvelle version de : \(point.rows.map(\.name).joined(separator: ", ")). Vos modifications dans ces dossiers seront remplacées. Une version qui ajoute un motif à risque n’est pas installée."
+        case .keepRisk, .keepCopy: ""
+        }
+    }
+
     func uninstallText(_ row: Row) -> String {
         let places = (row.ag ?? [:]).keys.sorted().map(state.agentName)
         var text = "\(row.name) est retiré de : \(places.isEmpty ? "tous vos agents" : places.joined(separator: ", "))."
         if let lost = row.lostLinks, !lost.isEmpty { text += " La sauvegarde ne contiendra pas ces liens : \(lost.joined(separator: ", "))." }
         return text
-    }
-}
-
-/// Passages relevés par le contrôle : fichier, ligne, texte exact.
-struct FindingList: View {
-    var row: Row
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ForEach(Array((row.scan?.findings ?? []).prefix(4).enumerated()), id: \.offset) { _, f in
-                VStack(alignment: .leading, spacing: 3) {
-                    Text([f.label ?? f.rule, f.file.map { file in f.line.map { "\(file), ligne \($0)" } ?? file }].compactMap { $0 }.joined(separator: " · "))
-                        .font(.round(13, .semibold)).foregroundStyle(Color.inkSoft)
-                    if let excerpt = f.excerpt, !excerpt.isEmpty {
-                        Text(verbatim: excerpt).font(.system(size: 13, design: .monospaced)).foregroundStyle(Color.ink).lineLimit(3).textSelection(.enabled)
-                    }
-                }
-            }
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(hex: 0xFFF1D6), in: .rect(cornerRadius: 18))
     }
 }
 
@@ -330,56 +317,64 @@ struct SolvedCard: View {
         HStack(spacing: 16) {
             Badge(symbol: "checkmark", color: .leaf)
             VStack(alignment: .leading, spacing: 2) {
-                Text(solved.title).font(.round(20, .heavy)).foregroundStyle(Color.ink).lineLimit(1).truncationMode(.middle)
-                Text(solved.text).font(.round(15)).foregroundStyle(Color.ink.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
+                Text(solved.title).font(.title(18.5)).foregroundStyle(Color.ink).lineLimit(1).truncationMode(.middle)
+                Text(solved.text).font(.body(14.5)).foregroundStyle(Color.ink.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
             if model.busy?.key == solved.id {
                 ProgressView().controlSize(.small).frame(width: 40, height: 40)
             } else if let undo = solved.undo {
                 Button(undo.label) { model.perform(undo.gesture, card: .solved(solved)) }
-                    .buttonStyle(Pill(quiet: true, height: 44))
+                    .buttonStyle(Pill(quiet: true, height: 40))
                     .accessibilityLabel("\(undo.label) : \(solved.title)")
                     .disabled(model.busy != nil)
             }
         }
-        .padding(18)
-        .frame(minHeight: 104)
-        .background(.white.opacity(0.5), in: .rect(cornerRadius: 28, style: .continuous))
+        .padding(16)
+        .frame(minHeight: 86)
+        .background(Color.card.opacity(0.6), in: .rect(cornerRadius: 26, style: .continuous))
         .accessibilityElement(children: .contain)
         .onAppear { AccessibilityNotification.Announcement("\(solved.title) : \(solved.text)").post() }
     }
 }
 
-/// L'humeur des sept derniers jours, d'après ce qui a vraiment été relevé.
-struct WeekStrip: View {
+/// Le reste de la machine, d'un coup d'œil.
+struct Tiles: View {
     @Environment(AppModel.self) private var model
-
     var body: some View {
-        HStack {
-            Text("Cette semaine").font(.round(16, .bold)).fixedSize()
-            Spacer()
-            HStack(spacing: 11) {
-                ForEach(model.history.week, id: \.name) { day in
-                    VStack(spacing: 3) {
-                        DayFace(count: day.count)
-                        Text(day.date.formatted(.dateTime.weekday(.narrow).locale(Locale(identifier: "fr_FR")))).font(.round(13, .semibold)).fixedSize()
-                    }
-                    .accessibilityElement()
-                    .accessibilityLabel(label(day))
-                    .help(label(day))
-                }
-            }
+        HStack(spacing: 10) {
+            tile(.mcp, model.state.mcp.list.count.of("serveur MCP", "serveurs MCP"))
+            tile(.plugins, model.state.plugins.list.count.of("plugin", "plugins"))
+            tile(.backups, model.state.backups.count.of("sauvegarde", "sauvegardes"))
         }
-        .foregroundStyle(.white)
-        .padding(.horizontal, 24)
-        .padding(.vertical, 15)
-        .background(Color.ink, in: .rect(cornerRadius: 28, style: .continuous))
     }
+    private func tile(_ screen: AppModel.Screen, _ text: String) -> some View {
+        Button { model.screen = screen } label: {
+            Label(text, systemImage: screen.symbol).font(.title(14)).foregroundStyle(Color.ink).lineLimit(1)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(Color.card.opacity(0.5), in: .rect(cornerRadius: 20, style: .continuous))
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+}
 
-    private func label(_ day: (name: String, date: Date, count: Int?)) -> String {
-        let name = day.date.formatted(.dateTime.weekday(.wide).locale(Locale(identifier: "fr_FR")))
-        guard let n = day.count else { return "\(name) : pas de relevé" }
-        return n == 0 ? "\(name) : tout en ordre" : "\(name) : \(n) \(n > 1 ? "points" : "point") à voir"
+/// Le chemin vers le conseil.
+struct BuildBar: View {
+    @Environment(AppModel.self) private var model
+    var body: some View {
+        Button { model.screen = .advice } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "lightbulb").font(.system(size: 17, weight: .medium)).foregroundStyle(Color.butter).accessibilityHidden(true)
+                Text("On construit quoi ?").font(.title(16)).foregroundStyle(.white)
+                Spacer()
+                if let n = model.book?.scenarios.count { Text(n.of("scénario", "scénarios")).font(.body(14)).foregroundStyle(Color.dockInk) }
+                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.dockInk).accessibilityHidden(true)
+            }
+            .padding(.horizontal, 22).frame(height: 58)
+            .background(Color.dock, in: .rect(cornerRadius: 24, style: .continuous))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 }

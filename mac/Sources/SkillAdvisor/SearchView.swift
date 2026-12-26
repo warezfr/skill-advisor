@@ -1,0 +1,66 @@
+import SkillAdvisorKit
+import SwiftUI
+
+/// Recherche dans toute la base, notée ou non.
+struct SearchView: View {
+    @Environment(AppModel.self) private var model
+    @State private var page: SearchPage?
+    @State private var limit = 30
+    @State private var open: String?
+
+    private struct Cue: Equatable { var query: SearchQuery, limit: Int, ready: Bool }
+
+    var body: some View {
+        @Bindable var plan = model.planner
+        Page(title: "Recherche", detail: model.book.map { "\($0.searchable.grouped) skills cherchables, \($0.rated.grouped) notés et contrôlés" } ?? "Chargement de la base…") {} content: {
+            HStack(spacing: 8) {
+                SearchField(prompt: "Nom, auteur ou sujet", text: $plan.search.text, fill: .soft).frame(minWidth: 200)
+                menu(plan.search.category.isEmpty ? "Toutes les catégories" : model.book?.categories.first { $0.id == plan.search.category }?.label ?? "") {
+                    Picker("Catégorie", selection: $plan.search.category) { Text("Toutes les catégories").tag(""); ForEach(model.book?.categories ?? []) { Text($0.label).tag($0.id) } }
+                }
+                menu(plan.search.minimum == 0 ? "Installations" : "\(plan.search.minimum.grouped) et plus") {
+                    Picker("Installations", selection: $plan.search.minimum) { Text("Toutes").tag(0); ForEach([1_000, 10_000, 50_000, 100_000], id: \.self) { Text("\($0.grouped) et plus").tag($0) } }
+                }
+                menu(["Avertissements", "Sans élevé", "Aucun"][SearchQuery.Warnings.allCases.firstIndex(of: plan.search.warnings) ?? 0]) {
+                    Picker("Avertissements", selection: $plan.search.warnings) { Text("Tous les skills").tag(SearchQuery.Warnings.any); Text("Sans avertissement élevé").tag(SearchQuery.Warnings.noHigh); Text("Sans aucun avertissement").tag(SearchQuery.Warnings.none) }
+                    Toggle("Sources officielles seulement", isOn: $plan.search.official)
+                }
+                menu("Tri : " + ["note", "installations", "tendance"][SearchQuery.Sort.allCases.firstIndex(of: plan.search.sort) ?? 0]) {
+                    Picker("Tri", selection: $plan.search.sort) { Text("Note").tag(SearchQuery.Sort.score); Text("Installations").tag(SearchQuery.Sort.installs); Text("Tendance").tag(SearchQuery.Sort.trend) }
+                }
+            }
+            .padding(9).background(Color.card, in: .rect(cornerRadius: 26, style: .continuous))
+            if let error = model.bookError { Empty(error) } else {
+                Split {
+                    LazyVStack(alignment: .leading, spacing: 2) {
+                        if let page {
+                            Small(page.total == 0 ? "Aucun skill ne correspond. Retirez un filtre ou essayez un autre mot." : page.total.of("skill", "skills") + (plan.search.official ? " de source officielle" : "")).padding(.horizontal, 12).padding(.vertical, 6)
+                            ForEach(page.rows) { PickLine(pick: $0, open: $open) }
+                            if page.rows.count < page.total { Button("Afficher plus") { limit += 30 }.buttonStyle(Pill(quiet: true)).padding(12) }
+                        } else { ProgressView().frame(maxWidth: .infinity, minHeight: 200) }
+                    }
+                    .card(10)
+                } detail: {
+                    BasketCard()
+                    if let open { ReportCard(id: open) } else { VStack(alignment: .leading, spacing: 8) { Heading("Avant d’installer"); Small("Ouvrez un skill pour voir sa note, ses quatre parties, les audits indépendants et les passages relevés par le contrôle.") }.card(18) }
+                }
+            }
+        }
+        .onChange(of: plan.search) { limit = 30 }
+        .task(id: Cue(query: plan.search, limit: limit, ready: model.advisor != nil && model.book != nil)) {
+            try? await Task.sleep(for: .milliseconds(120))
+            guard !Task.isCancelled, let advisor = model.advisor else { return }
+            if let new = try? await advisor.search(plan.search, limit: limit), !Task.isCancelled { page = new }
+        }
+    }
+
+    private func menu<Items: View>(_ title: String, @ViewBuilder items: () -> Items) -> some View {
+        Menu { items().pickerStyle(.inline) } label: {
+            HStack(spacing: 6) { Text(title).lineLimit(1); Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)) }
+                .font(.title(13.5)).foregroundStyle(Color.ink)
+                .padding(.horizontal, 13).frame(height: 36)
+                .overlay { Capsule().strokeBorder(Color.line, lineWidth: 1.5) }.contentShape(.capsule)
+        }
+        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+    }
+}

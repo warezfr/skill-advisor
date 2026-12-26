@@ -7,12 +7,41 @@ public struct MachineState: Decodable, Sendable, Equatable {
     public var agents: [Agent]
     public var mine: [Row]
     public var backups: [Backup]
+    public var mcp = McpInventory()
+    public var plugins = PluginInventory()
+    /// Dossier du projet ouvert, choisi par l'utilisateur.
+    public var project: String?
+    public var catalog: CatalogInfo?
 
     public init(version: String? = nil, agents: [Agent] = [], mine: [Row] = [], backups: [Backup] = []) {
         self.version = version
         self.agents = agents
         self.mine = mine
         self.backups = backups
+    }
+
+    enum CodingKeys: String, CodingKey { case version, agents, mine, backups, mcp, plugins, project, catalog }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        version = try c.decodeIfPresent(String.self, forKey: .version)
+        agents = try c.decode([Agent].self, forKey: .agents)
+        mine = try c.decode([Row].self, forKey: .mine)
+        backups = try c.decode([Backup].self, forKey: .backups)
+        // Une surprise dans ces parties ne doit pas cacher les skills : l'écran concerné dit qu'il n'a pas pu lire.
+        mcp = (try? c.decodeIfPresent(McpInventory.self, forKey: .mcp)) ?? McpInventory(error: "Les serveurs MCP n’ont pas pu être lus.")
+        plugins = (try? c.decodeIfPresent(PluginInventory.self, forKey: .plugins)) ?? PluginInventory(error: "Les plugins n’ont pas pu être lus.")
+        project = (try? c.decodeIfPresent(String.self, forKey: .project)) ?? nil
+        catalog = (try? c.decodeIfPresent(CatalogInfo.self, forKey: .catalog)) ?? nil
+    }
+
+    /// Cibles après un clic sur l'interrupteur d'un agent. Ceux qui lisent le dossier partagé vont ensemble : une copie y sert à tous.
+    /// Rien si plus aucun agent ne resterait : le moteur lirait une liste vide comme « tous ».
+    public func targets(switching agent: Agent, on: Bool) -> [String]? {
+        let moved = agent.universal == true ? presentAgents.filter { $0.universal == true }.map(\.id) : [agent.id]
+        let now = Set(presentAgents.filter { $0.target == true }.map(\.id))
+        let next = on ? now.union(moved) : now.subtracting(moved)
+        return next.isEmpty ? nil : next.sorted()
     }
 
     /// Agents trouvés sur la machine, ou ajoutés à la main, et non masqués.
@@ -32,6 +61,15 @@ public struct Agent: Decodable, Sendable, Equatable, Identifiable {
     public var detected: Bool
     public var custom: Bool?
     public var hidden: Bool?
+    /// Lit le dossier partagé `~/.agents/skills`.
+    public var universal: Bool?
+    public var globalDir: String?
+    public var projectDir: String?
+    /// Coché d'avance pour les installations.
+    public var target: Bool?
+    public var count: Int?
+    public var mcp: Int?
+    public var plugins: Int?
 
     public init(id: String, name: String, detected: Bool = true, custom: Bool? = nil, hidden: Bool? = nil) {
         self.id = id
@@ -50,6 +88,9 @@ public struct Row: Decodable, Sendable, Equatable, Identifiable {
         public var file: String?
         public var line: Int?
         public var excerpt: String?
+        public init(label: String? = nil, rule: String? = nil, file: String? = nil, line: Int? = nil, excerpt: String? = nil) {
+            self.label = label; self.rule = rule; self.file = file; self.line = line; self.excerpt = excerpt
+        }
     }
     public struct Scan: Decodable, Sendable, Equatable {
         public var verdict: String?
@@ -123,6 +164,14 @@ public struct Row: Decodable, Sendable, Equatable, Identifiable {
         return last
     }
 
+    /// Lien cassé chez au moins un agent.
+    public var hasBrokenLink: Bool { ag?.values.contains("ko") == true }
+    /// Copie différente chez un agent, que l'utilisateur n'a pas choisi de garder.
+    public var hasOtherCopy: Bool { ag?.contains { $0.value == "div" && reviewed?.copy?.contains($0.key) != true } == true }
+
+    /// Dans le dossier que plusieurs agents lisent.
+    public var isShared: Bool { scope != "project" && path.contains(/\/\.agents\/skills\/[^\/]+$/) }
+
     /// Règle plus stricte des installations : mettre à jour et réparer la suivent.
     public var strictFolder: String? {
         guard let folder, folder.wholeMatch(of: /[A-Za-z0-9][A-Za-z0-9._\-]{0,127}/) != nil else { return nil }
@@ -141,7 +190,18 @@ public struct Backup: Decodable, Sendable, Equatable, Identifiable {
     public struct Item: Decodable, Sendable, Equatable {
         public var name: String
         public var verdict: String?
+        public var agents: [String]?
+        /// Serveurs MCP : « vars » quand les valeurs secrètes ont été remplacées par des variables.
+        public var secrets: String?
+        public var vars: [String]?
     }
+    /// Contenu d'une sauvegarde complète.
+    public struct Parts: Decodable, Sendable, Equatable {
+        public struct Part: Decodable, Sendable, Equatable { public var count: Int?, vars: [String]? }
+        public var skills: Part?, mcp: Part?, plugins: Part?, settings: Part?
+    }
+    public var parts: Parts?
+    public var agents: [String]?
     public var id: String
     public var label: String?
     public var name: String?
@@ -157,6 +217,7 @@ public struct Backup: Decodable, Sendable, Equatable, Identifiable {
         guard let at else { return nil }
         return (try? Date(at, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true))) ?? (try? Date(at, strategy: .iso8601))
     }
-    /// Les sauvegardes MCP et complètes ont leurs propres routes : elles se gèrent dans l'interface web.
-    public var isSkillBackup: Bool { kind == nil || kind == "skill" }
+    public enum Family: Sendable { case skills, mcp, config }
+    /// Chaque sorte de sauvegarde a ses propres routes.
+    public var family: Family { kind == "mcp" ? .mcp : kind == "config" ? .config : .skills }
 }

@@ -104,6 +104,15 @@ struct PointsTests {
 
 @Suite("Node.js")
 struct NodeTests {
+    @Test("Description coupée par le catalogue : jamais au milieu d’un mot")
+    func wholeWords() {
+        let cut = String(repeating: "mot ", count: 45) + "seulement ce qu"
+        #expect(cut.wholeWords.hasSuffix("mot seulement ce…"))
+        #expect("Court, sans point".wholeWords == "Court, sans point")
+        let whole = String(repeating: "mot ", count: 45) + "fini."
+        #expect(whole.wholeWords == whole)
+    }
+
     @Test("Version minimale", arguments: [("v22.20.0", true), ("v26.1.0", true), ("v22.19.9", false), ("v9.99.99", false), ("bizarre", false)])
     func versions(text: String, ok: Bool) { #expect(NodeFinder.isRecent(text) == ok) }
 

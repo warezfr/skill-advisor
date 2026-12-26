@@ -30,9 +30,13 @@ fs.mkdirSync(path.join(contents, 'MacOS'), { recursive: true });
 fs.mkdirSync(engine, { recursive: true });
 fs.copyFileSync(path.join(bin, 'SkillAdvisor'), path.join(contents, 'MacOS', 'SkillAdvisor'));
 
+// Le conseil et la recherche : les fichiers de l'interface web que l'application exécute elle-même (Advice.swift).
+const ADVICE = ['data', 'search-data', 'mcp-catalog-data', 'plugin-catalog-data', 'reco', 'scenarios'].map((f) => `prototype/src/${f}.js`);
+
 // Seulement des fichiers suivis par git : ni fichier personnel, ni secret, ni test ne part dans l'application.
-const files = run('git', ['-C', ROOT, 'ls-files', '-z', 'app', 'catalog', 'prototype/dist', 'tools', 'package.json', 'LICENSE']).split('\0')
+const files = run('git', ['-C', ROOT, 'ls-files', '-z', 'app', 'catalog', 'prototype/dist', ...ADVICE, 'tools', 'package.json', 'LICENSE']).split('\0')
   .filter((f) => f && !/(^|\/)tests?\//.test(f));
+for (const f of ADVICE) if (!files.includes(f)) throw new Error('Fichier du conseil absent : ' + f);
 for (const f of files) fs.cpSync(path.join(ROOT, f), path.join(engine, f));
 
 // Les dépendances de production, telles que npm les a installées.
@@ -42,13 +46,17 @@ for (const dir of deps) fs.cpSync(dir, path.join(engine, path.relative(ROOT, dir
 
 fs.copyFileSync(path.join(MAC, 'Support', 'parent-watch.mjs'), path.join(resources, 'parent-watch.mjs'));
 fs.copyFileSync(path.join(MAC, 'Support', 'AppIcon.icns'), path.join(resources, 'AppIcon.icns'));
+// La police et sa licence (SIL OFL).
+fs.cpSync(path.join(MAC, 'Support', 'Fonts'), path.join(resources, 'Fonts'), { recursive: true });
 if (node) {
   fs.mkdirSync(path.join(resources, 'node', 'bin'), { recursive: true });
   fs.copyFileSync(node, path.join(resources, 'node', 'bin', 'node'));
 }
 
 const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-fs.writeFileSync(path.join(contents, 'Info.plist'), fs.readFileSync(path.join(MAC, 'Support', 'Info.plist'), 'utf8').replaceAll('$VERSION', version));
+fs.writeFileSync(path.join(contents, 'Info.plist'), fs.readFileSync(path.join(MAC, 'Support', 'Info.plist'), 'utf8').replaceAll('$VERSION', version)
+  // L'application d'essai a ses propres préférences : elle ne touche pas à celles de la vraie.
+  .replace('observer.span.skill-advisor<', debug ? 'observer.span.skill-advisor.essai<' : 'observer.span.skill-advisor<'));
 run('plutil', ['-lint', path.join(contents, 'Info.plist')]);
 
 if (node) run('codesign', ['--force', '--sign', '-', path.join(resources, 'node', 'bin', 'node')]);

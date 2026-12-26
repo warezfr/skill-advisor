@@ -46,4 +46,35 @@ if (mode !== '--empty') {
     await repo.commit({ pdf: { desc: 'Lire, remplir, signer et créer des PDF.' } });
   }
 }
+
+if (mode !== '--empty') {
+  const put = async (rel, data) => {
+    const file = path.join(home, rel);
+    assertInHome(home, file);
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.writeFile(file, typeof data === 'string' ? data : JSON.stringify(data, null, 2));
+  };
+  // Serveurs MCP : un commun à deux agents, un aux réglages différents avec un faux secret, un à distance.
+  const github = (v, token) => ({ command: 'docker', args: ['run', '-i', '--rm', '-e', 'GITHUB_PERSONAL_ACCESS_TOKEN', 'ghcr.io/github/github-mcp-server:' + v], env: { GITHUB_PERSONAL_ACCESS_TOKEN: token } });
+  const playwright = { command: 'npx', args: ['-y', '@playwright/mcp@0.0.85'] };
+  await put('.claude.json', { mcpServers: { playwright, github: github('2.1.0', 'faux-secret-pour-essai-1'), exa: { type: 'http', url: 'https://mcp.exa.ai/mcp' } } });
+  await put('.cursor/mcp.json', { mcpServers: { playwright, github: github('2.0.0', 'faux-secret-pour-essai-2') } });
+
+  // Plugins de Claude Code : deux actifs, un désactivé. Aucun n'est réel.
+  const market = 'claude-plugins-official', installed = {}, enabledPlugins = {};
+  const plugin = async (name, description, on, { skills = [], commands = [], hooks = [] }) => {
+    const dir = '.claude/plugins/cache/' + market + '/' + name + '/1.0.0', id = name + '@' + market;
+    await put(dir + '/.claude-plugin/plugin.json', { name, version: '1.0.0', description, author: { name: 'Essai' } });
+    for (const s of skills) await put(dir + '/skills/' + s + '/SKILL.md', skillMd(s, 'Skill du plugin ' + name + '.'));
+    for (const c of commands) await put(dir + '/commands/' + c + '.md', '# ' + c + '\n');
+    if (hooks.length) await put(dir + '/hooks/hooks.json', { hooks: Object.fromEntries(hooks.map((h) => [h, []])) });
+    installed[id] = [{ scope: 'user', installPath: path.join(home, dir), version: '1.0.0' }];
+    enabledPlugins[id] = on;
+  };
+  await plugin('superpowers', 'Méthode de travail : plan, tests, relecture.', true, { skills: ['writing-plans', 'executing-plans'], hooks: ['SessionStart'] });
+  await plugin('hookify', 'Crée des hooks à partir de vos consignes.', true, { commands: ['hookify'], hooks: ['PreToolUse', 'Stop'] });
+  await plugin('commit-commands', 'Commandes pour git.', false, { commands: ['commit', 'commit-push-pr'] });
+  await put('.claude/plugins/installed_plugins.json', { version: 2, plugins: installed });
+  await put('.claude/settings.json', { enabledPlugins });
+}
 console.log(home);

@@ -9,32 +9,74 @@ public indirect enum MachineGesture: Sendable, Equatable {
     case keepRisk(Row)
     case keepCopy(Row, agent: String)
     case forget(kind: String, name: String, folder: String, agent: String?)
-    case update([Row], backup: Bool)
+    /// `force` : installer aussi une version retenue pour motif à risque, après l'avoir montrée.
+    case update([Row], backup: Bool, force: Bool = false)
+    /// Garder la version installée : ce point ne revient qu'avec une version plus récente. `hash` vient de l'aperçu.
+    case keepVersion(Row, hash: String)
     case undoLink(name: String, folder: String, agent: String)
     case restore(ids: [String], name: String, overLink: Bool, force: [String])
     case deleteBackup(id: String, name: String)
+
+    // Plusieurs skills à la fois.
+    case disableAll([Row])
+    case enableAll(folders: [String])
+    case disableFolders([String])
+    case uninstallAll([Row], backup: Bool)
+    case backupSkills([Row], label: String?)
+    case applySkills(id: String, name: String, agents: [String], replace: Bool, force: [String])
+
+    // Serveurs MCP.
+    case switchServer(ServerRef, on: Bool)
+    case removeServer(ServerRef, backup: Bool)
+    case backupServers([ServerRef], secrets: Bool)
+    case applyServers(id: String, name: String, agents: [String], replace: Bool)
+    case restoreServers(ids: [String], name: String, replace: Bool)
+
+    // Plugins, par la commande de leur agent.
+    case plugin(name: String, title: String, verb: PluginVerb)
+    case installPlugin(id: String, title: String, project: Bool, force: Bool)
+
+    // Agents, projet, sauvegarde complète.
+    case addAgent(name: String, folder: String)
+    case removeAgent(id: String, name: String)
+    case showAgent(id: String, name: String, shown: Bool)
+    case setTargets([String])
+    case emptyAgent(id: String, name: String, backup: Bool)
+    /// Retire des skills du dossier partagé, donc de tous les agents qui le lisent.
+    case emptyShared([Row], backup: Bool)
+    case openProject(String?)
+    case backupMachine(label: String?, parts: [String], secrets: Bool)
+    case importBackup(URL)
 
     public enum Repair: String, Sendable { case relink, unlink, align }
 
     /// Skill visé, à rappeler quand le résultat s'affiche loin de sa ligne.
     public var subject: String? {
         switch self {
-        case .disable(let row), .uninstall(let row, _), .keepRisk(let row), .keepCopy(let row, _), .repair(_, let row, _): row.name
+        case .disable(let row), .uninstall(let row, _), .keepRisk(let row), .keepCopy(let row, _), .repair(_, let row, _), .keepVersion(let row, _): row.name
         default: nil
         }
     }
 
     public var progress: String {
         switch self {
-        case .disable: "Désactivation…"
-        case .enable: "Réactivation…"
-        case .uninstall: "Désinstallation…"
+        case .disable, .disableAll, .disableFolders: "Désactivation…"
+        case .enable, .enableAll: "Réactivation…"
+        case .uninstall, .uninstallAll: "Désinstallation…"
         case .repair: "Réparation…"
-        case .keepRisk, .keepCopy, .forget: "Enregistrement…"
+        case .keepRisk, .keepCopy, .keepVersion, .forget, .addAgent, .removeAgent, .showAgent, .setTargets, .openProject: "Enregistrement…"
         case .update: "Mise à jour…"
         case .undoLink: "Annulation…"
-        case .restore: "Restauration…"
+        case .restore, .restoreServers: "Restauration…"
         case .deleteBackup: "Suppression…"
+        case .backupSkills, .backupServers, .backupMachine: "Sauvegarde…"
+        case .applySkills, .applyServers: "Copie vers d’autres agents…"
+        case .switchServer(_, let on): on ? "Réactivation…" : "Désactivation…"
+        case .removeServer: "Retrait…"
+        case .plugin(_, _, let verb): verb.progress
+        case .installPlugin: "Installation…"
+        case .emptyAgent, .emptyShared: "Désinstallation…"
+        case .importBackup: "Import…"
         }
     }
 }
@@ -71,7 +113,7 @@ extension EngineClient {
         } catch { return Outcome(text: "Opération interrompue.", failed: true) }
     }
 
-    private func run(_ gesture: MachineGesture) async throws -> Outcome {
+    func run(_ gesture: MachineGesture) async throws -> Outcome {
         switch gesture {
         case .disable(let row):
             let folder = try name(row.folder)
@@ -123,10 +165,17 @@ extension EngineClient {
         case .undoLink(let name, let folder, let agent):
             return outcome(try await post("/api/skills/repair", ["name": .string(folder), "agent": .string(agent), "mode": "undo"]), "Lien d’avant remis pour \(name).")
 
-        case .update(let rows, let backup):
+        case .keepVersion(let row, let hash):
+            let folder = try name(row.folder)
+            let r = try await post("/api/reviewed", ["kind": "update", "name": .string(folder), "hash": .string(hash), "on": true])
+            return outcome(r, "Votre version est gardée. Le point revient avec une version plus récente.", undo: Undo(label: "Annuler", gesture: .forget(kind: "update", name: row.name, folder: folder, agent: nil)))
+
+        case .update(let rows, let backup, let force):
             let folders = rows.compactMap(\.strictFolder)
             guard !folders.isEmpty else { throw EngineError(code: "BAD_NAME", message: "Aucun skill à mettre à jour.") }
-            let r = try await post("/api/skills/update", ["names": .list(folders), "backup": .bool(backup)])
+            var body: [String: JSON] = ["names": .list(folders), "backup": .bool(backup)]
+            if force { body["force"] = .list(folders) }
+            let r = try await post("/api/skills/update", body)
             let done = r.updated ?? [], held = r.held ?? [], ids = (r.backups ?? []).map(\.id)
             var parts: [String] = []
             if !done.isEmpty { parts.append(done.count == 1 ? "\(done[0]) est à jour." : "\(done.count) skills sont à jour.") }
@@ -160,17 +209,19 @@ extension EngineClient {
 
         case .deleteBackup(let id, let name):
             return outcome(try await post("/api/backups/delete", ["id": .string(id)]), "Sauvegarde de \(name) supprimée.")
+
+        default: return try await runOther(gesture)
         }
     }
 
-    private func name(_ folder: String?) throws -> String {
+    func name(_ folder: String?) throws -> String {
         guard let folder else { throw EngineError(code: "BAD_NAME", message: "Le nom du dossier de ce skill n’est pas valide.") }
         return folder
     }
-    private func outcome(_ r: Reply, _ text: String, undo: Undo? = nil) -> Outcome {
+    func outcome(_ r: Reply, _ text: String, undo: Undo? = nil) -> Outcome {
         Outcome(text: ([text] + (r.warnings ?? []) + [r.failureText].compactMap { $0 }).filter { !$0.isEmpty }.joined(separator: " "), undo: undo, state: r.state)
     }
-    private func failure(_ r: Reply, _ text: String) -> Outcome {
+    func failure(_ r: Reply, _ text: String) -> Outcome {
         Outcome(text: r.failureText ?? text, failed: true, state: r.state)
     }
 }
