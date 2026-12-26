@@ -6,7 +6,7 @@
 
 [English](README.md) · [Français](README.fr.md) · [Español](README.es.md) · **العربية**
 
-![Version 1.1.0](https://img.shields.io/badge/version-1.1.0-2563eb)
+![Version 1.2.0](https://img.shields.io/badge/version-1.2.0-2563eb)
 ![License: MIT](https://img.shields.io/badge/license-MIT-2563eb)
 ![Node.js 22.20+](https://img.shields.io/badge/node-22.20%2B-16a34a)
 ![Tested by CI on macOS, Ubuntu, Windows](https://img.shields.io/badge/tested-macOS%20%C2%B7%20Ubuntu%20%C2%B7%20Windows-64748b)
@@ -173,7 +173,7 @@ npm start
 
 ### 8. البحث، بالوضع الفاتح أو الداكن
 
-تبحث "Recherche" (البحث) بين 1,862 skill، مع مرشحات حسب نوع المشروع وعدد التثبيتات والتحذيرات. تعرض الشاشة تاريخ القاعدة ومصدرها: "Base du 24/12/2026 · copie fournie" تعني النسخة المرفقة بالتطبيق. وزر القمر ينقلك إلى الوضع الداكن.
+تبحث "Recherche" (البحث) بين 1,674 skill، مع مرشحات حسب نوع المشروع وعدد التثبيتات والتحذيرات. تعرض الشاشة تاريخ القاعدة ومصدرها: "Base du 24/12/2026 · copie fournie" تعني النسخة المرفقة بالتطبيق. وزر القمر ينقلك إلى الوضع الداكن.
 
 <div dir="rtl">
 
@@ -222,8 +222,8 @@ node tools/skill-scan.mjs examples/skills
 
 ## الفهرس
 
-- 618 skill مقيَّمة، في 16 نوع مشروع، تغذّي النصيحة. لكل منها درجة، وعدد تثبيتات، ونجوم مستودعها، وتحذيراتها. التحذير لا يحذف skill من القائمة أبدًا: يُعرض، وأنت تقرر.
-- يغطي البحث 1,862 skill من بين 92,899 يعرضها skills.sh: الأكثر تثبيتًا، إضافة إلى المختارة للسيناريوهات.
+- 601 skill مقيَّمة، في 16 نوع مشروع، تغذّي النصيحة. لكل منها درجة، وعدد تثبيتات، ونجوم مستودعها، وتحذيراتها. التحذير لا يحذف skill من القائمة أبدًا: يُعرض، وأنت تقرر.
+- يغطي البحث 1,674 skill من بين 92,899 يعرضها skills.sh: الأكثر تثبيتًا، إضافة إلى المختارة للسيناريوهات.
 - القاعدة نسخة بتاريخ 24 ديسمبر 2026، مرفقة بالتطبيق.
 - اقرأه هنا: [catalog/CATALOGUE.md](catalog/CATALOGUE.md) (بالفرنسية). البيانات الخام: [catalog/catalog.json](catalog/catalog.json).
 
