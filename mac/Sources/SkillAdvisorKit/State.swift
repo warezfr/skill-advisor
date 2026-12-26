@@ -12,6 +12,8 @@ public struct MachineState: Decodable, Sendable, Equatable {
     /// Dossier du projet ouvert, choisi par l'utilisateur.
     public var project: String?
     public var catalog: CatalogInfo?
+    /// Lieux que le système ne laisse pas lire. Leurs skills ne sont ni cassés ni absents.
+    public var denied: [Denied] = []
 
     public init(version: String? = nil, agents: [Agent] = [], mine: [Row] = [], backups: [Backup] = []) {
         self.version = version
@@ -20,7 +22,7 @@ public struct MachineState: Decodable, Sendable, Equatable {
         self.backups = backups
     }
 
-    enum CodingKeys: String, CodingKey { case version, agents, mine, backups, mcp, plugins, project, catalog }
+    enum CodingKeys: String, CodingKey { case version, agents, mine, backups, mcp, plugins, project, catalog, denied }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -33,6 +35,7 @@ public struct MachineState: Decodable, Sendable, Equatable {
         plugins = (try? c.decodeIfPresent(PluginInventory.self, forKey: .plugins)) ?? PluginInventory(error: "Les plugins n’ont pas pu être lus.")
         project = (try? c.decodeIfPresent(String.self, forKey: .project)) ?? nil
         catalog = (try? c.decodeIfPresent(CatalogInfo.self, forKey: .catalog)) ?? nil
+        denied = (try? c.decodeIfPresent([Denied].self, forKey: .denied)) ?? []
     }
 
     /// Cibles après un clic sur l'interrupteur d'un agent. Ceux qui lisent le dossier partagé vont ensemble : une copie y sert à tous.
@@ -70,6 +73,8 @@ public struct Agent: Decodable, Sendable, Equatable, Identifiable {
     public var count: Int?
     public var mcp: Int?
     public var plugins: Int?
+    /// Son dossier ne se lit pas : son nombre de skills est inconnu.
+    public var denied: Bool?
 
     public init(id: String, name: String, detected: Bool = true, custom: Bool? = nil, hidden: Bool? = nil) {
         self.id = id
@@ -168,6 +173,8 @@ public struct Row: Decodable, Sendable, Equatable, Identifiable {
 
     /// Lien cassé chez au moins un agent.
     public var hasBrokenLink: Bool { ag?.values.contains("ko") == true }
+    /// Illisible chez au moins un agent : accès refusé par le système, à ne pas confondre avec un lien cassé.
+    public var isUnreadable: Bool { ag?.values.contains("denied") == true }
     /// Copie différente chez un agent, que l'utilisateur n'a pas choisi de garder.
     public var hasOtherCopy: Bool { ag?.contains { $0.value == "div" && reviewed?.copy?.contains($0.key) != true } == true }
 

@@ -34,19 +34,24 @@ struct AppCommands: Commands {
         CommandGroup(replacing: .newItem) {}
         CommandGroup(before: .sidebar) {
             Picker("Écran", selection: $model.screen) {
-                ForEach(AppModel.Screen.allCases) { screen in
+                ForEach(AppModel.Screen.docked) { screen in
                     Text(screen.title).keyboardShortcut(screen.key).tag(screen)
                 }
             }
             .pickerStyle(.inline)
             .labelsHidden()
+            .disabled(model.wizard != nil)
+            Button("Nouveautés") { model.screen = .news }.keyboardShortcut("n").disabled(model.wizard != nil)
             Divider()
             Picker("Apparence", selection: $model.look) { ForEach(Look.allCases) { Text($0.title).tag($0) } }
             Divider()
         }
         CommandMenu("Machine") {
-            Button("Actualiser") { model.refresh() }.keyboardShortcut("r")
-            Button("Chercher des mises à jour") { model.checkUpdates() }.keyboardShortcut("u")
+            Group {
+                Button("Actualiser") { model.refresh() }.keyboardShortcut("r")
+                Button("Chercher des mises à jour") { model.checkUpdates() }.keyboardShortcut("u")
+            }
+            .disabled(model.wizard != nil)
         }
         CommandGroup(replacing: .help) {
             Link("Skill Advisor sur GitHub", destination: URL(string: "https://github.com/warezfr/skill-advisor")!)
@@ -59,13 +64,13 @@ struct StatusMenu: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Text(model.speech.replacing("\n", with: " "))
+        Text(model.wizard == nil ? model.speech.replacing("\n", with: " ") : "Configuration en cours")
         Divider()
         Button("Ouvrir Skill Advisor") {
             openWindow(id: "main")
             NSApp.activate()
         }
-        Button("Actualiser") { model.refresh() }
+        Button("Actualiser") { model.refresh() }.disabled(model.wizard != nil)
         Divider()
         Button("Quitter Skill Advisor") { NSApp.terminate(nil) }
     }
@@ -80,7 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
     }
 
-    func applicationDidBecomeActive(_ notification: Notification) { AppModel.shared.refreshIfStale() }
+    func applicationDidBecomeActive(_ notification: Notification) { AppModel.shared.refreshIfStale(); AppModel.shared.comeBack() }
 
     // Un geste en cours écrit des fichiers : l'application attend sa fin avant de quitter.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

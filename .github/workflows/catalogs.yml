@@ -1,5 +1,5 @@
-# Catalogues des serveurs MCP et des plugins : reconstruits chaque jour depuis les sources publiques
-# (registre officiel MCP, places de marché ouvertes, GitHub, npm, Docker, OSV), puis publiés sur la branche
+# Base du jour : skills, serveurs MCP et plugins, avec leurs nouveautés. Reconstruite chaque jour depuis les sources publiques
+# (registre officiel MCP, places de marché ouvertes, GitHub, npm, Docker, OSV), puis publiée sur la branche
 # orpheline « catalog-data » en un seul commit remplacé à chaque fois : l'historique de main ne grossit pas
 # et la CI (qui ne vise que main et les PR) ne tourne pas. L'application lit cette branche, sinon sa copie fournie.
 name: Catalogues
@@ -43,6 +43,12 @@ jobs:
       # Un catalogue anormalement petit (source en panne, quota) n'écrase jamais la version publiée.
       - name: Contrôle des catalogues
         run: node tools/check-catalogs.mjs out/mcp.json out/plugins.json
+      # Skills en ligne fusionnés avec la copie fournie, et nouveautés datées depuis l'état publié la veille.
+      # Adresse du catalogue de skills : variable CATALOG_URL du dépôt. Absente ou en panne : la fusion de la veille reste.
+      - name: Skills et nouveautés du jour
+        env:
+          CATALOG_URL: ${{ vars.CATALOG_URL }}
+        run: node tools/daily-base.mjs --out out --previous "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/catalog-data" --skills "$CATALOG_URL"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: catalogues
@@ -71,6 +77,6 @@ jobs:
           git init -q -b catalog-data
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add mcp.json plugins.json mcp-catalog-data.js plugin-catalog-data.js README.md
+          git add mcp.json plugins.json skills.json news.json seen.json mcp-catalog-data.js plugin-catalog-data.js README.md
           git commit -q -m "Catalogues du $(date -u +%Y-%m-%d)"
           git push --force -q "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" catalog-data:catalog-data

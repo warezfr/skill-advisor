@@ -32,6 +32,9 @@ export async function readSettings(opts = {}) {
   const nextCustom = Number.isSafeInteger(raw.nextCustom) && raw.nextCustom > top ? raw.nextCustom : top + 1;
   const out = { version: 1, custom: custom.map((c) => ({ id: c.id, name: c.name, dir: c.dir })), hidden: ids(raw.hidden), targets: ids(raw.targets), nextCustom };
   if (validUrl(raw.catalogUrl)) out.catalogUrl = raw.catalogUrl;
+  // Base du jour : absents = mise à jour chaque jour, nouveautés « pour mes projets ».
+  if (raw.daily === false) out.daily = false;
+  if (['all', 'none'].includes(raw.news)) out.news = raw.news;
   return out;
 }
 
@@ -122,6 +125,9 @@ async function save(home, s) {
   await writeJsonAtomic(file(home), { ...(isObj(got) ? got : {}), ...s });
   return s;
 }
+
+// Base du jour (base.mjs) : daily et news, déjà contrôlés.
+export async function saveBase(home, patch) { return save(home, { ...(await readSettings({ home })), ...patch }); }
 
 // Chemin collé depuis l'Explorateur ou un terminal : guillemets autour, ~ ou %USERPROFILE% au début.
 function cleanDir(home, dir) {

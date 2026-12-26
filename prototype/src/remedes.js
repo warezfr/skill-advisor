@@ -14,6 +14,7 @@
   var PROJET = 'Skill de projet : gérez-le depuis le dossier du projet.';
   var PLUGIN = 'Skill de plugin : gérez-le depuis l’écran Plugins.';
   var FOREIGN = 'Ce lien n’a pas été posé par Skill Advisor.';
+  var DENIED = 'Donnez l’accès dans les réglages du système, puis actualisez.';
   var TWIN = 'Deux skills portent ce nom de dossier : gérez-les depuis Mes skills.';
 
   function see(p) {
@@ -21,7 +22,7 @@
     if (r.ambiguous) return { label: 'Voir', attr: r.real ? 'data-detail' : 'data-local', value: r.id };
     if (p.type === 'risk') return { label: 'Voir le contrôle', attr: r.real ? 'data-warnpop' : 'data-local', value: r.id };
     if (p.type === 'upd') return { label: 'Voir ce qui change', attr: 'data-hm-diff', value: r.id };
-    if (p.type === 'ko' || p.type === 'div' || p.type === 'nc') return { label: 'Voir la grille', attr: 'data-hm-v', value: 'grille' };
+    if (p.type === 'ko' || p.type === 'div' || p.type === 'nc' || p.type === 'denied') return { label: 'Voir la grille', attr: 'data-hm-v', value: 'grille' };
     if (p.type === 'dup') return { label: 'Voir', attr: 'data-local', value: r.id };
     if (p.type === 'updates') return { label: 'Voir les mises à jour', attr: 'data-hm-f', value: 'maj' };
     return { label: 'Voir le coût en contexte', attr: 'data-hm-s', value: 'ctx' };
@@ -55,6 +56,7 @@
       if (r.scope === 'project' || r.kind === 'plugin') { ids = []; note = r.scope === 'project' ? PROJET : PLUGIN; }
       else if (r.ambiguous) { ids = []; note = TWIN; }
       else if (p.type === 'ko' && !ids.length) note = FOREIGN;
+      else if (p.type === 'denied') note = DENIED;
       /* Réparer garde la règle des noms d'installation. */
       var n = String(r.path || '').replace(/[\/\\]+$/, '').split(/[\/\\]/).pop();
       if (p.live && (p.type === 'ko' || p.type === 'div') && n && !/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(n)) {

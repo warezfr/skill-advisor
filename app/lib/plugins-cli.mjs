@@ -126,7 +126,7 @@ export async function pluginAction(opts = {}) {
 
 const CATALOG = fileURLToPath(new URL('../../catalog/plugins.json', import.meta.url));
 let catalogP = null;
-// Catalogue des plugins : celui de la branche catalog-data (cache de 24 h), sinon la copie fournie, lue une fois.
+// Catalogue des plugins : celui de la branche catalog-data (cache de 20 h), sinon la copie fournie, lue une fois.
 // Rend { generatedAt, plugins: [], source } même s'il manque.
 export async function pluginCatalog(opts = {}) {
   if (opts.file) return JSON.parse(await fsp.readFile(opts.file, 'utf8'));

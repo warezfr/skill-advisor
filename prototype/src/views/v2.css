@@ -364,6 +364,7 @@ tr.gs-r.was-held > :first-child::before { opacity: 0; animation: dt-unheld 600ms
 .gs-d-div { border-radius: 2px; transform: rotate(45deg); background: var(--warn); }
 .gs-d-nc { border-radius: 2px; border: 1.5px dashed var(--warn); background: transparent; }
 .gs-d-ko { border-radius: 1px; background: var(--bad); }
+.gs-d-denied { border-radius: 2px; border: 1.5px solid var(--warn); background: transparent; }
 .gs-grid .gs-gc { width: 132px; text-align: left; }
 .gs-grid tbody th { font-weight: 400; }
 .gs-cell { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; font-size: 12.5px; }

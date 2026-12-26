@@ -843,5 +843,16 @@ for (const [label, hash, want] of [['égale à la marque', HASH, ['calm']], ['in
   ok(/neuve demande votre lecture/.test(t) && !/gardee[^.]*demandent? votre lecture/.test(t), '11c : seule la version non gardée demande une lecture : ' + t.slice(0, 300));
 }
 
+{
+  /* 13. Accès refusé par le système : une ligne par lieu, aucun bouton qui retire quoi que ce soit. */
+  const x = await liveView((s) => {
+    s.state.mine.push(Object.assign({}, rowOf(s, 'broken'), { id: 'local/loin', name: 'loin', ag: { cursor: 'denied' }, fix: {} }));
+    s.state.denied = [{ path: '/Volumes/Travail', names: ['loin'], agents: ['cursor'] }];
+  });
+  const h = x.t.html(), t = text(h);
+  ok(/Accès refusé : \/Volumes\/Travail/.test(t) && /pas cassés : loin/.test(t) && /Donnez l’accès/.test(t), '13 : lieu dit : ' + t.slice(400, 2400));
+  ok(!/loin : lien cassé/.test(t) && !/data-hm-k="denied:/.test(h), '13 : ni lien cassé, ni geste');
+}
+
 console.log(`${checks} checks, ${fails} failure(s)`);
 process.exit(fails ? 1 : 0);

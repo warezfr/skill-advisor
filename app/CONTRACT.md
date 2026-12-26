@@ -56,13 +56,13 @@ All functions are `async`, take an options object, and use `opts.home` (default 
 ## Shapes
 
 ```
-Agent  = { id, name, detected: bool, top: bool, universal: bool, globalDir: string|null, projectDir: string|null, custom: bool, hidden: bool, target: bool, count: number }
-Row    = { id, name, src, real: bool, st: "ok"|"maj"|"ng", on: bool, ag: { [agentId]: "ok"|"div"|"nc"|"ko" }, chars: number|null, desc: string|null, warn: 0|1|2, note: number|null,
+Agent  = { id, name, detected: bool, top: bool, universal: bool, globalDir: string|null, projectDir: string|null, custom: bool, hidden: bool, target: bool, count: number, denied?: true }
+Row    = { id, name, src, real: bool, st: "ok"|"maj"|"ng", on: bool, ag: { [agentId]: "ok"|"div"|"nc"|"ko"|"denied" }, chars: number|null, desc: string|null, warn: 0|1|2, note: number|null,
            scan: { verdict, findings: [{ rule, sev, label, file, line, excerpt }] } | null, path: string, scope: "global"|"project", diff?: { from, to, scan: { level: 0|2, text } },
            reviewed?: { risk: bool, copy: [agentId], update: hash|null }, mark?: { risk?: hash|null, copy?: { [agentId]: hash|null } }, ambiguous?: true, copies?: [agentId], fix?: { [agentId]: "relink"|"unlink" },
            risks?: [{ agent, path, at }], linked?: [agentId], lostLinks?: [path], innerLinks?: [path], cacheOnly?: [agentId], fixFrom?: { [agentId]: target }, offline?: [agentId], offAgents?: [agentId] }   (reviewed, mark, ambiguous and fix: global rows only, see "Repair and « relu »")
 Backup = { id, label, note, origin: "remove"|"manual"|"import"|"replace", at, size, items: [{ name, src, agents: [id], verdict }], name, src, agents: [id] }
-State  = { mode: "live", os: "mac"|"win"|"linux", home, cwd, agents: Agent[], mine: Row[], backups: Backup[], settings }
+State  = { mode: "live", os: "mac"|"win"|"linux", home, cwd, agents: Agent[], mine: Row[], backups: Backup[], settings, denied: [{ path, names: [string], agents: [agentId], project?: true }] }
 ```
 
 - `Agent.projectDir`: the skills folder of the agent inside a project, relative to the project folder (`projectSkillsDir` of the `skills` package); `null` for custom agents and for agents without one.
@@ -73,6 +73,8 @@ State  = { mode: "live", os: "mac"|"win"|"linux", home, cwd, agents: Agent[], mi
 - `Row.on`: false when the skill sits in the disabled folder.
 - `Row.offAgents`: agents where the skill is disabled while it stays active elsewhere (absent when there are none).
 - `Row.ag[agentId]`: `ok` when the agent folder holds the skill (or the agent is universal and reads `~/.agents/skills`), `ko` when a link is broken, `div` when the agent holds a copy whose content (any file) differs from the shared folder, `nc` when it is over the fingerprint limits and `SKILL.md` is the same: not compared, never `ok`. Every real copy is scanned: `scan` and `warn` are the worst, `risks` names each risky copy, `linked` the `div` entries that are links. `lostLinks`: links a backup would not copy. `innerLinks`: links inside the skill, which a restore brings back as copies. `div` ignores empty folders; `cacheOnly` lists the `div` agents whose only difference is `__pycache__`. `fixFrom`: where a broken link points; `offline`: that target is on a removable or network drive.
+- `denied`: the operating system refuses to read the content (file rights, or macOS privacy protection of a disk, Desktop, Documents…). The skill is neither broken nor missing: no `fix` is offered, `repair` answers `NOT_REPAIRABLE`, and nothing is scanned or compared. `State.denied` has one line per place to give access to (the highest folder that cannot be read), with the skills and agents it hides. `Agent.denied`: the agent folder itself cannot be read, so its `count` is unknown.
+- `POST /api/access` `{ path }` → `{ path, access: "ok"|"denied"|"absent", code }`: a real read of one folder chosen by the user. Nothing of its content is returned. On macOS this read is what shows the system prompt, and the answer waits for it. `POST /api/project` answers 403 `ACCESS_DENIED` for a folder that exists but cannot be read, 404 only when it does not exist.
 
 ## Backups, step 1 (13/11/2026)
 
@@ -207,6 +209,17 @@ These rules replace any earlier text they contradict. Review findings are in `do
 - `GET /api/search-data` → `{ source: "online"|"bundled", generatedAt, search }` where `search` is the object the page uses as `SA.search` (same shape as `prototype/src/search-data.js`), built from the online catalogue (`<url>/api/catalog` and `<url>/api/catalog?file=index`) when a catalogue address is configured (environment `CATALOG_URL`, or `catalogUrl` in settings.json), cached in `~/.skill-advisor/cache/` for 6 hours; `search: null` with `source: "bundled"` when no address is configured or the download fails. The page then keeps its embedded copy.
 - The interface always shows the catalogue date and source ("Base du 12/11/2026 · copie fournie" or "· en ligne"), and never says "92 899 skills" for the searchable set: it says how many are searchable (1 551) and how many are listed by skills.sh.
 
+### Daily base
+
+- `tools/daily-base.mjs` runs in the daily Action after the MCP and plugin catalogues. It merges the online skills with the bundled search base (a bundled skill is never lost, except those listed in `gone`; the most severe warning always wins) and writes `skills.json`, `news.json` and `seen.json` on the `catalog-data` branch. `seen.json` remembers every id with its first-seen date, so a server that leaves the top of the ranking and comes back is not news. The first run dates nothing. Only a 404 on the previous state counts as a first run; any other read failure stops the publication.
+- `GET /api/search-data` without a configured address uses the merged daily base, or the bundled copy when it is newer, missing or malformed. A configured `CATALOG_URL` or `catalogUrl` keeps priority.
+- `GET /api/base` → `{ daily, news: "mine"|"all"|"none", checkedAt, catalogs: [{ name: "skills"|"plugins"|"mcp", source: "online"|"bundled", generatedAt, count, rated? }] }`, without network.
+- `POST /api/base/refresh` `{ force }` → the same object plus `ok`. `force: false` downloads only what is older than 20 hours; `force: true` downloads now, even when the daily switch is off. `ok: false`: at least one file could not be read online, the last copy stays in use.
+- `catalog/news.json` is the copy of the news shipped with the application, written before a release by `node tools/daily-base.mjs --since <previous tag>`: the best rated entries that the previous version did not have (40 per kind, 4 per source, none at risk). `GET /api/news` uses it (`source: "bundled"`) while no online copy is as recent. The first daily run starts from it, so the list is never empty.
+- `POST /api/base/refresh` also returns `failed`, the names of the files that could not be read online.
+- `POST /api/base/settings` `{ daily?, news? }` → the same object. `daily: false` (in `settings.json`) stops every automatic download.
+- `GET /api/news` → `{ source: "online"|"cache"|"bundled"|"none", since, generatedAt, entries: [{ k: "skill"|"mcp"|"plugin", id, name, d, src, note, v: 0|1|2|null, cats, at }], gone: [{ k, id, at }], updated }`: what entered the base in the last 30 days. Nothing is ever installed automatically.
+
 ### Interface wording
 
 - No "prototype", no "à confirmer par les essais", no disabled placeholder buttons in live mode. Page title: the screen name, then "Skill Advisor" ("Mes skills · Skill Advisor"; screens: Ma machine, Conseil, Recherche, Mes skills, Sauvegardes, Agents). Expired session: "Session expirée · Skill Advisor".
@@ -313,8 +326,8 @@ Plugin    = { id: name, name, title, on: bool, otherOnly: bool, contents: { titl
 
 ## Daily catalogues, branch `catalog-data` (16/11/2026)
 
-- `.github/workflows/catalogs.yml` runs every day at 04:17 UTC (and by hand): it rebuilds `mcp.json` and `plugins.json` with `tools/mcp-catalog.mjs` and `tools/plugin-catalog.mjs` (the action's own `GITHUB_TOKEN`, read-only use of GitHub), checks them with `tools/check-catalogs.mjs` (at least 500 MCP servers, 300 of them with GitHub stars, and 300 plugins; otherwise nothing is published), then force-pushes a single commit to the orphan branch `catalog-data` (`mcp.json`, `plugins.json`, `mcp-catalog-data.js`, `plugin-catalog-data.js`, `README.md`). The history of `main` does not grow and CI does not run.
-- The application reads `https://raw.githubusercontent.com/warezfr/skill-advisor/catalog-data/<mcp|plugins>.json` at most once every 24 hours (`app/lib/catalog-data.mjs`): 20 MB at most, shape checked, kept in `~/.skill-advisor/cache/<name>.json` (0600). On failure: the cache, even old, then the copy in `catalog/`. `SA_CATALOG_DATA=off` turns any online read off (all tests set it); `SA_CATALOG_DATA_URL` changes the address. `GET /api/mcp/catalog` and `GET /api/plugins/catalog` add `source: "online"|"cache"|"bundled"`.
+- `.github/workflows/catalogs.yml` runs every day at 04:17 UTC (and by hand): it rebuilds `mcp.json` and `plugins.json` with `tools/mcp-catalog.mjs` and `tools/plugin-catalog.mjs` (the action's own `GITHUB_TOKEN`, read-only use of GitHub), checks them with `tools/check-catalogs.mjs` (at least 500 MCP servers, 300 of them with GitHub stars, and 300 plugins; otherwise nothing is published), then force-pushes a single commit to the orphan branch `catalog-data` (`mcp.json`, `plugins.json`, `skills.json`, `news.json`, `seen.json`, `mcp-catalog-data.js`, `plugin-catalog-data.js`, `README.md`). The history of `main` does not grow and CI does not run.
+- The application reads `https://raw.githubusercontent.com/warezfr/skill-advisor/catalog-data/<skills|mcp|plugins|news>.json` at most once every 20 hours (`app/lib/catalog-data.mjs`): 20 MB at most, shape checked, kept in `~/.skill-advisor/cache/<name>.json` (0600). On failure: the cache, even old, then the copy in `catalog/`. `SA_CATALOG_DATA=off` turns any online read off (all tests set it); `SA_CATALOG_DATA_URL` changes the address. `GET /api/mcp/catalog` and `GET /api/plugins/catalog` add `source: "online"|"cache"|"bundled"`.
 
 ## Full configuration backup (16/11/2026)
 

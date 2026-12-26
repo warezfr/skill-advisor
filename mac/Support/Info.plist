@@ -15,6 +15,11 @@
 	<key>LSMinimumSystemVersion</key><string>14.0</string>
 	<key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
 	<key>NSHighResolutionCapable</key><true/>
+	<key>NSRemovableVolumesUsageDescription</key><string>Pour lire les skills de vos projets rangés sur ce disque.</string>
+	<key>NSNetworkVolumesUsageDescription</key><string>Pour lire les skills de vos projets rangés sur ce disque réseau.</string>
+	<key>NSDocumentsFolderUsageDescription</key><string>Pour lire les skills de vos projets rangés dans Documents.</string>
+	<key>NSDesktopFolderUsageDescription</key><string>Pour lire les skills de vos projets rangés sur le Bureau.</string>
+	<key>NSDownloadsFolderUsageDescription</key><string>Pour lire les skills de vos projets rangés dans Téléchargements.</string>
 	<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict>
 </plist>

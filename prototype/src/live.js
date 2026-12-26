@@ -110,6 +110,8 @@
     SA.data.mcp = st.mcp && Array.isArray(st.mcp.servers) ? st.mcp : { agents: [], servers: [] };
     /* Plugins des agents (lecture seule, gestes par le CLI de chaque agent). */
     SA.data.plugins = st.plugins && Array.isArray(st.plugins.plugins) ? st.plugins : { agents: [], plugins: [] };
+    /* Lieux que le système ne laisse pas lire. */
+    SA.data.denied = Array.isArray(st.denied) ? st.denied : [];
     var s = SA.state;
     if (!SA.live.loaded || !s) return;
     s.mine = SA.data.mine.map(copy);

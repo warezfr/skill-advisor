@@ -6,6 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Mac application, first launch: a six-step setup (tools, folders and disks, agents, base, summary) that can be skipped and started again from Réglages. Nothing is installed, and a folder protected by macOS is read only after a click.
+- Mac application, Réglages: a card for the access to folders and disks (accessible, refused, to give back, not plugged in), and a card for the daily base with its switch and « Vérifier maintenant ».
+- Mac application, « Nouveautés »: the skills, plugins and MCP servers that entered the base, filtered on the topics of your installed skills or not, and those of yours that left their source. A copy ships with the application, so the list is filled from the first launch, without network.
+- Daily base: skills are merged into the daily catalogues with the MCP servers and the plugins, and new entries are dated (`skills.json`, `news.json` and `seen.json` on the `catalog-data` branch).
+- API: `POST /api/access`, `GET /api/base`, `POST /api/base/refresh`, `POST /api/base/settings`, `GET /api/news`, `denied` in the state, and the 403 code `ACCESS_DENIED`.
+
+### Changed
+
+- The daily catalogues are read again after 20 hours instead of 24, and the automatic download can be turned off.
+
+### Fixed
+
+- A skill on a disk or in a folder that the system refuses to read was shown as a broken link, with an offer to remove it. It is now shown as « Accès refusé », with no action that deletes, in the web interface and in the Mac application.
+
 ## [1.2.0] - 2026-12-26
 
 Fixes offered on each point to review, 112 project scenarios, a library of 601 rated skills, a native Mac application to build from the sources, and safer handling of MCP secrets and of skill copies.

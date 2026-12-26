@@ -145,7 +145,7 @@ public enum NodeFinder {
         return !parts.lexicographicallyPrecedes(minimum)
     }
 
-    static func version(of url: URL) async -> String? {
+    public static func version(of url: URL) async -> String? {
         await withCheckedContinuation { done in
             let p = Process(), out = Pipe()
             p.executableURL = url

@@ -82,6 +82,11 @@
         if (r.ag[id] === 'nc') out.push({ key: 'nc:' + r.id + ':' + id, type: 'nc', row: r, agent: id, lvl: 'tr', t: r.name + ' : copie non comparée dans ' + agentName(id), d: 'Trop de fichiers ou trop lourd pour la comparaison : rien ne dit qu’elle est identique.' });
       });
     });
+    /* Lieu que le système ne laisse pas lire : une seule ligne par lieu. Ses skills ne sont ni cassés ni à retirer. */
+    (SA.data.denied || []).forEach(function (x) {
+      out.push({ key: 'denied:' + x.path, type: 'denied', lvl: 'tr', t: 'Accès refusé : ' + x.path,
+        d: x.names.length ? 'Skills illisibles, mais pas cassés : ' + x.names.join(', ') + '. Ne les retirez pas.' : x.project ? 'Le projet ouvert ne se lit plus : ses skills ne sont pas montrés.' : 'Les skills de ce dossier ne sont pas montrés.' });
+    });
     m.filter(function (r) { return r.dup; }).forEach(function (r) {
       out.push({ key: 'dup:' + r.id, type: 'dup', row: r, lvl: 'tr', t: r.name + ' existe deux fois', d: 'Une copie manuelle porte le nom d’un skill géré.' });
     });

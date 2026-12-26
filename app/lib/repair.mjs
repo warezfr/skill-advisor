@@ -7,6 +7,7 @@ import path from 'node:path';
 import { swapIn } from './actions.mjs';
 import { createBackup, deleteBackup, loadMeta } from './backups.mjs';
 import { agentMap } from './registry.mjs';
+import { folderAccess, skillAccess } from './access.mjs';
 import { checkAgentId, checkName, fail, fsMessage, homeOf, linkDir, lockOf, lstatOrNull, realish, retryBusy, reviewScan, safeJoin, sharedDir, skillLink, statOrNull, within } from './util.mjs';
 
 export const MODES = ['relink', 'unlink', 'align', 'undo'];
@@ -19,6 +20,8 @@ const stop = (message) => fail('NOT_REPAIRABLE', message);
 const CHANGED = ' La situation a peut-être changé. Actualisez la page.';
 
 const OUTSIDE = 'Cette copie contient des liens vers d’autres dossiers, que la sauvegarde ne peut pas garder. Alignez-la à la main.';
+// Cible illisible : elle existe sans doute encore, le lien n'est pas cassé.
+const SHUT = 'Skill Advisor n’a pas le droit de lire le dossier de ce skill. Le lien n’est peut-être pas cassé : redonnez l’accès au dossier, puis réessayez.';
 const hashOf = async (dir) => (await reviewScan(dir))?.hash ?? null;
 
 const hasMd = async (dir) => !!(await statOrNull(path.join(dir, 'SKILL.md')))?.isFile();
@@ -31,6 +34,7 @@ async function verify(mode, name, at, common) {
     if (l.isSymbolicLink() || !l.isDirectory() || !(await hasMd(at))) throw stop('Cet agent n’a pas de copie à lui du skill ' + name + '.' + CHANGED);
   } else {
     if (!l.isSymbolicLink()) throw stop('L’entrée du skill ' + name + ' n’est pas un lien.' + CHANGED);
+    if ((await skillAccess(at)) === 'denied' || (await folderAccess(at)) === 'denied') throw stop(SHUT);
     if (await hasMd(at)) throw stop('Le lien du skill ' + name + ' fonctionne : rien à réparer.' + CHANGED);
     if (!(await skillLink(at, name))) throw stop('Ce lien n’a pas été posé pour un skill. Skill Advisor n’y touche pas.');
   }

@@ -8,6 +8,9 @@ import { execFileSync } from 'node:child_process';
 import { Header } from 'tar';
 import { call } from '../lib/worker.mjs';
 
+// Aucun test ne lit la base du jour en ligne, sauf s'il passe son propre env et son propre fetch.
+process.env.SA_CATALOG_DATA ??= 'off';
+
 const REAL_HOME = path.resolve(os.homedir());
 
 // Refuse tout chemin hors du dossier jetable (et le vrai dossier personnel).

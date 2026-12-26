@@ -1,4 +1,4 @@
-// Catalogues MCP et plugins de la branche catalog-data : téléchargement, cache de 24 h, forme vérifiée, repli ;
+// Catalogues MCP et plugins de la branche catalog-data : téléchargement, cache de 20 h, forme vérifiée, repli ;
 // contrôle des catalogues avant publication (tools/check-catalogs.mjs). Aucun réseau : fetch simulé.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,7 +13,7 @@ const PLUG = { kind: 'plugin', plugins: Array.from({ length: 60 }, (_, i) => ({ 
 const res = (body, status = 200) => ({ ok: status === 200, status, headers: { get: () => null }, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) });
 const ON = { SA_CATALOG_DATA: '' };
 
-test('branche catalog-data : téléchargé, gardé 24 h (0600), puis relu ; adresse par défaut', async (t) => {
+test('branche catalog-data : téléchargé, gardé 20 h (0600), puis relu ; adresse par défaut', async (t) => {
   const home = await makeHome();
   t.after(() => rmHome(home));
   const urls = [];
@@ -26,9 +26,9 @@ test('branche catalog-data : téléchargé, gardé 24 h (0600), puis relu ; adre
   if (process.platform !== 'win32') assert.equal((await fs.stat(file)).mode & 0o777, 0o600);
   const b = await freshCatalog('mcp', { home, env: ON, fetchImpl, now: 1000 + DATA_TTL - 1 });
   assert.equal(b.source, 'cache');
-  assert.equal(urls.length, 1, 'pas de second téléchargement avant 24 h');
+  assert.equal(urls.length, 1, 'pas de second téléchargement avant 20 h');
   await freshCatalog('mcp', { home, env: ON, fetchImpl, now: 1000 + DATA_TTL + 1 });
-  assert.equal(urls.length, 2, 'téléchargé de nouveau après 24 h');
+  assert.equal(urls.length, 2, 'téléchargé de nouveau après 20 h');
   assert.equal((await freshCatalog('plugins', { home, env: ON, fetchImpl })).value.plugins.length, 60);
   assert.equal(await freshCatalog('autre', { home, env: ON, fetchImpl }), null);
 });

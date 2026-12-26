@@ -5,7 +5,6 @@ import SwiftUI
 struct AgentsView: View {
     @Environment(AppModel.self) private var model
     @State private var open: String?
-    @State private var name = ""
 
     private var hidden: [Agent] { model.state.agents.filter { $0.hidden == true && ($0.detected || $0.custom == true) } }
 
@@ -46,25 +45,39 @@ struct AgentsView: View {
                     }
                     .card(12)
                 }
-                VStack(alignment: .leading, spacing: 11) {
-                    Heading("Ajouter un agent")
-                    Small("Pour un agent absent de la liste, indiquez son nom, puis son dossier de skills.")
-                    InputField(label: "Nom", prompt: "Mon agent", text: $name)
-                    Button("Choisir le dossier…") {
-                        let title = name.trimmingCharacters(in: .whitespaces)
-                        if let folder = Panels.folder("Ajouter") { model.perform(.addAgent(name: title, folder: folder)); name = "" }
-                    }
-                    .buttonStyle(Pill(wide: true)).disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || model.busy != nil)
-                }
-                .card(18)
+                AddAgent().card(18)
             } detail: {
                 if let a = shown { AgentDetail(agent: a).id(a.id) }
             }
         }
     }
 
-    private func contents(_ a: Agent) -> String {
-        [(a.count ?? 0).of("skill", "skills"), (a.mcp ?? 0) > 0 ? "\(a.mcp!) MCP" : nil, (a.plugins ?? 0) > 0 ? a.plugins!.of("plugin", "plugins") : nil].compactMap { $0 }.joined(separator: " · ")
+    private func contents(_ a: Agent) -> String { a.contents }
+}
+
+extension Agent {
+    /// « 3 skills · 2 MCP », ou l'accès refusé : un dossier illisible n'est pas un dossier vide.
+    var contents: String {
+        let a = self
+        return [a.denied == true ? "Accès refusé" : (a.count ?? 0).of("skill", "skills"), (a.mcp ?? 0) > 0 ? "\(a.mcp!) MCP" : nil, (a.plugins ?? 0) > 0 ? a.plugins!.of("plugin", "plugins") : nil].compactMap { $0 }.joined(separator: " · ")
+    }
+}
+
+/// Un agent absent de la liste : son nom, puis son dossier de skills.
+struct AddAgent: View {
+    @Environment(AppModel.self) private var model
+    @State private var name = ""
+    var body: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            Heading("Ajouter un agent")
+            Small("Pour un agent absent de la liste, indiquez son nom, puis son dossier de skills.")
+            InputField(label: "Nom", prompt: "Mon agent", text: $name)
+            Button("Choisir le dossier…") {
+                let title = name.trimmingCharacters(in: .whitespaces)
+                if let folder = Panels.folder("Ajouter") { model.perform(.addAgent(name: title, folder: folder)); name = "" }
+            }
+            .buttonStyle(Pill(wide: true)).disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || model.busy != nil)
+        }
     }
 }
 

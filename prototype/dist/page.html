@@ -2484,6 +2484,7 @@ tr.gs-r.was-held > :first-child::before { opacity: 0; animation: dt-unheld 600ms
 .gs-d-div { border-radius: 2px; transform: rotate(45deg); background: var(--warn); }
 .gs-d-nc { border-radius: 2px; border: 1.5px dashed var(--warn); background: transparent; }
 .gs-d-ko { border-radius: 1px; background: var(--bad); }
+.gs-d-denied { border-radius: 2px; border: 1.5px solid var(--warn); background: transparent; }
 .gs-grid .gs-gc { width: 132px; text-align: left; }
 .gs-grid tbody th { font-weight: 400; }
 .gs-cell { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; font-size: 12.5px; }
@@ -4808,6 +4809,8 @@ tr.gs-r.was-held > :first-child::before { opacity: 0; animation: dt-unheld 600ms
     SA.data.mcp = st.mcp && Array.isArray(st.mcp.servers) ? st.mcp : { agents: [], servers: [] };
     /* Plugins des agents (lecture seule, gestes par le CLI de chaque agent). */
     SA.data.plugins = st.plugins && Array.isArray(st.plugins.plugins) ? st.plugins : { agents: [], plugins: [] };
+    /* Lieux que le système ne laisse pas lire. */
+    SA.data.denied = Array.isArray(st.denied) ? st.denied : [];
     var s = SA.state;
     if (!SA.live.loaded || !s) return;
     s.mine = SA.data.mine.map(copy);
@@ -7125,7 +7128,7 @@ window.SA = window.SA || {};
   }
 
   /* ---------- détail d'un skill présent sur la machine mais absent de la base ---------- */
-  var AG = { ok: ['ok', 'Lien en place'], div: ['tr', 'Copie différente'], ko: ['bad', 'Lien cassé'] };
+  var AG = { ok: ['ok', 'Lien en place'], div: ['tr', 'Copie différente'], ko: ['bad', 'Lien cassé'], denied: ['tr', 'Accès refusé'] };
   function presence(row) {
     return '<ul class="ledger dt-aud">' + SA.agents().filter(function (a) { return a.st !== 'no'; }).map(function (a) {
       var v = (row.ag || {})[a.id], b = AG[v];
@@ -7316,6 +7319,7 @@ window.SA = window.SA || {};
   var PROJET = 'Skill de projet : gérez-le depuis le dossier du projet.';
   var PLUGIN = 'Skill de plugin : gérez-le depuis l’écran Plugins.';
   var FOREIGN = 'Ce lien n’a pas été posé par Skill Advisor.';
+  var DENIED = 'Donnez l’accès dans les réglages du système, puis actualisez.';
   var TWIN = 'Deux skills portent ce nom de dossier : gérez-les depuis Mes skills.';
 
   function see(p) {
@@ -7323,7 +7327,7 @@ window.SA = window.SA || {};
     if (r.ambiguous) return { label: 'Voir', attr: r.real ? 'data-detail' : 'data-local', value: r.id };
     if (p.type === 'risk') return { label: 'Voir le contrôle', attr: r.real ? 'data-warnpop' : 'data-local', value: r.id };
     if (p.type === 'upd') return { label: 'Voir ce qui change', attr: 'data-hm-diff', value: r.id };
-    if (p.type === 'ko' || p.type === 'div' || p.type === 'nc') return { label: 'Voir la grille', attr: 'data-hm-v', value: 'grille' };
+    if (p.type === 'ko' || p.type === 'div' || p.type === 'nc' || p.type === 'denied') return { label: 'Voir la grille', attr: 'data-hm-v', value: 'grille' };
     if (p.type === 'dup') return { label: 'Voir', attr: 'data-local', value: r.id };
     if (p.type === 'updates') return { label: 'Voir les mises à jour', attr: 'data-hm-f', value: 'maj' };
     return { label: 'Voir le coût en contexte', attr: 'data-hm-s', value: 'ctx' };
@@ -7357,6 +7361,7 @@ window.SA = window.SA || {};
       if (r.scope === 'project' || r.kind === 'plugin') { ids = []; note = r.scope === 'project' ? PROJET : PLUGIN; }
       else if (r.ambiguous) { ids = []; note = TWIN; }
       else if (p.type === 'ko' && !ids.length) note = FOREIGN;
+      else if (p.type === 'denied') note = DENIED;
       /* Réparer garde la règle des noms d'installation. */
       var n = String(r.path || '').replace(/[\/\\]+$/, '').split(/[\/\\]/).pop();
       if (p.live && (p.type === 'ko' || p.type === 'div') && n && !/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(n)) {
@@ -7456,6 +7461,11 @@ window.SA = window.SA || {};
         else if (r.ag[id] === 'div' && (rev(r).copy || []).indexOf(id) < 0) out.push({ key: 'div:' + r.id + ':' + id, type: 'div', row: r, agent: id, lvl: 'tr', t: r.name + ' : copie différente dans ' + agentName(id), d: (r.cacheOnly || []).indexOf(id) > -1 ? 'Seule différence : des fichiers __pycache__, créés par Python quand le skill tourne.' : 'Cet agent lit une autre version que les autres.' });
         if (r.ag[id] === 'nc') out.push({ key: 'nc:' + r.id + ':' + id, type: 'nc', row: r, agent: id, lvl: 'tr', t: r.name + ' : copie non comparée dans ' + agentName(id), d: 'Trop de fichiers ou trop lourd pour la comparaison : rien ne dit qu’elle est identique.' });
       });
+    });
+    /* Lieu que le système ne laisse pas lire : une seule ligne par lieu. Ses skills ne sont ni cassés ni à retirer. */
+    (SA.data.denied || []).forEach(function (x) {
+      out.push({ key: 'denied:' + x.path, type: 'denied', lvl: 'tr', t: 'Accès refusé : ' + x.path,
+        d: x.names.length ? 'Skills illisibles, mais pas cassés : ' + x.names.join(', ') + '. Ne les retirez pas.' : x.project ? 'Le projet ouvert ne se lit plus : ses skills ne sont pas montrés.' : 'Les skills de ce dossier ne sont pas montrés.' });
     });
     m.filter(function (r) { return r.dup; }).forEach(function (r) {
       out.push({ key: 'dup:' + r.id, type: 'dup', row: r, lvl: 'tr', t: r.name + ' existe deux fois', d: 'Une copie manuelle porte le nom d’un skill géré.' });
@@ -9651,7 +9661,7 @@ window.SA = window.SA || {};
 
   var FILTERS = [['tous', 'Tous'], ['maj', 'Mises à jour'], ['relire', 'À relire'], ['off', 'Désactivés'], ['ng', 'Non gérés']];
   var SORTS = [['nom', 'Nom'], ['etat', 'État'], ['ctx', 'Coût en contexte'], ['note', 'Note']];
-  var CELL = { ok: ['ok', 'présent'], div: ['div', 'copie différente'], nc: ['nc', 'non comparé'], ko: ['ko', 'lien cassé'] };
+  var CELL = { ok: ['ok', 'présent'], div: ['div', 'copie différente'], nc: ['nc', 'non comparé'], ko: ['ko', 'lien cassé'], denied: ['denied', 'accès refusé'] };
   /* Verdicts du contrôle, tels que l'écran les nomme : jamais le nom interne. */
   var VERD = {
     vert: ['ok', 'Aucun motif connu', 'Le contrôle ne trouve aucun motif connu.'],
@@ -9963,7 +9973,7 @@ window.SA = window.SA || {};
             return '<td class="gs-gc"><span class="gs-cell gs-cell-' + (v || 'no') + '"><i class="gs-d gs-d-' + (v || 'no') + '" aria-hidden="true"></i><span' + (k && v !== 'ok' ? '' : ' class="vh"') + '>' + (k ? k[1] : 'absent') + '</span></span></td>';
           }).join('') + '</tr>';
       }).join('') + '</tbody></table></div>' +
-      '<p class="gs-legend mut"><span><i class="gs-d gs-d-ok"></i>présent</span><span><i class="gs-d gs-d-div"></i>copie différente du dossier partagé</span><span><i class="gs-d gs-d-nc"></i>non comparé</span><span><i class="gs-d gs-d-ko"></i>lien cassé</span><span><i class="gs-d gs-d-no"></i>absent</span></p>' +
+      '<p class="gs-legend mut"><span><i class="gs-d gs-d-ok"></i>présent</span><span><i class="gs-d gs-d-div"></i>copie différente du dossier partagé</span><span><i class="gs-d gs-d-nc"></i>non comparé</span><span><i class="gs-d gs-d-ko"></i>lien cassé</span><span><i class="gs-d gs-d-denied"></i>accès refusé</span><span><i class="gs-d gs-d-no"></i>absent</span></p>' +
       '<p class="gs-foot mut">Pour corriger un écart, réinstallez le skill dans l’agent concerné.</p>';
   }
 

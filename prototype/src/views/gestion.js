@@ -8,7 +8,7 @@
 
   var FILTERS = [['tous', 'Tous'], ['maj', 'Mises à jour'], ['relire', 'À relire'], ['off', 'Désactivés'], ['ng', 'Non gérés']];
   var SORTS = [['nom', 'Nom'], ['etat', 'État'], ['ctx', 'Coût en contexte'], ['note', 'Note']];
-  var CELL = { ok: ['ok', 'présent'], div: ['div', 'copie différente'], nc: ['nc', 'non comparé'], ko: ['ko', 'lien cassé'] };
+  var CELL = { ok: ['ok', 'présent'], div: ['div', 'copie différente'], nc: ['nc', 'non comparé'], ko: ['ko', 'lien cassé'], denied: ['denied', 'accès refusé'] };
   /* Verdicts du contrôle, tels que l'écran les nomme : jamais le nom interne. */
   var VERD = {
     vert: ['ok', 'Aucun motif connu', 'Le contrôle ne trouve aucun motif connu.'],
@@ -320,7 +320,7 @@
             return '<td class="gs-gc"><span class="gs-cell gs-cell-' + (v || 'no') + '"><i class="gs-d gs-d-' + (v || 'no') + '" aria-hidden="true"></i><span' + (k && v !== 'ok' ? '' : ' class="vh"') + '>' + (k ? k[1] : 'absent') + '</span></span></td>';
           }).join('') + '</tr>';
       }).join('') + '</tbody></table></div>' +
-      '<p class="gs-legend mut"><span><i class="gs-d gs-d-ok"></i>présent</span><span><i class="gs-d gs-d-div"></i>copie différente du dossier partagé</span><span><i class="gs-d gs-d-nc"></i>non comparé</span><span><i class="gs-d gs-d-ko"></i>lien cassé</span><span><i class="gs-d gs-d-no"></i>absent</span></p>' +
+      '<p class="gs-legend mut"><span><i class="gs-d gs-d-ok"></i>présent</span><span><i class="gs-d gs-d-div"></i>copie différente du dossier partagé</span><span><i class="gs-d gs-d-nc"></i>non comparé</span><span><i class="gs-d gs-d-ko"></i>lien cassé</span><span><i class="gs-d gs-d-denied"></i>accès refusé</span><span><i class="gs-d gs-d-no"></i>absent</span></p>' +
       '<p class="gs-foot mut">Pour corriger un écart, réinstallez le skill dans l’agent concerné.</p>';
   }
 

@@ -98,6 +98,7 @@ struct Scroller<Content: View>: View {
 struct Filters<Value: Hashable>: View {
     var options: [(value: Value, title: String)]
     @Binding var pick: Value
+    var fill = Color.card
 
     var body: some View {
         HStack(spacing: 2) {
@@ -115,7 +116,7 @@ struct Filters<Value: Hashable>: View {
             }
         }
         .padding(4)
-        .background(Color.card, in: .capsule)
+        .background(fill, in: .capsule)
     }
 }
 

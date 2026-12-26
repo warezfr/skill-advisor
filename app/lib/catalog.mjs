@@ -3,6 +3,7 @@
 import { mkdir, open, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cachedCatalog, freshCatalog } from './catalog-data.mjs';
 import { homeOf, renameRetry } from './util.mjs';
 
 const BUNDLED = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'catalog', 'catalog.json');
@@ -64,6 +65,7 @@ export async function getCatalog({ url = process.env.CATALOG_URL, bundledPath = 
 // catalog/scripts/merge-scenarios.mjs utilisent la même conversion.
 
 const SEARCH_JS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'prototype', 'src', 'search-data.js');
+const SEARCH_HEAD = 'window.SA.search = ', SEARCH_TAIL = ';\n})();';
 export const SEARCH_TTL = 6 * 60 * 60 * 1000;
 export const SEARCH_MAX_BYTES = 20 * 1024 * 1024;
 const cacheFile = (home) => path.join(home, '.skill-advisor', 'cache', 'search-data.json');
@@ -167,15 +169,24 @@ export function toSearch(cat, idx) {
   return search;
 }
 
+// Base de recherche fournie avec la page (search-data.js), lue sans exécuter le fichier. Lève une erreur si elle est illisible.
+export const bundledSearch = async () => readSearchJs(await readFile(SEARCH_JS, 'utf8'));
+export function readSearchJs(text) {
+  const from = text.indexOf(SEARCH_HEAD);
+  const search = JSON.parse(text.slice(from + SEARCH_HEAD.length, text.lastIndexOf(SEARCH_TAIL)));
+  if (from < 0 || !validSearch(search)) throw new Error('forme');
+  return search;
+}
+
 // Contenu de prototype/src/search-data.js. by : le script qui l'écrit.
 export function searchFile(search, by) {
-  return '/* Copie de la base en ligne. Fichier généré par ' + by + ' : ne pas modifier à la main. */\n(function () {\n  window.SA = window.SA || {};\n  window.SA.search = ' + JSON.stringify(search) + ';\n})();\n';
+  return '/* Copie de la base en ligne. Fichier généré par ' + by + ' : ne pas modifier à la main. */\n(function () {\n  window.SA = window.SA || {};\n  ' + SEARCH_HEAD + JSON.stringify(search) + SEARCH_TAIL + '\n';
 }
 
 // Forme attendue par la page : chaque ligne a ses neuf champs, chaque id est une chaîne, installations et tendance
 // sont des nombres, note et avertissement des nombres ou null. La page les écrit sans les échapper.
 const numberOrNull = (v) => v === null || Number.isFinite(v);
-function validSearch(s) {
+export function validSearch(s) {
   if (!isObj(s) || typeof s.generatedAt !== 'string' || !Number.isFinite(s.total) || !Array.isArray(s.cats) || !Array.isArray(s.items) || !s.items.length || !isObj(s.details)) return false;
   if (!s.cats.every((c) => isObj(c) && typeof c.id === 'string' && typeof c.label === 'string')) return false;
   return s.items.every((r) => Array.isArray(r) && r.length === 9 && typeof r[0] === 'string' && typeof r[1] === 'string' && Array.isArray(r[4])
@@ -232,6 +243,13 @@ async function withoutGone(search) {
   return { ...search, items: search.items.filter((r) => !gone.has(r[0])), details: Object.fromEntries(Object.entries(search.details).filter(([id]) => !gone.has(id))) };
 }
 
+// Sans adresse réglée : la base du jour (branche catalog-data), sauf si la copie fournie est plus récente ou la forme mauvaise.
+async function dailySearch(got) {
+  const search = got && got.value.search;
+  if (!search || !validSearch(search) || search.generatedAt < ((await bundledDate()) || '')) return null;
+  return { source: 'online', generatedAt: search.generatedAt, search: await withoutGone(search) };
+}
+
 const pending = new Map();
 
 // Rend { source: 'online' | 'bundled', generatedAt, search }. Ne lève jamais d'erreur : en cas de doute, la copie fournie.
@@ -242,7 +260,9 @@ export async function getSearchData(opts = {}) {
   const timeoutMs = Number.isFinite(opts.timeoutMs) ? opts.timeoutMs : 8000;
   const fallback = async () => ({ source: 'bundled', generatedAt: await bundledDate(), search: null });
   try {
-    const base = catalogBase(await configuredUrl(home, opts.url));
+    const url = await configuredUrl(home, opts.url);
+    if (!url && opts.url === undefined) return (await dailySearch(await freshCatalog('skills', { ...opts, home, now: t }))) || (await fallback());
+    const base = catalogBase(url);
     if (!base || typeof fetchImpl !== 'function') return await fallback();
     const hit = await readCache(home, base, t);
     if (hit) return { source: 'online', generatedAt: hit.search.generatedAt, search: await withoutGone(hit.search) };
@@ -267,7 +287,10 @@ export async function catalogInfo(opts = {}) {
   const home = homeOf(opts);
   const t = typeof opts.now === 'function' ? opts.now() : Number.isFinite(opts.now) ? opts.now : Date.now();
   try {
-    const base = catalogBase(await configuredUrl(home, opts.url));
+    const url = await configuredUrl(home, opts.url);
+    const day = !url && opts.url === undefined && (await dailySearch(await cachedCatalog('skills', { home })));
+    if (day) return { source: day.source, generatedAt: day.generatedAt };
+    const base = catalogBase(url);
     const hit = base && (await readCache(home, base, t));
     if (hit) return { source: 'online', generatedAt: hit.search.generatedAt };
   } catch { /* copie fournie */ }

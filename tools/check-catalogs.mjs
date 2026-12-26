@@ -3,6 +3,7 @@
 // Un catalogue anormalement petit (source en panne, quota GitHub épuisé) arrête la publication : la version en ligne reste.
 // Usage : node tools/check-catalogs.mjs <mcp.json> <plugins.json>
 import fs from 'node:fs';
+import { validSearch } from '../app/lib/catalog.mjs';
 
 export const MIN = { mcpServers: 500, mcpWithStars: 300, plugins: 300 };
 
@@ -18,6 +19,20 @@ export function check(mcp, plugins) {
   }
   if (!plugins || plugins.kind !== 'plugin' || !Array.isArray(plugins.plugins)) bad.push('plugins.json : forme inattendue');
   else if (plugins.plugins.length < MIN.plugins) bad.push('plugins.json : ' + plugins.plugins.length + ' plugins, moins de ' + MIN.plugins);
+  return bad;
+}
+
+// Skills et nouveautés du jour. bundled : base fournie avec l'application, dont aucun skill ne doit se perdre (sauf « gone »).
+export function checkDaily(skills, news, seen, bundled, gone) {
+  const bad = [];
+  if (!skills || skills.kind !== 'skills' || !validSearch(skills.search)) bad.push('skills.json : forme inattendue');
+  else {
+    const have = new Set(skills.search.items.map((r) => r[0])), dead = new Set(gone);
+    const lost = bundled.items.filter((r) => !dead.has(r[0]) && !have.has(r[0])).length;
+    if (lost) bad.push('skills.json : ' + lost + ' skills de la copie fournie manquent');
+  }
+  if (!news || news.kind !== 'news' || !Array.isArray(news.entries) || !Array.isArray(news.gone)) bad.push('news.json : forme inattendue');
+  if (!seen || seen.kind !== 'seen' || !['skill', 'mcp', 'plugin'].every((k) => seen.ids && seen.ids[k] && Object.keys(seen.ids[k]).length)) bad.push('seen.json : forme inattendue');
   return bad;
 }
 
