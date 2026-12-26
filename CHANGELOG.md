@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-26
+
+Fixes offered on each point to review, 112 project scenarios, a library of 618 rated skills, and safer handling of MCP secrets and of skill copies.
+
 ### Added
 
 - Skill detail stays anchored to its row: the row is held, the name travels into the drawer, previous / next (arrow keys) walk the list, the header folds on scroll, and a swipe closes the drawer on touch and pen.
@@ -126,7 +130,8 @@ The first finished version: a local application that works on the real skills of
 - Installation manual with the `skills` command-line tool, replayed on macOS, Debian 12 and Windows 11 (arm64).
 - README in English, French, Spanish and Arabic, with a demonstration animation and a video attached to the release.
 
-[Unreleased]: https://github.com/warezfr/skill-advisor/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/warezfr/skill-advisor/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/warezfr/skill-advisor/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/warezfr/skill-advisor/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/warezfr/skill-advisor/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/warezfr/skill-advisor/releases/tag/v0.1.0
