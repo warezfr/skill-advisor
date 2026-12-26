@@ -1,0 +1,109 @@
+#if DEBUG
+import AppKit
+import SkillAdvisorKit
+
+/// Répétition pour les essais à l'écran, absente de la version publiée. SA_REHEARSE décrit une suite d'étapes :
+///   wait:1.5 · shot:/chemin.png · screen:skills · ask:risk:disable · do:risk:disable · undo · open:pdf · updates · size:980x660 · click:120x80 · film:/dossier · look:0.5x-0.4 · say:texte · quit
+/// « do » fait le geste comme le bouton de confirmation, avec une sauvegarde quand le geste en propose une.
+enum Rehearsal {
+    static let ask = Notification.Name("SARehearsalAsk")
+
+    static func runIfAsked() {
+        guard let script = ProcessInfo.processInfo.environment["SA_REHEARSE"] else { return }
+        Task {
+            let model = AppModel.shared
+            for step in script.split(separator: ";") {
+                let part = step.split(separator: ":", maxSplits: 1).map(String.init), value = part.count > 1 ? part[1] : ""
+                await model.work?.value
+                switch part[0] {
+                case "wait": try? await Task.sleep(for: .seconds(Double(value) ?? 1))
+                case "shot": shoot(value)
+                case "screen": model.screen = .init(rawValue: value) ?? .machine
+                case "open": if let row = model.state.mine.first(where: { $0.name == value }) { model.show(row) }
+                case "updates": model.checkUpdates()
+                case "undo":
+                    if case .solved(let s)? = model.cards.last(where: { if case .solved = $0 { true } else { false } }), let undo = s.undo { model.perform(undo.gesture, card: .solved(s)) }
+                case "ask", "do":
+                    let want = value.split(separator: ":").map(String.init)
+                    guard want.count == 2, let action = Action(rawValue: want[1]),
+                          let point = model.cards.lazy.compactMap({ if case .point(let p) = $0, p.kind.rawValue == want[0] { p } else { nil } }).first else { print("introuvable : \(step)"); continue }
+                    if part[0] == "ask" { NotificationCenter.default.post(name: ask, object: (point.id, action)) } else if let g = gesture(action, point) { model.perform(g, card: .point(point)) }
+                case "size":
+                    let s = value.split(separator: "x").compactMap { Double($0) }
+                    if s.count == 2 { window?.setContentSize(NSSize(width: s[0], height: s[1])) }
+                case "click":
+                    let c = value.split(separator: "x").compactMap { Double($0) }
+                    if c.count == 2 { click(NSPoint(x: c[0], y: c[1])) }
+                case "film": film(value)
+                case "look":
+                    let c = value.split(separator: "x").compactMap { Double($0) }
+                    if c.count == 2 { gaze = CGPoint(x: c[0], y: c[1]) }
+                case "menus":
+                    for menu in NSApp.mainMenu?.items ?? [] {
+                        print("menu", menu.title, menu.submenu?.items.filter { !$0.isSeparatorItem }.map { "\($0.title)[\($0.keyEquivalent)]" } ?? [])
+                    }
+                    for w in NSApp.windows where w.className.contains("StatusBar") { print("barre des menus", w.frame.size, w.contentView.map { "\($0.subviews.map { ($0 as? NSButton)?.title ?? $0.className })" } ?? "") }
+                case "key":
+                    // Un raccourci, remis au menu comme le clavier le ferait.
+                    if let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0, windowNumber: window?.windowNumber ?? 0, context: nil, characters: value, charactersIgnoringModifiers: value, isARepeat: false, keyCode: 0) {
+                        print("⌘\(value)", NSApp.mainMenu?.performKeyEquivalent(with: e) == true || window?.performKeyEquivalent(with: e) == true)
+                    }
+                case "say": print(value); fflush(stdout)
+                case "quit": NSApp.terminate(nil)
+                default: print("étape inconnue : \(step)")
+                }
+            }
+        }
+    }
+
+    private static var window: NSWindow? { NSApp.windows.first { $0.identifier?.rawValue.contains("main") == true } ?? NSApp.windows.first { $0.contentView != nil && $0.isVisible && $0.styleMask.contains(.titled) } }
+
+    private static func gesture(_ action: Action, _ p: Point) -> MachineGesture? {
+        switch action {
+        case .updateAll: .update(p.rows, backup: true)
+        case .disable: p.row.map { .disable($0) }
+        case .uninstall: p.row.map { .uninstall($0, backup: true) }
+        case .keepRisk: p.row.map { .keepRisk($0) }
+        case .keepCopy: .keepCopy(p.row!, agent: p.agent!)
+        case .relink: .repair(.relink, p.row!, agent: p.agent!)
+        case .unlink: .repair(.unlink, p.row!, agent: p.agent!)
+        case .align: .repair(.align, p.row!, agent: p.agent!)
+        }
+    }
+
+    /// Un vrai clic, remis à la fenêtre : il passe par les mêmes contrôles que la souris. Origine en haut à gauche.
+    private static func click(_ point: NSPoint) {
+        guard let window, let view = window.contentView?.superview else { return }
+        let place = NSPoint(x: point.x, y: view.bounds.height - point.y)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            if let event = NSEvent.mouseEvent(with: type, location: place, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) {
+                NSApp.postEvent(event, atStart: false)
+            }
+        }
+    }
+
+    /// Regard imposé à la mascotte, puisqu'aucun pointeur ne passe sur la fenêtre.
+    static var gaze: CGPoint?
+
+    /// Vingt images par seconde, numérotées, jusqu'à la fin.
+    private static func film(_ folder: String) {
+        Task {
+            var n = 0
+            let start = ContinuousClock.now
+            while !Task.isCancelled {
+                shoot(folder + String(format: "/%04d.png", n), quiet: true)
+                n += 1
+                try? await Task.sleep(until: start + .milliseconds(50 * n), clock: .continuous)
+            }
+        }
+    }
+
+    /// La fenêtre se dessine elle-même dans une image : aucune autorisation d'enregistrement d'écran.
+    private static func shoot(_ path: String, quiet: Bool = false) {
+        guard let view = window?.contentView?.superview, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { print("pas de fenêtre"); return }
+        view.cacheDisplay(in: view.bounds, to: rep)
+        try? rep.representation(using: .png, properties: [:])?.write(to: URL(filePath: path))
+        if !quiet { print("image : \(path)") }
+    }
+}
+#endif

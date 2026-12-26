@@ -1,0 +1,35 @@
+# Skill Advisor pour Mac
+
+Application native (SwiftUI) posée sur le moteur Node du dépôt, `app/server.mjs`. Elle lance le moteur en processus enfant,
+lui parle sur `127.0.0.1`, et l'arrête quand elle quitte. Toutes les règles de sécurité restent dans le moteur (voir
+[app/CONTRACT.md](../app/CONTRACT.md)) : l'application ne touche jamais elle-même aux dossiers des agents.
+
+| Dossier | Contenu |
+| --- | --- |
+| `Sources/SkillAdvisorKit` | État, points à voir, gestes, client HTTP, lancement du moteur. Sans interface, testé. |
+| `Sources/SkillAdvisor` | Fenêtre, mascotte, écrans « Ma machine », « Mes skills », « Sauvegardes ». |
+| `Support` | Info.plist, icône, et le module qui arrête le moteur avec l'application. |
+| `Tests` | Tests unitaires, et tests du vrai moteur sur un dossier personnel jetable. |
+
+Il faut macOS 14, Xcode 26 ou plus récent, Node.js 22.20 ou plus récent, et `npm ci` à la racine.
+
+```bash
+swift test --package-path mac
+```
+
+```bash
+node mac/build.mjs
+```
+
+La seconde commande crée `mac/dist/Skill Advisor.app`. L'option `--node <exécutable>` y ajoute un Node.js autonome ; sans elle,
+l'application utilise celui de la machine. La signature est locale : une application à télécharger demande un certificat Apple
+et une notarisation.
+
+## Essayer sans risque
+
+Une version `--debug` refuse de démarrer sans `SA_HOME`, pour ne jamais ouvrir le vrai dossier personnel.
+`node mac/Tests/fixture.mjs` crée un dossier d'essai qui montre chaque sorte de point et imprime son chemin.
+
+```bash
+SA_HOME="$(node mac/Tests/fixture.mjs)" "mac/dist/Skill Advisor.app/Contents/MacOS/SkillAdvisor"
+```

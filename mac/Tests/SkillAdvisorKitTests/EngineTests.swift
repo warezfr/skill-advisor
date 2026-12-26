@@ -1,0 +1,156 @@
+import Foundation
+import Testing
+@testable import SkillAdvisorKit
+
+/// Vrai moteur, vrais fichiers, dossier personnel jetable créé par Tests/fixture.mjs. Aucun réseau.
+private let mac = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+
+private func fixture(_ args: String...) async throws -> String {
+    let node = try await NodeFinder.find(bundled: nil)
+    let p = Process(), out = Pipe()
+    p.executableURL = node
+    p.arguments = [mac.appending(path: "Tests/fixture.mjs").path] + args
+    p.standardOutput = out
+    try p.run()
+    let data = out.fileHandleForReading.readDataToEndOfFile()
+    p.waitUntilExit()
+    #expect(p.terminationStatus == 0)
+    return String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+}
+
+private func withEngine(_ args: String..., body: (EngineClient, String) async throws -> Void) async throws {
+    let home = args.isEmpty ? try await fixture() : try await fixture(args[0])
+    // Garde-fou : jamais le vrai dossier personnel.
+    try #require(home.contains("/sa-test-") && home != NSHomeDirectory())
+    let engine = Engine()
+    let setup = EngineSetup(node: try await NodeFinder.find(bundled: nil), root: mac.deletingLastPathComponent(), guardian: mac.appending(path: "Support/parent-watch.mjs"), home: home, extra: ["SA_CATALOG_DATA": "off"])
+    do {
+        let client = try await engine.start(setup) {}
+        try await body(client, home)
+    } catch {
+        await engine.stop()
+        _ = try? await fixture("--remove", home)
+        throw error
+    }
+    await engine.stop()
+    _ = try await fixture("--remove", home)
+}
+
+@Suite("Moteur réel")
+struct EngineTests {
+    @Test("Les quatre points se règlent, et chaque geste s’annule")
+    func everyGesture() async throws {
+        try await withEngine { client, home in
+            let fm = FileManager.default
+            try await client.checkUpdates()
+            // Le moteur enregistre le résultat juste après sa réponse.
+            var s = try await client.state()
+            for _ in 0..<20 where !s.mine.contains(where: \.hasUpdate) { try await Task.sleep(for: .milliseconds(100)); s = try await client.state() }
+            #expect(s.points().map(\.kind) == [.risk, .link, .copy, .updates])
+
+            func row(_ name: String) throws -> Row { try #require(s.mine.first { $0.name == name }) }
+            /// Fait le geste, vérifie que le point part, annule, vérifie qu'il revient, puis refait le geste.
+            func roundTrip(_ kind: Point.Kind, _ gesture: MachineGesture) async throws {
+                let done = await client.perform(gesture)
+                #expect(!done.failed, "\(kind) : \(done.text)")
+                s = try #require(done.state)
+                #expect(!s.points().contains { $0.kind == kind })
+                let undo = try #require(done.undo, "\(kind) : pas d’annulation")
+                let back = await client.perform(undo.gesture)
+                #expect(!back.failed, "annuler \(kind) : \(back.text)")
+                s = try #require(back.state)
+                #expect(s.points().contains { $0.kind == kind }, "\(kind) ne revient pas")
+            }
+
+            let shared = home + "/.agents/skills/", claude = home + "/.claude/skills/"
+            try await roundTrip(.risk, .disable(try row("risky-installer")))
+            #expect(fm.fileExists(atPath: claude + "risky-installer/SKILL.md"))
+            try await roundTrip(.risk, .keepRisk(try row("risky-installer")))
+            // Désinstaller avec sauvegarde : revenir demande une seconde confirmation, car le motif est à risque.
+            let gone = await client.perform(.uninstall(try row("risky-installer"), backup: true))
+            #expect(!gone.failed, "\(gone.text)")
+            #expect(!fm.fileExists(atPath: shared + "risky-installer"))
+            let refused = await client.perform(try #require(gone.undo).gesture)
+            #expect(refused.failed && refused.undo?.label == "Restaurer malgré tout")
+            #expect(!fm.fileExists(atPath: shared + "risky-installer"))
+            let forced = await client.perform(try #require(refused.undo).gesture)
+            #expect(!forced.failed, "\(forced.text)")
+            #expect(fm.fileExists(atPath: shared + "risky-installer/SKILL.md"))
+            s = try await client.state()
+
+            let broken = try fm.destinationOfSymbolicLink(atPath: claude + "docx")
+            try await roundTrip(.link, .repair(.relink, try row("docx"), agent: "claude-code"))
+            #expect(try fm.destinationOfSymbolicLink(atPath: claude + "docx") == broken)
+            try await roundTrip(.copy, .repair(.align, try row("safe-notes"), agent: "claude-code"))
+            #expect(try String(contentsOfFile: claude + "safe-notes/SKILL.md", encoding: .utf8).contains("archivées"))
+            try await roundTrip(.copy, .keepCopy(try row("safe-notes"), agent: "claude-code"))
+            let before = try String(contentsOfFile: shared + "pdf/SKILL.md", encoding: .utf8)
+            let up = await client.perform(.update(s.groupedUpdates(), backup: true))
+            #expect(!up.failed, "\(up.text)")
+            #expect(up.state?.points().contains { $0.kind == .updates } == false)
+            #expect(try String(contentsOfFile: shared + "pdf/SKILL.md", encoding: .utf8).contains("signer"))
+            let back = await client.perform(try #require(up.undo).gesture)
+            #expect(!back.failed, "\(back.text)")
+            #expect(try String(contentsOfFile: shared + "pdf/SKILL.md", encoding: .utf8) == before)
+        }
+    }
+
+    @Test("Désinstaller sans sauvegarde : aucune sauvegarde n’est faite")
+    func noBackup() async throws {
+        try await withEngine { client, home in
+            let s = try await client.state()
+            let out = await client.perform(.uninstall(try #require(s.mine.first { $0.name == "frontend-design" }), backup: false))
+            #expect(!out.failed && out.undo == nil)
+            #expect(out.state?.backups.isEmpty == true)
+        }
+    }
+
+    @Test("Interrupteur de Mes skills : éteindre, rallumer sans préciser les agents, désinstaller un skill éteint")
+    func switchOffAndOn() async throws {
+        try await withEngine { client, home in
+            func row(_ s: MachineState) throws -> Row { try #require(s.mine.first { $0.name == "frontend-design" }) }
+            let before = try row(try await client.state())
+            let off = await client.perform(.disable(before))
+            let dark = try row(try #require(off.state))
+            #expect(!off.failed && !dark.isOn && dark.id == before.id && dark.isWritable)
+            let on = await client.perform(.enable(name: dark.name, folder: try #require(dark.folder), agents: nil))
+            #expect(!on.failed, "\(on.text)")
+            let again = try row(try #require(on.state))
+            #expect(again.isOn && again.ag == before.ag)
+
+            let offAgain = await client.perform(.disable(again))
+            let gone = await client.perform(.uninstall(try row(try #require(offAgain.state)), backup: true))
+            #expect(!gone.failed, "\(gone.text)")
+            #expect(gone.state?.mine.contains { $0.name == "frontend-design" } == false)
+            let back = await client.perform(try #require(gone.undo).gesture)
+            #expect(!back.failed, "\(back.text)")
+            #expect(back.state?.mine.contains { $0.name == "frontend-design" } == true)
+        }
+    }
+
+    @Test("Machine sans skill : aucun point")
+    func empty() async throws {
+        try await withEngine("--empty") { client, _ in
+            let s = try await client.state()
+            #expect(s.mine.isEmpty && s.points().isEmpty && !s.presentAgents.isEmpty)
+        }
+    }
+
+    @Test("Le moteur s’arrête quand le tuyau de l’application se ferme")
+    func diesWithParent() async throws {
+        let home = try await fixture("--empty")
+        let p = Process(), life = Pipe(), out = Pipe()
+        p.executableURL = try await NodeFinder.find(bundled: nil)
+        p.arguments = ["--import", mac.appending(path: "Support/parent-watch.mjs").absoluteString, mac.deletingLastPathComponent().appending(path: "app/server.mjs").path, "--no-open", "--home", home]
+        p.environment = ProcessInfo.processInfo.environment.merging(["SA_CATALOG_DATA": "off"]) { $1 }
+        p.standardInput = life
+        p.standardOutput = out
+        try p.run()
+        #expect(!out.fileHandleForReading.availableData.isEmpty)
+        try life.fileHandleForWriting.close()
+        for _ in 0..<50 where p.isRunning { try await Task.sleep(for: .milliseconds(100)) }
+        #expect(!p.isRunning)
+        if p.isRunning { p.terminate() }
+        _ = try await fixture("--remove", home)
+    }
+}
