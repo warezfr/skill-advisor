@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [1.2.0] - 2026-12-26
 
-Fixes offered on each point to review, 112 project scenarios, a library of 618 rated skills, and safer handling of MCP secrets and of skill copies.
+Fixes offered on each point to review, 112 project scenarios, a library of 601 rated skills, a native Mac application to build from the sources, and safer handling of MCP secrets and of skill copies.
 
 ### Added
 
@@ -16,7 +16,7 @@ Fixes offered on each point to review, 112 project scenarios, a library of 618 r
 - « Ce qui demande votre attention » now offers a fix on each point: turn off, uninstall, repair or remove a broken link, align a diverging copy with the shared one, keep the current version, or mark as read. Anything that writes is confirmed in place first; most actions can be undone or restored. « Corriger ce qui est sans risque » runs the harmless repairs in one go.
 - A point marked as read comes back when the content of the skill changes. A skill with a link that leaves its folder cannot be marked. The marks are kept in `reviewed.json` and are not part of the full configuration backup.
 - Advice: 112 project scenarios in 16 families (landing page, front end, macOS app, API, RAG, shop…) with a search that accepts synonyms and typing mistakes. A scenario fills in the answers and goes straight to the recommendations; the answers can still be changed. The 17 goals are unchanged.
-- Library: 376 skills added to the rated ones (618 instead of 242), 1,862 searchable (instead of 1,551). Every added skill passed the full static check; those that download and run programs, ask for elevated rights or read credential files were left out.
+- Library: 376 skills added to the rated ones (601 instead of 242, after the removals listed below), 1,674 searchable (instead of 1,551). Every added skill passed the full static check; those that download and run programs, ask for elevated rights or read credential files were left out.
 - Mac application (macOS 14), native, with the nine screens and a light and a dark theme. It is built from `mac/` and is not distributed yet.
 - Mac application, install screen: the button stays visible, the progress is shown repository by repository with a way to stop, and each failure gives its reason, what the repository holds today and the technical detail.
 - Mac application, agents: reset an agent (its skills, its MCP servers, or both, with a backup), remove it from the list with or without its content, and turn each of its MCP servers on or off.
@@ -26,7 +26,7 @@ Fixes offered on each point to review, 112 project scenarios, a library of 618 r
 
 ### Changed
 
-- Library: 212 skills that skills.sh still lists but that left their repository are gone (601 rated, 1,674 searchable). `catalog/scripts/gone.mjs` checks them. Two advice answers that no rated skill served any more were removed.
+- Library: skills that skills.sh still lists but that left their repository are no longer offered, since installing them failed: 212 were found, 17 of them rated. `catalog/scripts/gone.mjs` checks them, and an online skill base is filtered too. Two advice answers that no rated skill served any more were removed.
 - « Mettre à jour » on several skills leaves out the versions you chose to keep, and says how many.
 - When two different skills share a folder name, turning off or uninstalling one names every copy it touches.
 - The preview of an update also lists files that become executable, links and files under `.git/`. It is refused past 5,000 entries; so are installs and backups whose links lead to more than 5,000 entries.

@@ -158,7 +158,7 @@ Skill Advisor connaît 78 agents et trouve ceux qui sont installés sur votre ma
 
 ### 8. Recherche, en clair ou en sombre
 
-« Recherche » cherche parmi 1 862 skills, avec des filtres par type de projet, installations et avertissements. L'écran montre la date et la source de la base : « Base du 24/12/2026 · copie fournie » désigne la copie livrée avec l'application. Le bouton en forme de lune passe au thème sombre.
+« Recherche » cherche parmi 1 674 skills, avec des filtres par type de projet, installations et avertissements. L'écran montre la date et la source de la base : « Base du 24/12/2026 · copie fournie » désigne la copie livrée avec l'application. Le bouton en forme de lune passe au thème sombre.
 
 | Recherche | Thème sombre |
 |---|---|
@@ -199,8 +199,8 @@ Les 11 règles cherchent : les commandes qui téléchargent puis exécutent, le 
 
 ## Le catalogue
 
-- 618 skills notés, dans 16 types de projets, nourrissent le conseil. Chacun a une note, un nombre d'installations, les étoiles de son dépôt et ses avertissements. Un avertissement ne retire jamais un skill de la liste : il est montré, et vous décidez.
-- La recherche couvre 1 862 skills parmi les 92 899 recensés par skills.sh : les plus installés, plus ceux retenus pour les scénarios.
+- 601 skills notés, dans 16 types de projets, nourrissent le conseil. Chacun a une note, un nombre d'installations, les étoiles de son dépôt et ses avertissements. Un avertissement ne retire jamais un skill de la liste : il est montré, et vous décidez.
+- La recherche couvre 1 674 skills parmi les 92 899 recensés par skills.sh : les plus installés, plus ceux retenus pour les scénarios.
 - La base est une copie datée du 24 décembre 2026, livrée avec l'application.
 - À lire ici : [catalog/CATALOGUE.md](catalog/CATALOGUE.md). Données brutes : [catalog/catalog.json](catalog/catalog.json).
 

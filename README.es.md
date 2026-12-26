@@ -157,7 +157,7 @@ Skill Advisor conoce 78 agentes y encuentra los que están instalados en su máq
 
 ### 8. Búsqueda, en claro u oscuro
 
-"Recherche" (Búsqueda) busca entre 1862 skills, con filtros por tipo de proyecto, instalaciones y avisos. La pantalla muestra la fecha y la fuente de la base: "Base du 24/12/2026 · copie fournie" indica la copia incluida con la aplicación. El botón con forma de luna cambia al tema oscuro.
+"Recherche" (Búsqueda) busca entre 1674 skills, con filtros por tipo de proyecto, instalaciones y avisos. La pantalla muestra la fecha y la fuente de la base: "Base du 24/12/2026 · copie fournie" indica la copia incluida con la aplicación. El botón con forma de luna cambia al tema oscuro.
 
 | Búsqueda | Tema oscuro |
 |---|---|
@@ -198,8 +198,8 @@ Las 11 reglas buscan: comandos que descargan y ejecutan, código oculto, inyecci
 
 ## El catálogo
 
-- 618 skills puntuadas, en 16 tipos de proyecto, alimentan el consejo. Cada una tiene una puntuación, un número de instalaciones, las estrellas de su repositorio y sus avisos. Un aviso nunca quita una skill de la lista: se muestra, y usted decide.
-- La búsqueda cubre 1862 de las 92 899 skills que enumera skills.sh: las más instaladas, más las elegidas para los escenarios.
+- 601 skills puntuadas, en 16 tipos de proyecto, alimentan el consejo. Cada una tiene una puntuación, un número de instalaciones, las estrellas de su repositorio y sus avisos. Un aviso nunca quita una skill de la lista: se muestra, y usted decide.
+- La búsqueda cubre 1674 de las 92 899 skills que enumera skills.sh: las más instaladas, más las elegidas para los escenarios.
 - La base es una copia del 24 de diciembre de 2026, incluida con la aplicación.
 - Léalo aquí: [catalog/CATALOGUE.md](catalog/CATALOGUE.md) (en francés). Datos en bruto: [catalog/catalog.json](catalog/catalog.json).
 
