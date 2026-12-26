@@ -279,6 +279,13 @@ const ROUTES = [
   ['GET', '/api/state', R, (b, lib) => lib.state()],
   ['GET', '/api/catalog', F, (b, lib) => lib.catalog()],
   ['GET', '/api/search-data', F, (b, lib) => lib.searchData()],
+  // Base du jour : état sans réseau, mise à jour (force : maintenant), nouveautés, réglages.
+  ['GET', '/api/base', F, (b, lib) => lib.baseStatus()],
+  ['POST', '/api/base/refresh', F, (b, lib) => lib.refreshBase({ force: flag(b, 'force') })],
+  ['POST', '/api/base/settings', W, (b, lib) => lib.setBase({ daily: b.daily, news: b.news })],
+  ['GET', '/api/news', F, (b, lib) => lib.getNews()],
+  // Lecture réelle d'un lieu choisi par l'utilisateur. Sans attente : la demande de macOS peut rester ouverte longtemps.
+  ['POST', '/api/access', F, (b, lib) => lib.checkAccess({ path: text(b, 'path', 1024) })],
   ['POST', '/api/project', W, async (b, lib) => {
     if (b.dir !== null && typeof b.dir !== 'string') throw bad('BAD_INPUT', 'Le champ dir doit être le chemin complet d\'un dossier, ou null.');
     await lib.setProject({ dir: b.dir === null ? null : text(b, 'dir', 1024) });
@@ -763,13 +770,18 @@ async function projectDir(home, dir) {
   if (typeof dir !== 'string' || !dir.trim() || dir.length > 1024 || CONTROL.test(dir) || !path.isAbsolute(dir)) {
     throw bad('BAD_INPUT', 'Indiquez le chemin complet du dossier du projet.');
   }
+  const { folderAccess, isDenied } = await import('./lib/access.mjs');
+  const refused = () => new HttpError(403, 'ACCESS_DENIED', 'Skill Advisor n’a pas le droit de lire ce dossier. Le dossier existe peut-être : donnez l’accès dans les réglages du système, puis réessayez.');
   let real;
   try {
     real = await fs.promises.realpath(dir);
     if (!(await fs.promises.stat(real)).isDirectory()) throw new Error('pas un dossier');
-  } catch {
+  } catch (e) {
+    if (isDenied(e)) throw refused();
     throw new HttpError(404, 'NOT_FOUND', 'Ce dossier n’existe pas. Vérifiez le chemin du projet.');
   }
+  // stat peut passer là où la lecture est refusée (disque ou dossier protégé par macOS).
+  if ((await folderAccess(real)) === 'denied') throw refused();
   const u = await import('./lib/util.mjs');
   if (path.parse(real).root === real) throw bad('BAD_INPUT', 'La racine du disque ne peut pas servir de dossier de projet.');
   if (u.within(await u.realish(home), real)) throw bad('BAD_INPUT', 'Le dossier personnel et ses dossiers parents ne peuvent pas servir de dossier de projet.');
@@ -783,6 +795,10 @@ export const WIRING = {
   state: ['inventory', 'getState', 'all'],
   catalog: ['catalog', 'getCatalog', 'home'],
   searchData: ['catalog', 'getSearchData', 'home'],
+  baseStatus: ['base', 'baseStatus', 'home'],
+  refreshBase: ['base', 'refreshBase', 'home'],
+  setBase: ['base', 'setBase', 'home'],
+  getNews: ['base', 'getNews', 'home'],
   install: ['actions', 'install', 'all'],
   remove: ['actions', 'remove', 'all'],
   update: ['actions', 'update', 'all'],
@@ -794,6 +810,7 @@ export const WIRING = {
   removeAgentSkills: ['actions', 'removeAgentSkills', 'all'],
   resetAgent: ['agent-reset', 'resetAgent', 'all'],
   applyBackup: ['actions', 'applyBackup', 'all'],
+  checkAccess: ['access', 'checkAccess', 'home'],
   repairSkill: ['repair', 'repairSkill', 'all'],
   setReviewed: ['reviewed', 'setReviewed', 'all'],
   restoreBackup: ['backups', 'restoreBackup', 'all'],

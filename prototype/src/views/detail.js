@@ -200,7 +200,7 @@
   }
 
   /* ---------- détail d'un skill présent sur la machine mais absent de la base ---------- */
-  var AG = { ok: ['ok', 'Lien en place'], div: ['tr', 'Copie différente'], ko: ['bad', 'Lien cassé'] };
+  var AG = { ok: ['ok', 'Lien en place'], div: ['tr', 'Copie différente'], ko: ['bad', 'Lien cassé'], denied: ['tr', 'Accès refusé'] };
   function presence(row) {
     return '<ul class="ledger dt-aud">' + SA.agents().filter(function (a) { return a.st !== 'no'; }).map(function (a) {
       var v = (row.ag || {})[a.id], b = AG[v];

@@ -128,6 +128,27 @@ struct EngineTests {
         }
     }
 
+    @Test("Accès, base et nouveautés : les routes du moteur répondent comme l’application les lit")
+    func accessAndBase() async throws {
+        try await withEngine { client, home in
+            let fm = FileManager.default, shut = home + "/disque"
+            try fm.createDirectory(atPath: shut, withIntermediateDirectories: true)
+            #expect(try await client.access(home) == .ok)
+            #expect(try await client.access(home + "/rien") == .absent)
+            try fm.setAttributes([.posixPermissions: 0], ofItemAtPath: shut)
+            let refused = try await client.access(shut)
+            try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: shut)
+            #expect(refused == .denied)
+            var base = try await client.base()
+            #expect(base.daily && base.news == .mine && base.catalogs.map(\.name) == ["skills", "plugins", "mcp"] && base.catalogs.allSatisfy { $0.count > 100 })
+            base = try await client.setBase(daily: false, news: .all)
+            #expect(!base.daily && base.news == .all)
+            #expect(try await client.refreshBase(force: true).ok == false)
+            // Sans réseau : la copie fournie, jamais un écran vide.
+            #expect(try await !client.news().entries.isEmpty)
+        }
+    }
+
     @Test("Machine sans skill : aucun point")
     func empty() async throws {
         try await withEngine("--empty") { client, _ in

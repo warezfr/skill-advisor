@@ -6,7 +6,7 @@ struct SettingsView: View {
 
     var body: some View {
         @Bindable var model = model
-        Page(title: "Réglages", detail: "Projet ouvert, apparence, catalogues") {} content: {
+        Page(title: "Réglages", detail: "Projet ouvert, accès, base, apparence") {} content: {
             Split {
                 VStack(alignment: .leading, spacing: 12) {
                     Heading("Projet ouvert")
@@ -20,12 +20,25 @@ struct SettingsView: View {
                 }
                 .card()
                 VStack(alignment: .leading, spacing: 0) {
-                    Heading("Catalogues").padding(.bottom, 8)
-                    row("Skills", model.book.map { "\($0.searchable.grouped) cherchables, \($0.rated.grouped) notés" }, model.book?.generatedAt, model.bookIsFresh)
+                    Heading("Accès aux dossiers et aux disques").padding(.bottom, 4)
+                    LocationRows()
+                }
+                .card()
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack { Heading("Base mise à jour chaque jour"); Spacer(); Switch(label: "Mise à jour automatique", on: model.base?.daily ?? true) { model.setBase(daily: $0) } }.padding(.bottom, 8)
+                    row("Skills", model.base?.catalog("skills")) { "\($0.count.grouped) cherchables, \(($0.rated ?? 0).grouped) notés" }
                     Divider().overlay(Color.line)
-                    row("Serveurs MCP", model.mcpCatalog?.servers.count.of("serveur", "serveurs"), model.mcpCatalog?.generatedAt, model.mcpCatalog?.source != "bundled")
+                    row("Plugins", model.base?.catalog("plugins")) { $0.count.of("plugin", "plugins") }
                     Divider().overlay(Color.line)
-                    row("Plugins", model.pluginCatalog?.plugins.count.of("plugin", "plugins"), model.pluginCatalog?.generatedAt, model.pluginCatalog?.source != "bundled")
+                    row("Serveurs MCP", model.base?.catalog("mcp")) { $0.count.of("serveur", "serveurs") }
+                    Divider().overlay(Color.line)
+                    HStack {
+                        Text("Signaler les nouveautés").font(.title(14.5)).foregroundStyle(Color.ink)
+                        Spacer()
+                        Filters(options: NewsChoice.allCases.map { ($0, $0.title) }, pick: Binding(get: { model.base?.news ?? .mine }, set: { model.setBase(news: $0) }), fill: .soft)
+                    }
+                    .padding(.vertical, 10)
+                    HStack(spacing: 12) { BaseCheck(); Small("Sans réseau, la dernière copie reste utilisée et sa date s’affiche ici.") }.padding(.top, 4)
                 }
                 .card()
             } detail: {
@@ -46,12 +59,12 @@ struct SettingsView: View {
         }
     }
 
-    private func row(_ name: String, _ text: String?, _ date: String?, _ fresh: Bool) -> some View {
+    private func row(_ name: String, _ c: BaseStatus.Catalog?, _ text: (BaseStatus.Catalog) -> String) -> some View {
         HStack {
             Text(name).font(.title(14.5)).foregroundStyle(Color.ink).frame(width: 130, alignment: .leading)
-            Text(text ?? "Chargement…").font(.body(14)).foregroundStyle(Color.ink)
+            Text(c.map(text) ?? "Chargement…").font(.body(14)).foregroundStyle(Color.ink)
             Spacer()
-            Small(text == nil ? "" : [Dates.day(date).map { "Du " + $0 }, fresh ? "en ligne" : "livré avec l’application"].compactMap { $0 }.joined(separator: ", ")).fixedSize()
+            if let c { Tag((Dates.day(c.generatedAt) ?? "Sans date") + (c.isOnline ? "" : ", livrée avec l’application"), c.isOnline ? .ok : .plain) }
         }
         .frame(minHeight: 44)
     }

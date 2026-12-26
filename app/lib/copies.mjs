@@ -1,6 +1,7 @@
 // Copies réelles d'un skill personnel : chacune est contrôlée, et comparée en entier à la copie commune.
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { skillAccess } from './access.mjs';
 import { cachedReviewScan, scanOf, sharedDir, statOrNull } from './util.mjs';
 
 const md = (dir) => fs.readFile(path.join(dir, 'SKILL.md'), 'utf8').catch(() => null);
@@ -39,7 +40,8 @@ export async function inspectCopies({ home, rows, ownDirs, readerDirs, disabled 
     const inShared = path.dirname(r.path) === shared;
     const copies = [], seen = new Set();
     const add = async (agent, p, isMain) => {
-      if (seen.has(p) || !(await statOrNull(path.join(p, 'SKILL.md')))?.isFile()) return;
+      // Copie illisible : rien à contrôler ni à comparer.
+      if (seen.has(p) || !(await statOrNull(path.join(p, 'SKILL.md')))?.isFile() || (await skillAccess(p)) !== 'ok') return;
       seen.add(p);
       const where = isMain ? main : await real(p);
       // La copie principale d'une autre ligne (même dossier, autre skill) n'est pas une copie de celle-ci.

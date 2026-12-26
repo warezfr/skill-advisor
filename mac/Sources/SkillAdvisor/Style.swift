@@ -135,6 +135,8 @@ struct Pill: ButtonStyle {
     var quiet = false
     var danger = false
     var wide = false
+    /// Action secondaire posée sur le fond coloré de la fenêtre.
+    var paper = false
     var height: CGFloat = 38
     @Environment(\.isEnabled) private var enabled
     @Environment(\.accessibilityReduceMotion) private var still
@@ -144,11 +146,11 @@ struct Pill: ButtonStyle {
             .font(.title(14.5))
             .lineLimit(1)
             .fixedSize()
-            .foregroundStyle(danger ? (quiet ? Tone.bad.ink : .white) : quiet ? .ink : .accentInk)
+            .foregroundStyle(danger ? (quiet ? Tone.bad.ink : .white) : quiet || paper ? .ink : .accentInk)
             .padding(.horizontal, 16)
             .frame(maxWidth: wide ? .infinity : nil)
             .frame(height: height)
-            .background(danger ? (quiet ? Tone.bad.fill : .alarm) : quiet ? .soft : .accent, in: .capsule)
+            .background(danger ? (quiet ? Tone.bad.fill : .alarm) : quiet ? .soft : paper ? .card : .accent, in: .capsule)
             .contentShape(.capsule)
             .opacity(enabled ? 1 : 0.45)
             .scaleEffect(configuration.isPressed && !still ? 0.94 : 1)

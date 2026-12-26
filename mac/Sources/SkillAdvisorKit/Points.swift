@@ -3,7 +3,7 @@ import Foundation
 /// Un point de « Ce qui demande votre attention ». Mêmes règles que prototype/src/views/accueil.js (points)
 /// et prototype/src/remedes.js (actions proposées), pour un état réel.
 public struct Point: Sendable, Equatable, Identifiable {
-    public enum Kind: String, Sendable { case risk, held, link, copy, unchecked, updates, long }
+    public enum Kind: String, Sendable { case risk, held, denied, link, copy, unchecked, updates, long }
     public enum Level: Int, Sendable { case bad, look, update, info }
 
     public var id: String
@@ -13,6 +13,8 @@ public struct Point: Sendable, Equatable, Identifiable {
     public var text: String
     public var row: Row?
     public var agent: String?
+    /// Dossier ou disque à rouvrir.
+    public var place: String?
     public var rows: [Row] = []
     /// Copie différente qui porte elle-même un motif à risque.
     public var risky = false
@@ -23,7 +25,7 @@ public struct Point: Sendable, Equatable, Identifiable {
 }
 
 public enum Action: String, Sendable, CaseIterable {
-    case disable, uninstall, keepRisk, relink, unlink, align, keepCopy, updateAll
+    case disable, uninstall, keepRisk, relink, unlink, align, keepCopy, updateAll, regain
 
     public var label: String {
         switch self {
@@ -35,6 +37,7 @@ public enum Action: String, Sendable, CaseIterable {
         case .align: "Aligner sur la version commune"
         case .keepCopy: "Garder cette copie"
         case .updateAll: "Tout mettre à jour"
+        case .regain: "Redonner l’accès"
         }
     }
     /// Libellé court du bouton principal d'une carte.
@@ -49,7 +52,7 @@ public enum Action: String, Sendable, CaseIterable {
         }
     }
     /// Ces gestes n'écrivent rien dans les skills : pas de confirmation.
-    public var needsConfirmation: Bool { self != .keepRisk && self != .keepCopy }
+    public var needsConfirmation: Bool { ![.keepRisk, .keepCopy, .regain].contains(self) }
     public var isDestructive: Bool { [.uninstall, .unlink, .align].contains(self) }
 }
 
@@ -64,7 +67,8 @@ extension MachineState {
     }
 
     public func points(held: Set<String> = []) -> [Point] {
-        var out: [Point] = []
+        // Un seul point par lieu refusé, avant ceux de chaque skill.
+        var out = denied.map { Point(id: "denied:" + $0.path, kind: .denied, level: .look, title: "« \(Location.last($0.path)) » illisible", text: $0.text, place: $0.path) }
 
         for row in mine {
             let ag = row.ag ?? [:]
@@ -126,7 +130,7 @@ extension MachineState {
 
 extension Point {
     mutating func propose() {
-        guard let row else { actions = kind == .updates ? [.updateAll] : []; return }
+        guard let row else { actions = kind == .updates ? [.updateAll] : kind == .denied ? [.regain] : []; return }
         if row.scope == "project" { note = "Skill de projet : gérez-le depuis le dossier du projet."; return }
         if row.kind == "plugin" { note = "Skill de plugin : gérez-le depuis son plugin."; return }
         if row.ambiguous == true { note = "Deux skills portent ce nom de dossier : renommez l’un des deux."; return }
@@ -146,7 +150,7 @@ extension Point {
             actions = (linked ? [] : [.align]) + (risky ? [.keepRisk, .disable, .uninstall] : [.keepCopy])
         case .long: actions = [.disable]
         case .held: note = "Votre version actuelle reste en place."
-        case .unchecked, .updates: break
+        case .unchecked, .updates, .denied: break
         }
         actions.removeAll { action in
             switch action {

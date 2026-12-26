@@ -14,7 +14,7 @@ import { freshCatalog } from './catalog-data.mjs';
 const CATALOG = fileURLToPath(new URL('../../catalog/mcp.json', import.meta.url));
 let catalogP = null;
 
-// Catalogue MCP : celui de la branche catalog-data (mis à jour chaque jour, cache de 24 h), sinon la copie fournie,
+// Catalogue MCP : celui de la branche catalog-data (mis à jour chaque jour, cache de 20 h), sinon la copie fournie,
 // lue une fois. Rend { generatedAt, servers: [], source: 'online'|'cache'|'bundled' } même s'il manque.
 export async function mcpCatalog(opts = {}) {
   if (opts.file) return JSON.parse(await fs.readFile(opts.file, 'utf8'));

@@ -16,7 +16,9 @@ final class AppModel {
     }
 
     enum Screen: String, CaseIterable, Identifiable {
-        case machine, advice, search, skills, mcp, plugins, agents, backups, settings
+        case machine, advice, search, skills, mcp, plugins, agents, backups, settings, news
+        /// « Nouveautés » s'ouvre depuis « Ma machine » : le dock garde neuf écrans, ⌘1 à ⌘9.
+        static let docked = allCases.filter { $0 != .news }
         var id: Self { self }
         var title: String {
             switch self {
@@ -29,6 +31,7 @@ final class AppModel {
             case .agents: "Agents"
             case .backups: "Sauvegardes"
             case .settings: "Réglages"
+            case .news: "Nouveautés"
             }
         }
         /// Nom court, sous l'icône du dock.
@@ -52,6 +55,7 @@ final class AppModel {
             case .agents: "cpu"
             case .backups: "archivebox"
             case .settings: "slider.horizontal.3"
+            case .news: "sparkles"
             }
         }
         var key: KeyboardShortcut { KeyboardShortcut(KeyEquivalent(Character(String(Self.allCases.firstIndex(of: self)! + 1)))) }
@@ -92,20 +96,40 @@ final class AppModel {
     private(set) var pluginCatalog: PluginCatalog?
     @ObservationIgnored private(set) var advisor: Advisor?
 
+    /// Assistant du premier lancement. Tant qu'il est là, il remplace tous les écrans.
+    var wizard: Wizard?
+    @ObservationIgnored var welcomed = Keep.welcomed
+
+    /// Lieux vérifiés, disques branchés, vérifications en cours.
+    var known = Keep.known { didSet { Keep.known = known } }
+    var volumes: [Volume] = []
+    var checking: Set<String> = []
+    /// Lieux refusés pour lesquels la personne est partie dans Réglages Système.
+    @ObservationIgnored var awaited: Set<String> = []
+
+    /// Base du jour et nouveautés.
+    var base: BaseStatus?
+    var baseBusy = false
+    var baseFailed = false
+    var news: News?
+    var favourites: Set<String> = []
+    var newsSeen = Keep.store?.string(forKey: "newsSeen")
+    @ObservationIgnored var daily: Task<Void, Never>?
+
     /// Démarrage ou geste en cours : l'application l'attend avant de quitter.
     @ObservationIgnored private(set) var work: Task<Void, Never>?
     /// Relecture silencieuse en cours.
     @ObservationIgnored private var reading: Task<Void, Never>?
     @ObservationIgnored private let engine = Engine()
-    @ObservationIgnored private var client: EngineClient?
+    @ObservationIgnored private(set) var client: EngineClient?
     @ObservationIgnored private var held: Set<String> = []
     @ObservationIgnored private var lastRead = Date.distantPast
 
     // MARK: Ce que la mascotte montre
 
     /// Points encore à voir. Une simple information ne la rend pas triste.
-    var pending: Int { open.count }
-    private var open: [Point] {
+    var pending: Int { pendingPoints.count }
+    var pendingPoints: [Point] {
         cards.compactMap { if case .point(let p) = $0, p.level != .info { p } else { nil } }
     }
 
@@ -124,6 +148,8 @@ final class AppModel {
         case .stopped: return "J’ai perdu le fil."
         case .ready: break
         }
+        let open = pendingPoints
+        if !state.denied.isEmpty, !open.contains(where: { $0.level == .bad }) { return state.denied.count == 1 ? "macOS me cache un dossier." : "macOS me cache des dossiers." }
         if state.presentAgents.isEmpty && state.mine.isEmpty { return "Je ne trouve aucun agent ici." }
         if state.mine.isEmpty { return "Rien à surveiller ici." }
         let risky = open.count { $0.level == .bad }, other = open.count - risky
@@ -143,23 +169,39 @@ final class AppModel {
     // MARK: Démarrage
 
     func launch() {
+        guard work == nil, wizard == nil else { return }
+        if welcomed { open() } else { restartWizard() }
+    }
+
+    func open() {
         guard work == nil else { return }
         phase = .starting
         work = Task {
             defer { work = nil }
             do {
-                let client = try await engine.start(try await setup()) {
-                    Task { @MainActor in self.engineStopped() }
-                }
-                self.client = client
-                apply(try await client.state(), fresh: true)
-                phase = .ready
-                Task { await loadAdvice(client) }
+                try await readMachine()
+                follow()
             } catch {
                 await engine.stop()
+                client = nil
                 phase = .failed((error as? EngineError)?.message ?? "Le moteur de Skill Advisor n’a pas démarré.")
             }
         }
+    }
+
+    /// Démarre le moteur, sans lire la machine.
+    func connect() async throws -> EngineClient {
+        if let client { return client }
+        let new = try await engine.start(try await setup()) {
+            Task { @MainActor in self.engineStopped() }
+        }
+        client = new
+        return new
+    }
+
+    func readMachine() async throws {
+        apply(try await connect().state(), fresh: true)
+        phase = .ready
     }
 
     private func setup() async throws -> EngineSetup {
@@ -176,13 +218,13 @@ final class AppModel {
         var extra: [String: String] = [:]
         #if DEBUG
         // Les commandes des agents liraient les vrais réglages : jamais dans un essai.
-        extra = ["SA_PLUGIN_CLI": "off", "SA_CATALOG_DATA": "off"]
+        extra = ["SA_PLUGIN_CLI": "off", "SA_CATALOG_DATA": ProcessInfo.processInfo.environment["SA_CATALOG_DATA_URL"]?.hasPrefix("http://127.0.0.1:") == true ? "" : "off"]
         #endif
         return EngineSetup(node: node, root: resources.appending(path: "engine"), guardian: resources.appending(path: "parent-watch.mjs"), home: home, extra: extra)
     }
 
     /// Le conseil vient avec la copie fournie, puis passe à la base du jour si le moteur en a une plus récente.
-    private func loadAdvice(_ client: EngineClient) async {
+    func loadAdvice(_ client: EngineClient) async {
         if advisor == nil {
             guard let folder = Bundle.main.resourceURL?.appending(path: "engine/prototype/src") else { return }
             do {
@@ -196,11 +238,12 @@ final class AppModel {
         if let c = try? await servers { mcpCatalog = c }
         if let c = try? await plugins { pluginCatalog = c }
         if let advisor, let data = try? await data, (try? await advisor.use(searchData: data)) == true { book = try? await advisor.book(); bookIsFresh = true }
+        await loadNews(client)
     }
 
     private func engineStopped() {
-        guard phase == .ready else { return }
         client = nil
+        guard phase == .ready else { return }
         phase = .stopped(busy == nil ? "Le moteur de Skill Advisor s’est arrêté." : "Le moteur de Skill Advisor s’est arrêté pendant une opération. Elle est peut-être incomplète.")
     }
 
@@ -340,7 +383,7 @@ final class AppModel {
 // MARK: Apparence, chemins, destinations
 
 extension AppModel {
-    private static var home: String? { ProcessInfo.processInfo.environment["SA_HOME"].flatMap { $0.isEmpty ? nil : $0 } }
+    private static var home: String? { Keep.home }
     private static var savedLook: Look { UserDefaults.standard.string(forKey: "look").flatMap(Look.init) ?? .light }
 
     func applyLook() {

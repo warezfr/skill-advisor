@@ -104,6 +104,7 @@ extension Row {
         if !isOn { return ("Désactivé", .plain) }
         if isRisky { return needsReview ? ("Motif à risque", .bad) : ("Relu", .plain) }
         if hasBrokenLink { return ("Lien cassé", .link) }
+        if isUnreadable { return ("Accès refusé", .warn) }
         if hasOtherCopy { return ("Copie différente", .warn) }
         if hasUpdate { return ("Mise à jour", .info) }
         if warn == 1 { return ("À regarder", .warn) }

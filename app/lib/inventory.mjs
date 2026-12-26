@@ -12,6 +12,7 @@ import { pluginState } from './plugins.mjs';
 import { verbsOf } from './plugins-cli.mjs';
 import { addReviewed } from './reviewed.mjs';
 import { inspectCopies } from './copies.mjs';
+import { deniedPlace, folderAccess, skillAccess } from './access.mjs';
 import { AGENT_RE, NAME_RE, disabledDir, frontName, homeOf, isFolderName, keyIn, lockPath, lstatOrNull, osName, readJson, realish, saDir, scanOf, sharedDir, skillLink, statOrNull, within } from './util.mjs';
 
 const CATALOG = fileURLToPath(new URL('../../catalog/catalog.json', import.meta.url));
@@ -62,13 +63,15 @@ export function descriptionOf(text) {
 async function readOrNull(p) { try { return await fs.readFile(p, 'utf8'); } catch { return null; } }
 async function readdirOrEmpty(p) { try { return await fs.readdir(p, { withFileTypes: true }); } catch { return []; } }
 
-// Statut d'un agent qui a son propre dossier : ok, ko (lien cassé), ou absent.
+// Statut d'un agent qui a son propre dossier : ok, ko (lien cassé), denied (lecture refusée par le système), ou absent.
 // La comparaison avec la copie commune (div, nc) se fait ensuite, sur tout le dossier (copies.mjs).
 async function agentStatus(entry) {
   const l = await lstatOrNull(entry);
   if (!l) return null;
-  if (l.isSymbolicLink()) return (await statOrNull(path.join(entry, 'SKILL.md'))) ? 'ok' : 'ko';
-  return l.isDirectory() ? 'ok' : null;
+  if (!l.isSymbolicLink() && !l.isDirectory()) return null;
+  const read = await skillAccess(entry);
+  if (read === 'denied') return 'denied';
+  return read === 'missing' && l.isSymbolicLink() ? 'ko' : 'ok';
 }
 
 // Entrées désactivées : { nom: [{ agent, path }] }. Un agent qui n'existe plus (retiré du paquet ou des réglages)
@@ -91,7 +94,7 @@ async function readDisabled(home) {
 async function fixOf(dir, shared, name) {
   if (!dir || !NAME_RE.test(name)) return null;
   const at = path.join(dir, name);
-  if (!(await skillLink(at, name)) || (await statOrNull(at))) return null;
+  if (!(await skillLink(at, name)) || (await statOrNull(at)) || (await folderAccess(at)) !== 'missing') return null;
   const own = await realish(dir), common = await realish(shared);
   if (within(own, common) || within(common, own)) return null;
   return (await statOrNull(path.join(shared, name, 'SKILL.md')))?.isFile() ? 'relink' : 'unlink';
@@ -104,6 +107,31 @@ async function unplugged(home, target) {
   return !!drive && drive.toLowerCase() !== home.slice(0, 2).toLowerCase() && !(await statOrNull(drive + '\\'));
 }
 
+// Lieux que le système ne laisse pas lire : dossiers d'agents, projet ouvert, et cibles des skills liés.
+// Une ligne par lieu, avec les skills et les agents touchés : ils ne sont ni cassés ni désinstallés.
+async function deniedPlaces({ shared, project, rows, sharedReaders, dirs }) {
+  const places = new Map();
+  const add = (at, names, agents) => {
+    const x = places.get(at) || { path: at, names: new Set(), agents: new Set() };
+    for (const n of names) x.names.add(n);
+    for (const a of agents) x.agents.add(a);
+    places.set(at, x);
+    return x;
+  };
+  if (project) add(project, [], []).project = true;
+  const all = [...(sharedReaders.length ? [{ dir: shared, ids: sharedReaders }] : []), ...dirs.map((a) => ({ dir: a.dir, ids: [a.id] }))];
+  for (const a of all) if ((await folderAccess(a.dir)) === 'denied') add(await deniedPlace(a.dir), [], a.ids);
+  for (const r of rows) {
+    const folder = path.basename(r.path);
+    for (const a of all) {
+      const ids = a.ids.filter((id) => r.ag[id] === 'denied');
+      const at = path.join(a.dir, folder);
+      if (ids.length && (await agentStatus(at)) === 'denied') add(await deniedPlace(at), [r.name], ids);
+    }
+  }
+  return [...places.values()].map((x) => ({ ...x, names: [...x.names].sort(), agents: [...x.agents].sort() })).sort((a, b) => a.path.localeCompare(b.path));
+}
+
 export async function getState(opts = {}) {
   const home = homeOf(opts);
   // Projet : celui que donne le serveur ; sans lui (appel direct), le dossier courant s'il n'est pas le dossier personnel.
@@ -112,12 +140,15 @@ export async function getState(opts = {}) {
   const cwd = project || opts.cwd || home;
   if (opts.project === undefined && opts.cwd) project = (await real(opts.cwd)) !== (await real(home)) ? opts.cwd : null;
   if (project && (await real(project)) === (await real(home))) project = null;
-  const scope = project ? 'all' : 'global';
+  // Projet dont l'accès a été repris : le reste de la machine reste lisible.
+  const shut = !!project && (await folderAccess(project)) === 'denied';
+  const base = shut ? home : project || home;
+  const scope = project && !shut ? 'all' : 'global';
   // Serveurs MCP : lus à part ; un échec ne bloque pas l'état des skills.
-  const mcpP = mcpState({ home, project }).catch((e) => ({ error: e.message || 'Lecture des réglages MCP impossible.', detected: [], agents: [], servers: [] }));
-  const plugP = pluginState({ home, project }).catch(() => ({ error: 'Lecture des plugins impossible.', agents: [], plugins: [] }));
+  const mcpP = mcpState({ home, project: shut ? null : project }).catch((e) => ({ error: e.message || 'Lecture des réglages MCP impossible.', detected: [], agents: [], servers: [] }));
+  const plugP = pluginState({ home, project: shut ? null : project }).catch(() => ({ error: 'Lecture des plugins impossible.', agents: [], plugins: [] }));
   const [snap, settings, lockRaw, checked, cat, backups, version, catalogInfo, mcp, plugins] = await Promise.all([
-    call('snapshot', [{ cwd: project || home, scope }], { home, cwd: project || home }),
+    call('snapshot', [{ cwd: base, scope }], { home, cwd: base }),
     readSettings({ home }),
     readJson(lockPath(home), null),
     readJson(checkFile(home), null),
@@ -184,32 +215,35 @@ export async function getState(opts = {}) {
       if (st) r.ag[a.id] = st;
     }
     for (const a of readerDirs) {
-      if (!r.ag[a.id] && (await statOrNull(path.join(a.dir, folder, 'SKILL.md')))?.isFile()) r.ag[a.id] = 'ok';
+      if (r.ag[a.id]) continue;
+      const at = path.join(a.dir, folder);
+      if ((await agentStatus(at)) === 'denied') r.ag[a.id] = 'denied';
+      else if ((await statOrNull(path.join(at, 'SKILL.md')))?.isFile()) r.ag[a.id] = 'ok';
     }
     await finish(r, s.description, s.path);
     mine.push(r);
     seen.add(s.name); seen.add(folder);
   }
 
-  // Liens cassés et skills des agents personnalisés, absents de la liste du paquet.
-  for (const a of [...ownDirs, ...readerDirs]) {
+  // Liens cassés, skills illisibles et skills des agents personnalisés, absents de la liste du paquet.
+  for (const a of [{ id: null, dir: shared, reader: true, shared: true }, ...ownDirs, ...readerDirs]) {
     for (const e of await readdirOrEmpty(a.dir)) {
       if (seen.has(e.name) || !isFolderName(e.name) || (!e.isDirectory() && !e.isSymbolicLink())) continue;
       const p = path.join(a.dir, e.name);
       const st = await agentStatus(p);
       const md = await statOrNull(path.join(p, 'SKILL.md'));
-      // Lecteur du dossier partagé : seul un skill lisible compte, rien à réparer chez lui.
-      if (a.reader ? !md : st !== 'ko' && !md) continue;
+      // Lecteur du dossier partagé : rien à réparer chez lui, un lien cassé ne compte pas.
+      if (a.shared ? st !== 'denied' : st !== 'denied' && (a.reader ? !md : st !== 'ko' && !md)) continue;
       // Clé du verrou par la règle du nom de dossier (clé « PDF » pour le dossier pdf).
       const k = keyIn(lock, e.name), entry = k ? lock[k] : null;
       let r = mine.find((x) => x.scope === 'global' && x.name === e.name && x._extra);
       if (!r) {
         r = row(e.name, entry && entry.source, !!entry, p, 'global');
         r._extra = true;
-        await finish(r, null, st === 'ko' ? null : p);
+        await finish(r, null, st === 'ok' ? p : null);
         mine.push(r);
       }
-      r.ag[a.id] = st;
+      for (const id of a.shared ? sharedReaders : [a.id]) r.ag[id] = st;
     }
   }
 
@@ -259,6 +293,7 @@ export async function getState(opts = {}) {
     }
   }
   await addReviewed(home, personal, dirs);
+  const denied = await deniedPlaces({ shared, project: shut ? project : null, rows: personal, sharedReaders, dirs: [...ownDirs, ...readerDirs] });
   // Deux skills pour un nom de dossier : ag mêle leurs agents. copies cite ceux qui tiennent cette copie (même nom
   // de front matter à leur place), lecteurs du dossier partagé compris quand la ligne en vient.
   // Lecteurs du dossier partagé détectés compris : certains gardent aussi des skills dans leur propre dossier (Cursor).
@@ -293,5 +328,5 @@ export async function getState(opts = {}) {
   const plugCount = {};
   for (const x of plugins.agents) { plugCount[x.id] = x.count; x.verbs = verbsOf(x.id); }
   for (const a of agents) a.plugins = plugCount[a.id] || 0;
-  return { mode: 'live', os: osName(), version, home, cwd, project: project || null, catalog: catalogInfo, agents, mine, backups, settings, mcp, plugins };
+  return { mode: 'live', os: osName(), version, home, cwd, project: project || null, catalog: catalogInfo, agents, mine, backups, settings, mcp, plugins, denied };
 }

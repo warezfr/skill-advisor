@@ -11,10 +11,12 @@ struct RootView: View {
         ZStack(alignment: .topLeading) {
             // Vert quand tout est en ordre, jaune sinon.
             (calm ? Color.pageCalm : .page).ignoresSafeArea()
-            HStack(spacing: 0) {
-                // Les boutons de la fenêtre restent au-dessus du dock.
-                Dock().padding(.leading, 14).padding(.top, 44).padding(.bottom, 16)
-                screen.frame(maxWidth: .infinity, maxHeight: .infinity)
+            if let wizard = model.wizard { WizardView(wizard: wizard, motion: motion) } else {
+                HStack(spacing: 0) {
+                    // Les boutons de la fenêtre restent au-dessus du dock.
+                    Dock().padding(.leading, 14).padding(.top, 44).padding(.bottom, 16)
+                    screen.frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
             Confetti(cheers: model.cheers)
         }
@@ -40,11 +42,12 @@ struct RootView: View {
             case .agents: AgentsView()
             case .backups: BackupsView()
             case .settings: SettingsView()
+            case .news: NewsView()
             }
         }
     }
 
-    private var calm: Bool { model.phase == .ready && model.pending == 0 && !model.state.mine.isEmpty }
+    private var calm: Bool { if let wizard = model.wizard { return wizard.step == .summary }; return model.phase == .ready && model.pending == 0 && !model.state.mine.isEmpty }
 }
 
 /// Le dock : le visage de la machine, les neuf écrans, et le passage clair ou sombre.
@@ -57,7 +60,7 @@ struct Dock: View {
     var body: some View {
         VStack(spacing: 2) {
             MiniFace(mood: model.mood).padding(.top, 14).padding(.bottom, 8)
-            ForEach(AppModel.Screen.allCases) { item($0) }
+            ForEach(AppModel.Screen.docked) { item($0) }
             Spacer(minLength: 4)
             Button {
                 model.look = scheme == .dark ? .light : .dark
@@ -78,7 +81,7 @@ struct Dock: View {
     }
 
     private func item(_ screen: AppModel.Screen) -> some View {
-        let on = model.screen == screen
+        let on = model.screen == screen || (screen == .machine && model.screen == .news)
         return Button {
             withAnimation(still ? nil : .spring(duration: 0.35, bounce: 0.2)) { model.screen = screen }
         } label: {

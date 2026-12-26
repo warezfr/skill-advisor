@@ -47,6 +47,7 @@ struct SearchView: View {
             }
         }
         .onChange(of: plan.search) { limit = 30 }
+        .onChange(of: plan.openReport, initial: true) { if let id = plan.openReport { plan.openReport = nil; open = id } }
         .task(id: Cue(query: plan.search, limit: limit, ready: model.advisor != nil && model.book != nil)) {
             try? await Task.sleep(for: .milliseconds(120))
             guard !Task.isCancelled, let advisor = model.advisor else { return }

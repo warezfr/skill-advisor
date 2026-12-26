@@ -48,6 +48,8 @@ final class Planner {
     /// Serveur ou plugin à ouvrir en arrivant sur leur écran.
     var openServer: String?
     var openPlugin: String?
+    /// Skill de la base à ouvrir en arrivant dans « Recherche ».
+    var openReport: String?
 
     func has(_ id: String) -> Bool { basket.contains { $0.id == id } }
 

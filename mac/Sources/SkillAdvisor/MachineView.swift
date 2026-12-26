@@ -24,9 +24,12 @@ struct MachineView: View {
                     .foregroundStyle(Color.ink.opacity(0.78))
                     .fixedSize(horizontal: false, vertical: true)
                 if model.phase == .ready, !model.state.mine.isEmpty {
-                    Button("Chercher des mises à jour", systemImage: "arrow.triangle.2.circlepath") { model.checkUpdates() }
-                        .buttonStyle(Pill())
-                        .disabled(model.busy != nil)
+                    Flow(spacing: 8) {
+                        Button("Chercher des mises à jour", systemImage: "arrow.triangle.2.circlepath") { model.checkUpdates() }
+                            .buttonStyle(Pill())
+                            .disabled(model.busy != nil)
+                        Button(model.freshNews == 0 ? "Nouveautés" : model.freshNews.of("nouveauté", "nouveautés"), systemImage: "sparkles") { model.screen = .news }.buttonStyle(Pill(paper: true))
+                    }
                 }
                 Spacer(minLength: 0)
                 MascotView(mood: model.mood, cheers: model.cheers, motion: motion)
@@ -157,7 +160,7 @@ struct PointCard: View {
                     if let note = point.note { Text(note).font(.body(13.5)).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true) }
                 }
                 Spacer(minLength: 8)
-                if model.busy?.key == point.id {
+                if model.busy?.key == point.id || point.place.map(model.checking.contains) == true {
                     ProgressView().controlSize(.small).frame(width: 40, height: 40)
                 } else if asking == nil {
                     controls
@@ -230,6 +233,7 @@ struct PointCard: View {
 
     private func go(_ action: Action) {
         question = nil
+        if action == .regain, let place = point.place { model.regain(place); return }
         guard let gesture = point.gesture(action, backup: keep) else { return }
         model.perform(gesture, card: .point(point))
     }
@@ -254,6 +258,7 @@ struct PointCard: View {
         case .copy, .unchecked: "square.on.square"
         case .updates: "arrow.up"
         case .link: "link"
+        case .denied: "lock"
         case .long: "text.alignleft"
         }
     }
@@ -263,6 +268,7 @@ struct PointCard: View {
         case .copy, .unchecked: Color(hex: 0xF07A12)
         case .updates: Color(hex: 0x2F7DE0)
         case .link: Color(hex: 0x8A5BD1)
+        case .denied: Color(hex: 0xF07A12)
         default: Color(hex: 0x66708A)
         }
     }
@@ -280,7 +286,7 @@ extension Point {
         case .relink: agent.map { .repair(.relink, row, agent: $0) }
         case .unlink: agent.map { .repair(.unlink, row, agent: $0) }
         case .align: agent.map { .repair(.align, row, agent: $0) }
-        case .updateAll: nil
+        case .updateAll, .regain: nil
         }
     }
 }
@@ -297,7 +303,7 @@ extension AppModel {
         case .unlink: "Seul le lien cassé de \(agent) est retiré." + target
         case .align: "La copie de \(agent) est sauvegardée, puis remplacée par un lien vers la version commune."
         case .updateAll: "Nouvelle version de : \(point.rows.map(\.name).joined(separator: ", ")). Vos modifications dans ces dossiers seront remplacées. Une version qui ajoute un motif à risque n’est pas installée."
-        case .keepRisk, .keepCopy: ""
+        case .keepRisk, .keepCopy, .regain: ""
         }
     }
 

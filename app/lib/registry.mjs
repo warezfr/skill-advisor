@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { call } from './worker.mjs';
 import { readSettings } from './settings.mjs';
+import { folderAccess } from './access.mjs';
 import { homeOf, sharedDir } from './util.mjs';
 
 export const TOP_AGENTS = ['claude-code', 'cursor', 'codex', 'github-copilot', 'gemini-cli', 'windsurf', 'cline', 'roo', 'kiro-cli', 'zed',
@@ -75,6 +76,8 @@ export async function listAgents(opts = {}) {
   const shared = await countSkills(sharedDir(home));
   const known = supported.filter((a) => a.id !== 'universal');
   const out = [];
+  // Dossier que le système ne laisse pas lire : son nombre de skills n'est pas zéro, il est inconnu.
+  const shut = async (dir) => (dir && (await folderAccess(dir)) === 'denied' ? { denied: true } : {});
   for (const a of known) {
     const d = det.has(a.id);
     const universal = readsShared(a);
@@ -84,6 +87,7 @@ export async function listAgents(opts = {}) {
       projectDir: typeof a.projectSkillsDir === 'string' && a.projectSkillsDir ? a.projectSkillsDir : null,
       custom: false, hidden: hidden.has(a.id), target: isTarget(a.id, d),
       count: universal ? (d ? shared : 0) : await countSkills(a.globalSkillsDir),
+      ...(d ? await shut(universal ? sharedDir(home) : a.globalSkillsDir) : {}),
     });
   }
   const rank = (a) => (a.top ? TOP_AGENTS.indexOf(a.id) : TOP_AGENTS.length);
@@ -91,7 +95,7 @@ export async function listAgents(opts = {}) {
   for (const c of settings.custom) {
     let d = false;
     try { d = (await fs.stat(c.dir)).isDirectory(); } catch { /* dossier disparu */ }
-    out.push({ id: c.id, name: c.name, detected: d, top: false, universal: false, globalDir: c.dir, projectDir: null, custom: true, hidden: hidden.has(c.id), target: isTarget(c.id, false), count: await countSkills(c.dir) });
+    out.push({ id: c.id, name: c.name, detected: d, top: false, universal: false, globalDir: c.dir, projectDir: null, custom: true, hidden: hidden.has(c.id), target: isTarget(c.id, false), count: await countSkills(c.dir), ...(await shut(c.dir)) });
   }
   return out;
 }

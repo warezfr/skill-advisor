@@ -4,6 +4,7 @@ import SkillAdvisorKit
 
 /// Répétition pour les essais à l'écran, absente de la version publiée. SA_REHEARSE décrit une suite d'étapes :
 ///   wait:1.5 · shot:/chemin.png · screen:skills · ask:risk:disable · do:risk:disable · undo · open:pdf · updates · size:980x660 · click:120x80 · film:/dossier · look:0.5x-0.4 · theme:dark · scenario:landing-page · goal:site · step:3 · server:id · plugin:id · say:texte · quit
+///   wizard:3 (en premier : demande l'assistant) · finish · again (relance l'assistant) · tell · news:plugin (« Voir » du premier) · node:message · verify:/chemin · basecheck
 /// « do » fait le geste comme le bouton de confirmation, avec une sauvegarde quand le geste en propose une.
 enum Rehearsal {
     static let ask = Notification.Name("SARehearsalAsk")
@@ -20,6 +21,20 @@ enum Rehearsal {
                 case "wait": try? await Task.sleep(for: .seconds(Double(value) ?? 1))
                 case "shot": shoot(value)
                 case "screen": model.screen = .init(rawValue: value) ?? .machine
+                // Assistant : « wizard:3 » avance jusqu'à la troisième étape, comme le bouton « Continuer ».
+                case "wizard":
+                    for _ in 0..<200 {
+                        guard let w = model.wizard, w.step.rawValue + 1 < Int(value) ?? 1 else { break }
+                        if w.working == nil, w.node != .looking { let from = w.step; model.advance(); if w.trouble != nil { print(w.trouble!); break }; if case .missing = w.node, from == .needs { break } }
+                        try? await Task.sleep(for: .milliseconds(100))
+                    }
+                case "finish": model.finishWizard()
+                case "again": model.restartWizard()
+                case "tell": print("assistant \(model.wizard?.step.rawValue ?? -1), lieux \(model.known.map(\.path.count).count), vues \(model.newsSeen ?? "-"), base \(model.base?.catalogs.map { $0.name + "=" + $0.source } ?? []), nouveautés \(model.news?.entries.count ?? -1)")
+                case "news": if let e = model.news?.entries.first(where: { $0.kind.rawValue == value }) { NewsView.see(e, model) }
+                case "node": model.wizard?.node = .missing(value)
+                case "verify": await model.verify(value)
+                case "basecheck": model.updateBase(force: true)
                 case "open": if let row = model.state.mine.first(where: { $0.name == value }) { model.show(row) }
                 case "updates": model.checkUpdates()
                 case "undo":
