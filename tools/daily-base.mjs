@@ -110,11 +110,24 @@ export function makeNews({ today, rows, seen, news, previous = [], goneSkills = 
 
 // --- Lecture, réseau et écriture ---
 
-async function getJson(url, { missing = false } = {}) {
-  const res = await fetch(url, { signal: AbortSignal.timeout(60000), headers: { accept: 'application/json' } });
-  if (missing && res.status === 404) return null;
-  if (!res.ok) throw new Error(url + ' : HTTP ' + res.status);
-  return res.json();
+// Attente avant chaque nouvel essai. Une panne passagère ne doit pas jeter toute la collecte qui précède.
+const PAUSES = [5000, 15000, 45000, 90000];
+
+// missing : une absence (404) rend null. Panne du serveur, limite de débit et réseau coupé sont réessayés, le reste non.
+export async function getJson(url, { missing = false, fetchImpl = fetch, pauses = PAUSES } = {}) {
+  for (let i = 0; ; i++) {
+    let why, again = true;
+    try {
+      const res = await fetchImpl(url, { signal: AbortSignal.timeout(60000), headers: { accept: 'application/json' } });
+      if (res.ok) return await res.json();
+      if (missing && res.status === 404) return null;
+      why = 'HTTP ' + res.status;
+      again = res.status >= 500 || res.status === 429 || res.status === 408;
+    } catch (e) { why = e.message; }
+    if (!again || i >= pauses.length) throw new Error(url + ' : ' + why);
+    console.error(url + ' : ' + why + ', nouvel essai dans ' + pauses[i] / 1000 + ' s.');
+    await new Promise((ok) => setTimeout(ok, pauses[i]));
+  }
 }
 
 // Copie des nouveautés fournie avec l'application : ce que cette version ajoute à la précédente (ref : étiquette git).

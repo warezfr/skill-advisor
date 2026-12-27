@@ -20,6 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Daily base: a temporary failure while reading the state of the day before is retried, instead of losing the whole run.
 - A skill on a disk or in a folder that the system refuses to read was shown as a broken link, with an offer to remove it. It is now shown as « Accès refusé », with no action that deletes, in the web interface and in the Mac application.
 
 ## [1.2.0] - 2026-12-26
