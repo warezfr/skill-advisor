@@ -36,8 +36,8 @@ node mac/build.mjs
 ```
 
 La seconde commande crée `mac/dist/Skill Advisor.app`. L'option `--node <exécutable>` y ajoute un Node.js autonome ; sans elle,
-l'application utilise celui de la machine. La signature est locale : une application à télécharger demande un certificat Apple
-et une notarisation.
+l'application utilise celui de la machine. La signature est locale : les fichiers joints aux versions GitHub n'ont ni
+certificat Apple ni notarisation, et macOS les bloque à la première ouverture.
 
 ## Essayer sans risque
 
