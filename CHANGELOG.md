@@ -6,12 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-27
+
+A first-launch setup for the Mac application, a clear « Accès refusé » instead of a false broken link, and a base of skills, plugins and MCP servers updated every day, with its news.
+
 ### Added
 
 - Mac application, first launch: a six-step setup (tools, folders and disks, agents, base, summary) that can be skipped and started again from Réglages. Nothing is installed, and a folder protected by macOS is read only after a click.
 - Mac application, Réglages: a card for the access to folders and disks (accessible, refused, to give back, not plugged in), and a card for the daily base with its switch and « Vérifier maintenant ».
 - Mac application, « Nouveautés »: the skills, plugins and MCP servers that entered the base, filtered on the topics of your installed skills or not, and those of yours that left their source. A copy ships with the application, so the list is filled from the first launch, without network.
-- Daily base: skills are merged into the daily catalogues with the MCP servers and the plugins, and new entries are dated (`skills.json`, `news.json` and `seen.json` on the `catalog-data` branch).
+- Daily base: skills are merged into the daily catalogues with the MCP servers and the plugins, and new entries are dated (`skills.json`, `news.json` and `seen.json` on the `catalog-data` branch). A temporary failure while reading the state of the day before is retried.
 - API: `POST /api/access`, `GET /api/base`, `POST /api/base/refresh`, `POST /api/base/settings`, `GET /api/news`, `denied` in the state, and the 403 code `ACCESS_DENIED`.
 
 ### Changed
@@ -20,8 +24,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
-- Daily base: a temporary failure while reading the state of the day before is retried, instead of losing the whole run.
 - A skill on a disk or in a folder that the system refuses to read was shown as a broken link, with an offer to remove it. It is now shown as « Accès refusé », with no action that deletes, in the web interface and in the Mac application.
+
+### Known limits
+
+- The Mac application is signed locally and not notarised: macOS blocks it at first launch, and may ask again for the access to folders after an update. It needs Node.js 22.20 or later.
+- The request and the refusal of macOS itself were not observed on a real disk: a refused folder is covered by tests and a simulation.
+- The news shipped with the application cover the skills added since 1.1.0. Those of the plugins and the MCP servers come with the first daily update.
 
 ## [1.2.0] - 2026-12-26
 
@@ -34,7 +43,7 @@ Fixes offered on each point to review, 112 project scenarios, a library of 601 r
 - A point marked as read comes back when the content of the skill changes. A skill with a link that leaves its folder cannot be marked. The marks are kept in `reviewed.json` and are not part of the full configuration backup.
 - Advice: 112 project scenarios in 16 families (landing page, front end, macOS app, API, RAG, shop…) with a search that accepts synonyms and typing mistakes. A scenario fills in the answers and goes straight to the recommendations; the answers can still be changed. The 17 goals are unchanged.
 - Library: 376 skills added to the rated ones (601 instead of 242, after the removals listed below), 1,674 searchable (instead of 1,551). Every added skill passed the full static check; those that download and run programs, ask for elevated rights or read credential files were left out.
-- Mac application (macOS 14), native, with the nine screens and a light and a dark theme. It is built from `mac/` and is not distributed yet.
+- Mac application (macOS 14), native, with the nine screens and a light and a dark theme. It can be downloaded from the release, for Apple chips, or built from `mac/`.
 - Mac application, install screen: the button stays visible, the progress is shown repository by repository with a way to stop, and each failure gives its reason, what the repository holds today and the technical detail.
 - Mac application, agents: reset an agent (its skills, its MCP servers, or both, with a backup), remove it from the list with or without its content, and turn each of its MCP servers on or off.
 - Mac application, MCP servers: edit the command, arguments, address, variables and headers in place (a secret stays hidden and is kept when left empty), act on one agent only, and turn off or remove several servers at once. A skill can be turned off for one agent.
@@ -153,7 +162,8 @@ The first finished version: a local application that works on the real skills of
 - Installation manual with the `skills` command-line tool, replayed on macOS, Debian 12 and Windows 11 (arm64).
 - README in English, French, Spanish and Arabic, with a demonstration animation and a video attached to the release.
 
-[Unreleased]: https://github.com/warezfr/skill-advisor/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/warezfr/skill-advisor/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/warezfr/skill-advisor/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/warezfr/skill-advisor/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/warezfr/skill-advisor/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/warezfr/skill-advisor/compare/v0.1.0...v1.0.0
