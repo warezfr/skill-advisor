@@ -21,7 +21,7 @@
 
 ## What it is
 
-An Agent Skill is a folder with a `SKILL.md` file that teaches an AI agent how to do one job well. The public index skills.sh lists 92,899 of them. Skill Advisor is a local application: it runs on your machine, in your browser, and answers three questions.
+An Agent Skill is a folder with a `SKILL.md` file that teaches an AI agent how to do one job well. The public index skills.sh lists 92,899 of them. Skill Advisor is a local application: it runs on your machine, in your browser or as a Mac application, and answers three questions.
 
 1. **Which skills fit my project?** You choose one of 17 goals, answer a few questions and get a ranked list.
 2. **Can I trust this skill?** Each skill has a score out of 100. Skill Advisor downloads it and runs a static security check before it writes anything to your disk.
@@ -92,9 +92,32 @@ npm start
 
 **The step-by-step manual: [docs/install/INSTALL.md](docs/install/INSTALL.md).**
 
+## The Mac application
+
+The same engine and the same screens, in a native window.
+
+[**Download the latest version**](https://github.com/warezfr/skill-advisor/releases/latest) (`.dmg` or `.zip`). It needs a Mac with Apple silicon, macOS 14 or later, and [Node.js](https://nodejs.org) 22.20 or later.
+
+> [!IMPORTANT]
+> The application is not notarised by Apple, so macOS blocks it the first time. Open it once, then go to System Settings, Privacy & Security, and choose "Open Anyway". If you prefer, build it from the sources: see [mac/README.md](mac/README.md) (in French).
+
+At first launch, a six-step setup looks at your tools, your folders and your agents. It installs nothing, and it reads a folder protected by macOS only after your click.
+
+| First launch | My machine |
+|---|---|
+| ![First launch](docs/assets/screenshots/mac-bienvenue.png) | ![My machine](docs/assets/screenshots/mac-machine.png) |
+
+| Advice | My skills |
+|---|---|
+| ![Advice](docs/assets/screenshots/mac-conseil.png) | ![My skills](docs/assets/screenshots/mac-skills.png) |
+
+| What is new in the base | Dark theme |
+|---|---|
+| ![What is new in the base](docs/assets/screenshots/mac-nouveautes.png) | ![Dark theme](docs/assets/screenshots/mac-sombre.png) |
+
 ## A tour of the application
 
-All screenshots show the real application on a test machine with four agents: Claude Code, Cursor, Gemini CLI and Windsurf.
+All screenshots show the real application on a test machine with four agents: Claude Code, Cursor, Codex and Gemini CLI.
 
 ### 1. My machine
 
@@ -156,9 +179,17 @@ Skill Advisor knows 78 agents and finds the ones installed on your machine. Choo
 
 ![Agents](docs/assets/screenshots/09-agents.png)
 
-### 8. Search, in light or dark
+### 8. MCP servers and plugins
 
-"Recherche" (Search) looks among 1,674 skills, with filters by project type, installs and warnings. The screen shows the date and the source of the base: "Base du 24/12/2026 · copie fournie" means the copy shipped with the application. The moon button switches to the dark theme.
+"Serveurs MCP" (MCP servers) reads the servers in the settings of your agents. You can edit, disable, copy or remove them. Values recognised as secrets are masked on screen. "Plugins" shows what each plugin brings, and the hooks that run commands on their own. Each screen also has a rated catalogue.
+
+| MCP servers | Plugins |
+|---|---|
+| ![MCP servers](docs/assets/screenshots/12-mcp.png) | ![Plugins](docs/assets/screenshots/13-plugins.png) |
+
+### 9. Search, in light or dark
+
+"Recherche" (Search) looks among 1,674 skills, with filters by project type, installs and warnings. The screen shows the date and the source of the base: "Base du 24/12/2026 · copie fournie" means the copy shipped with the application, used when the base of the day cannot be read. The moon button switches to the dark theme.
 
 | Search | Dark theme |
 |---|---|
@@ -173,7 +204,7 @@ By default, Skill Advisor installs for all your projects. To install for one pro
 - The application listens on `127.0.0.1` only. Other machines cannot reach it.
 - At each start it prints a one-time address. The address works once, within 10 minutes. The browser tab that opened it keeps the session, and a reload of that tab still works. Another tab shows "Session expirée" (Session expired): stop the application with Ctrl+C and run `npm start` again. Do not share that address.
 - No cookie. Your settings stay in `~/.skill-advisor`, readable by you only on macOS and Linux.
-- Nothing about you is sent anywhere. The application goes online only to download the skills you install and check their updates, from their source (GitHub for almost every skill), and to read an online catalogue when you configure one. The page loads its fonts from Google Fonts. The telemetry of the `skills` tool is off.
+- Nothing about you is sent anywhere. The application goes online only to download the skills you install and check their updates, from their source (GitHub for almost every skill), and to read the public base of the day on GitHub, at most once every 20 hours. The page loads its fonts from Google Fonts. The telemetry of the `skills` tool is off.
 
 ## The security check
 
@@ -201,7 +232,7 @@ The 11 rules look for: download-and-run commands, hidden code, prompt injection,
 
 - 601 rated skills in 16 project types feed the advice. Each has a score, an install count, the stars of its repository and its warnings. A warning never removes a skill from the list: it is shown, and you decide.
 - The search covers 1,674 of the 92,899 skills listed by skills.sh: the most installed ones, plus the ones picked for the scenarios.
-- The base is a copy dated 24 December 2026, shipped with the application.
+- The application ships with a copy dated 24 December 2026. When it is online, it reads the base of the day: skills, plugins and MCP servers are collected again every day.
 - Read it here: [catalog/CATALOGUE.md](catalog/CATALOGUE.md) (in French). Raw data: [catalog/catalog.json](catalog/catalog.json).
 
 ## Tested systems
@@ -223,6 +254,7 @@ catalog/       Catalogue, data snapshot and the scripts that build it
 tools/         skill-scan.mjs, the static security check
 examples/      Two example skills for the check: one safe, one written to fail
 test/          End-to-end tests and the test runner
+mac/           The Mac application (SwiftUI)
 docs/          Installation manual, screenshots and study reports
 install.sh     Installation script for macOS and Linux
 install.ps1    Installation script for Windows
@@ -237,10 +269,14 @@ See [CHANGELOG.md](CHANGELOG.md) for the changes of each version.
 
 ## Licence
 
-Skill Advisor is under the [MIT](LICENSE) licence. It uses two packages, installed by npm:
+Skill Advisor is under the [MIT](LICENSE) licence. It uses six packages, installed by npm:
 
 - [`skills`](https://www.npmjs.com/package/skills): MIT.
 - [`tar`](https://www.npmjs.com/package/tar): BlueOak-1.0.0.
+- [`add-mcp`](https://www.npmjs.com/package/add-mcp): Apache-2.0.
+- [`jsonc-parser`](https://www.npmjs.com/package/jsonc-parser): MIT.
+- [`yaml`](https://www.npmjs.com/package/yaml): ISC.
+- [`@iarna/toml`](https://www.npmjs.com/package/@iarna/toml): ISC.
 
 Their own dependencies keep their own licences (BlueOak-1.0.0, MIT, ISC). The content of each skill belongs to its authors and keeps its own licence.
 
