@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { firstNews, makeNews, mergeSkills, rowsOf, seedSeen } from '../daily-base.mjs';
+import { firstNews, getJson, makeNews, mergeSkills, rowsOf, seedSeen } from '../daily-base.mjs';
 import { check, checkDaily } from '../check-catalogs.mjs';
 import { bundledSearch, validSearch } from '../../app/lib/catalog.mjs';
 
@@ -132,4 +132,19 @@ test('copie fournie des nouveautés : chaque fiche existe dans les catalogues fo
   const have = new Set(rowsOf({ search: await bundledSearch(), mcp: read('mcp.json'), plugins: read('plugins.json') }).map((r) => r.k + ':' + r.id));
   assert.ok(news.entries.length >= 10);
   assert.deepEqual(news.entries.filter((e) => !have.has(e.k + ':' + e.id) || e.v === 2), []);
+});
+
+test('lecture en ligne : une panne passagère est réessayée, une absence ou un refus non', async () => {
+  const run = async (answers, o = {}) => {
+    let calls = 0;
+    const fetchImpl = async () => { const a = answers[Math.min(calls++, answers.length - 1)]; if (a instanceof Error) throw a; return new Response(a === 200 ? '{"a":1}' : a, { status: a === 200 || typeof a === 'string' ? 200 : a }); };
+    const got = await getJson('http://exemple.test/x.json', { fetchImpl, pauses: [0, 0], ...o }).catch((e) => e.message);
+    return [got, calls];
+  };
+  assert.deepEqual(await run([503, new Error('coupé'), 200]), [{ a: 1 }, 3]);
+  assert.deepEqual(await run(['{"a":', 200]), [{ a: 1 }, 2]);
+  assert.deepEqual(await run([503, 404], { missing: true }), [null, 2]);
+  // Une panne qui dure n'est jamais prise pour une absence : la publication s'arrête et les dates sont gardées.
+  assert.deepEqual(await run([503], { missing: true }), ['http://exemple.test/x.json : HTTP 503', 3]);
+  assert.deepEqual(await run([403]), ['http://exemple.test/x.json : HTTP 403', 1]);
 });
