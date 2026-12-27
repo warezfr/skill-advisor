@@ -241,7 +241,7 @@ Una skill con un patrón de riesgo solo se aplica si usted marca "Appliquer malg
 
 ## Paso 9 · Buscar en la base
 
-"Recherche" (Búsqueda) busca entre 1862 de las 92 899 skills que enumera skills.sh, con filtros por tipo de proyecto, instalaciones y avisos. La barra de título muestra la fecha y la fuente de la base: "Base du 24/12/2026 · copie fournie" indica la copia incluida con Skill Advisor. "Ajouter" (Añadir) pone una skill en su selección, lista para el paso 5.4.
+"Recherche" (Búsqueda) busca entre 1674 de las 92 899 skills que enumera skills.sh, con filtros por tipo de proyecto, instalaciones y avisos. La barra de título muestra la fecha y la fuente de la base: "Base du 24/12/2026 · copie fournie" indica la copia incluida con Skill Advisor. "Ajouter" (Añadir) pone una skill en su selección, lista para el paso 5.4.
 
 ![Búsqueda](../assets/screenshots/10-recherche.png)
 

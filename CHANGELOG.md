@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- READMEs and manuals: new screenshots of the web interface, a section on the Mac application, the MCP servers and plugins screens, and the daily base described as it works.
+
 ## [1.3.0] - 2026-12-27
 
 A first-launch setup for the Mac application, a clear « Accès refusé » instead of a false broken link, and a base of skills, plugins and MCP servers updated every day, with its news.

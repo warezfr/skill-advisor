@@ -21,7 +21,7 @@
 
 ## Ce que c'est
 
-Un Agent Skill est un dossier avec un fichier `SKILL.md` qui apprend à un agent IA à bien faire un travail précis. L'index public skills.sh en recense 92 899. Skill Advisor est une application locale : elle tourne sur votre machine, dans votre navigateur, et répond à trois questions.
+Un Agent Skill est un dossier avec un fichier `SKILL.md` qui apprend à un agent IA à bien faire un travail précis. L'index public skills.sh en recense 92 899. Skill Advisor est une application locale : elle tourne sur votre machine, dans votre navigateur ou en application Mac, et répond à trois questions.
 
 1. **Quels skills conviennent à mon projet ?** Vous choisissez un des 17 objectifs, vous répondez à quelques questions et vous obtenez une liste classée.
 2. **Puis-je faire confiance à ce skill ?** Chaque skill a une note sur 100. Skill Advisor le télécharge et lance un contrôle de sécurité statique avant d'écrire quoi que ce soit sur votre disque.
@@ -92,9 +92,32 @@ npm start
 
 **Le manuel pas à pas : [docs/install/INSTALL.fr.md](docs/install/INSTALL.fr.md).**
 
+## L'application Mac
+
+Le même moteur et les mêmes écrans, dans une fenêtre native.
+
+[**Télécharger la dernière version**](https://github.com/warezfr/skill-advisor/releases/latest) (`.dmg` ou `.zip`). Il faut un Mac avec une puce Apple, macOS 14 ou plus récent, et [Node.js](https://nodejs.org) 22.20 ou plus récent.
+
+> [!IMPORTANT]
+> L'application n'est pas notarisée par Apple : macOS la bloque la première fois. Ouvrez-la une fois, puis allez dans Réglages Système, Confidentialité et sécurité, et choisissez « Ouvrir quand même ». Si vous préférez, construisez-la depuis les sources : voir [mac/README.md](mac/README.md).
+
+Au premier lancement, un assistant en six étapes regarde vos outils, vos dossiers et vos agents. Il n'installe rien, et ne lit un dossier protégé par macOS qu'après votre clic.
+
+| Premier lancement | Ma machine |
+|---|---|
+| ![Premier lancement](docs/assets/screenshots/mac-bienvenue.png) | ![Ma machine](docs/assets/screenshots/mac-machine.png) |
+
+| Conseil | Mes skills |
+|---|---|
+| ![Conseil](docs/assets/screenshots/mac-conseil.png) | ![Mes skills](docs/assets/screenshots/mac-skills.png) |
+
+| Nouveautés de la base | Thème sombre |
+|---|---|
+| ![Nouveautés de la base](docs/assets/screenshots/mac-nouveautes.png) | ![Thème sombre](docs/assets/screenshots/mac-sombre.png) |
+
 ## Visite de l'application
 
-Toutes les captures montrent la vraie application sur une machine d'essai avec quatre agents : Claude Code, Cursor, Gemini CLI et Windsurf.
+Toutes les captures montrent la vraie application sur une machine d'essai avec quatre agents : Claude Code, Cursor, Codex et Gemini CLI.
 
 ### 1. Ma machine
 
@@ -156,9 +179,17 @@ Skill Advisor connaît 78 agents et trouve ceux qui sont installés sur votre ma
 
 ![Agents](docs/assets/screenshots/09-agents.png)
 
-### 8. Recherche, en clair ou en sombre
+### 8. Serveurs MCP et plugins
 
-« Recherche » cherche parmi 1 674 skills, avec des filtres par type de projet, installations et avertissements. L'écran montre la date et la source de la base : « Base du 24/12/2026 · copie fournie » désigne la copie livrée avec l'application. Le bouton en forme de lune passe au thème sombre.
+« Serveurs MCP » lit les serveurs dans les réglages de vos agents. Vous pouvez les modifier, les couper, les copier ou les retirer. Les valeurs reconnues comme secrètes sont masquées à l'écran. « Plugins » montre ce que chaque plugin apporte, et les hooks qui lancent des commandes sans qu'on les appelle. Chaque écran a aussi un catalogue noté.
+
+| Serveurs MCP | Plugins |
+|---|---|
+| ![Serveurs MCP](docs/assets/screenshots/12-mcp.png) | ![Plugins](docs/assets/screenshots/13-plugins.png) |
+
+### 9. Recherche, en clair ou en sombre
+
+« Recherche » cherche parmi 1 674 skills, avec des filtres par type de projet, installations et avertissements. L'écran montre la date et la source de la base : « Base du 24/12/2026 · copie fournie » désigne la copie livrée avec l'application, utilisée quand la base du jour ne peut pas être lue. Le bouton en forme de lune passe au thème sombre.
 
 | Recherche | Thème sombre |
 |---|---|
@@ -173,7 +204,7 @@ Par défaut, Skill Advisor installe pour tous vos projets. Pour installer pour u
 - L'application écoute sur `127.0.0.1` seulement. Les autres machines ne peuvent pas l'atteindre.
 - À chaque lancement, elle affiche une adresse à usage unique. L'adresse marche une fois, dans les 10 minutes. L'onglet qui l'a ouverte garde la session, et le recharger marche encore. Un autre onglet affiche « Session expirée » : arrêtez l'application avec Ctrl+C et relancez `npm start`. Ne partagez pas cette adresse.
 - Aucun cookie. Vos réglages restent dans `~/.skill-advisor`, lisible par vous seul sous macOS et Linux.
-- Rien sur vous n'est envoyé nulle part. L'application ne va sur Internet que pour télécharger les skills que vous installez et chercher leurs mises à jour, depuis leur source (GitHub pour presque tous les skills), et pour lire un catalogue en ligne si vous en configurez un. La page charge ses polices depuis Google Fonts. La télémétrie de l'outil `skills` est coupée.
+- Rien sur vous n'est envoyé nulle part. L'application ne va sur Internet que pour télécharger les skills que vous installez et chercher leurs mises à jour, depuis leur source (GitHub pour presque tous les skills), et pour lire la base publique du jour sur GitHub, au plus une fois toutes les 20 heures. La page charge ses polices depuis Google Fonts. La télémétrie de l'outil `skills` est coupée.
 
 ## Le contrôle de sécurité
 
@@ -201,7 +232,7 @@ Les 11 règles cherchent : les commandes qui téléchargent puis exécutent, le 
 
 - 601 skills notés, dans 16 types de projets, nourrissent le conseil. Chacun a une note, un nombre d'installations, les étoiles de son dépôt et ses avertissements. Un avertissement ne retire jamais un skill de la liste : il est montré, et vous décidez.
 - La recherche couvre 1 674 skills parmi les 92 899 recensés par skills.sh : les plus installés, plus ceux retenus pour les scénarios.
-- La base est une copie datée du 24 décembre 2026, livrée avec l'application.
+- L'application est livrée avec une copie datée du 24 décembre 2026. En ligne, elle lit la base du jour : skills, plugins et serveurs MCP sont relevés de nouveau chaque jour.
 - À lire ici : [catalog/CATALOGUE.md](catalog/CATALOGUE.md). Données brutes : [catalog/catalog.json](catalog/catalog.json).
 
 ## Systèmes testés
@@ -223,6 +254,7 @@ catalog/       Catalogue, instantané des données et scripts qui le construisen
 tools/         skill-scan.mjs, le contrôle de sécurité statique
 examples/      Deux skills d'exemple pour le contrôle : un sain, un écrit pour échouer
 test/          Essais de bout en bout et lanceur des tests
+mac/           L'application Mac (SwiftUI)
 docs/          Manuel d'installation, captures et rapports d'étude
 install.sh     Script d'installation pour macOS et Linux
 install.ps1    Script d'installation pour Windows
@@ -237,10 +269,14 @@ Voir [CHANGELOG.md](CHANGELOG.md) (en anglais) pour les changements de chaque ve
 
 ## Licence
 
-Skill Advisor est sous licence [MIT](LICENSE). Il utilise deux paquets, installés par npm :
+Skill Advisor est sous licence [MIT](LICENSE). Il utilise six paquets, installés par npm :
 
 - [`skills`](https://www.npmjs.com/package/skills) : MIT.
 - [`tar`](https://www.npmjs.com/package/tar) : BlueOak-1.0.0.
+- [`add-mcp`](https://www.npmjs.com/package/add-mcp) : Apache-2.0.
+- [`jsonc-parser`](https://www.npmjs.com/package/jsonc-parser) : MIT.
+- [`yaml`](https://www.npmjs.com/package/yaml) : ISC.
+- [`@iarna/toml`](https://www.npmjs.com/package/@iarna/toml) : ISC.
 
 Leurs propres dépendances gardent leurs licences (BlueOak-1.0.0, MIT, ISC). Le contenu de chaque skill appartient à ses auteurs et garde sa propre licence.
 

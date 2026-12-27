@@ -241,7 +241,7 @@ A skill with a risky pattern is applied only when you tick "Appliquer malgré l'
 
 ## Step 9 · Search the base
 
-"Recherche" (Search) looks among 1,862 of the 92,899 skills listed by skills.sh, with filters by project type, installs and warnings. The title bar shows the date and the source of the base: "Base du 24/12/2026 · copie fournie" means the copy shipped with Skill Advisor. "Ajouter" (Add) puts a skill in your selection, ready for step 5.4.
+"Recherche" (Search) looks among 1,674 of the 92,899 skills listed by skills.sh, with filters by project type, installs and warnings. The title bar shows the date and the source of the base: "Base du 24/12/2026 · copie fournie" means the copy shipped with Skill Advisor. "Ajouter" (Add) puts a skill in your selection, ready for step 5.4.
 
 ![Search](../assets/screenshots/10-recherche.png)
 
