@@ -6,7 +6,7 @@
 <style>html{color-scheme:light} body{margin:0;font:14px system-ui} img{max-width:100%} [hidden]{display:none!important}</style>
 <title>Skill Advisor</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Crect%20x%3D'0'%20y%3D'10'%20width%3D'11.5'%20height%3D'12'%20rx%3D'1'%20fill%3D'%230F3A8A'%2F%3E%3Crect%20x%3D'12.5'%20y%3D'10'%20width%3D'7'%20height%3D'12'%20rx%3D'1'%20fill%3D'%231F5FD1'%2F%3E%3Crect%20x%3D'20.5'%20y%3D'10'%20width%3D'4.5'%20height%3D'12'%20rx%3D'1'%20fill%3D'%236F9BEA'%2F%3E%3Crect%20x%3D'26'%20y%3D'10'%20width%3D'6'%20height%3D'12'%20rx%3D'1'%20fill%3D'%23B5CBF3'%2F%3E%3C%2Fsvg%3E">
-<script>try{var t=window.localStorage&&localStorage.getItem('sa-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<script>try{var t,m;try{m=/(?:^|;\s*)sa-theme=(light|dark)(?:;|$)/.exec(document.cookie);t=m&&m[1]}catch(e){}if(!t)t=window.localStorage&&localStorage.getItem('sa-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -2957,13 +2957,19 @@ tr.gs-r.was-held > :first-child::before { opacity: 0; animation: dt-unheld 600ms
   var SA = window.SA, KEY = 'sa-lang';
 
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
-  function stored() { try { return window.localStorage ? window.localStorage.getItem(KEY) : null; } catch (e) { return null; } }
+  function known(v) { return v === 'fr' || v === 'en' ? v : null; }
+  /* Le choix est aussi un cookie, commun à tous les ports de 127.0.0.1 : « npm start » en prend un nouveau, où localStorage est vide.
+     localStorage reste pour la page ouverte en file://. */
+  function cookie() {
+    try { var m = /(?:^|;\s*)sa-lang=([^;]*)/.exec(String(window.document.cookie || '')); return m ? known(m[1]) : null; } catch (e) { return null; }
+  }
+  function local() { try { return window.localStorage ? known(window.localStorage.getItem(KEY)) : null; } catch (e) { return null; } }
 
   /* Choix imposé (application Mac), choix gardé, puis langue du navigateur : français s'il est en français, sinon anglais.
      Aucun signal (tests, moteur de conseil seul) : français. */
   function pick() {
-    var s = window.SA_LANG || stored();
-    if (s === 'fr' || s === 'en') return s;
+    var s = known(window.SA_LANG) || cookie() || local();
+    if (s) return s;
     var n = window.navigator || {}, l = String((n.languages && n.languages[0]) || n.language || '');
     return !l || /^fr\b/i.test(l) ? 'fr' : 'en';
   }
@@ -2985,9 +2991,11 @@ tr.gs-r.was-held > :first-child::before { opacity: 0; animation: dt-unheld 600ms
   /* Pluriel : « 0 skill » en français, « 0 skills » en anglais. */
   SA.many = function (n) { return SA.lang === 'en' ? n !== 1 : n > 1; };
   SA.setLang = function (l) {
-    if (l !== 'fr' && l !== 'en') return;
-    try { window.localStorage.setItem(KEY, l); } catch (e) { return; }
-    window.location.reload();
+    if (!known(l)) return;
+    var kept = false;
+    try { window.document.cookie = KEY + '=' + l + '; path=/; max-age=31536000; SameSite=Strict'; kept = cookie() === l; } catch (e) { /* cookie refusé */ }
+    try { window.localStorage.setItem(KEY, l); kept = true; } catch (e) { /* stockage refusé */ }
+    if (kept) window.location.reload();
   };
 })();
 
@@ -3001,6 +3009,7 @@ window.SA.en = {
   'Bien noté dans sa catégorie, sans lien direct avec vos réponses.': 'Well rated in its category, with no direct link to your answers.',
   'Concerne {0}, que votre projet ne cite pas.': 'About {0}, which your project does not mention.',
   'Répond à « {0} », mais pas au sujet « {1} ».': 'Matches “{0}”, but not the topic “{1}”.',
+  'Cite « {0} », mais ce n’est pas son sujet.': 'Mentions “{0}”, but that is not its topic.',
   ' », « ': '”, “',
   'Même nom que celui de {0}, déjà proposé plus haut.': 'Same name as the one from {0}, already suggested above.',
   'Claude Code': 'Claude Code',
@@ -3387,7 +3396,7 @@ window.SA.en = {
   'Retirer la copie manuelle de {0} ({1}) ? Le skill géré du même nom reste.': 'Remove the manual copy of {0} ({1})? The managed skill with the same name stays.',
   'Retirer la copie': 'Remove the copy',
   'Il pointe aujourd’hui vers {0}{1} « Annuler » recrée ce lien tant que Skill Advisor reste ouvert.': 'It currently points to {0}{1} “Undo” recreates this link as long as Skill Advisor stays open.',
-  ': disque débranché ?': ': drive unplugged?',
+  ' : disque débranché ?': ': drive unplugged?',
   'Réparer le lien de {0} dans {1} ? Le lien cassé est remplacé par un lien vers la copie commune. Aucun fichier n’est effacé, aucune sauvegarde n’est faite.': 'Repair the link of {0} in {1}? The broken link is replaced with a link to the shared copy. No file is deleted, and no backup is made.',
   'Retirer le lien de {0} dans {1} ? Seul le lien cassé est effacé, aucune sauvegarde n’est faite.': 'Remove the link of {0} in {1}? Only the broken link is deleted, and no backup is made.',
   'Aligner {0}': 'Align {0}',
@@ -3613,7 +3622,7 @@ window.SA.en = {
   'Installer dans le dossier partagé': 'Install in the shared folder',
   'Dossier partagé': 'Shared folder',
   'Lu par {0}': 'Read by {0}',
-  ': ils le lisent ensemble.': ': they read it together.',
+  ' : ils le lisent ensemble.': ': they read it together.',
   'Installer dans {0}': 'Install in {0}',
   'Traces seulement': 'Traces only',
   'Ajouté à la main': 'Added by hand',
@@ -3820,12 +3829,12 @@ window.SA.en = {
   'laisse le skill sur le disque : l’agent ne le charge plus et il ne pèse plus en contexte. Le skill est rangé dans le dossier de réserve': 'leaves the skill on the disk: the agent no longer loads it and it no longer takes up context. The skill is put away in the reserve folder',
   'et revient d’un clic.': 'and one click brings it back.',
   'retire le skill de tous les agents. La confirmation propose d’en garder une sauvegarde, cochée par défaut : décochez-la pour ne rien garder.': 'removes the skill from all agents. The confirmation offers to keep a backup, checked by default: uncheck it to keep nothing.',
-  ': désinstallable comme les autres. {0}': ': can be uninstalled like the others. {0}',
+  ' : désinstallable comme les autres. {0}': ': can be uninstalled like the others. {0}',
   'Elle ne se met pas à jour : pour qu’elle le fasse, réinstallez-la depuis sa source.': 'It does not update: to make it update, reinstall it from its source.',
   'Si sa source est retrouvée par son empreinte, « Prendre en charge » la rattache et elle se met à jour comme les autres.': 'If its source is found from its fingerprint, “Take over” links it to that source and it updates like the others.',
-  ': c’est le plugin qui installe, met à jour et active ses skills. Skill Advisor les montre et les contrôle, sans y toucher.': ': the plugin installs, updates and enables its skills. Skill Advisor shows and checks them, without touching them.',
+  ' : c’est le plugin qui installe, met à jour et active ses skills. Skill Advisor les montre et les contrôle, sans y toucher.': ': the plugin installs, updates and enables its skills. Skill Advisor shows and checks them, without touching them.',
   'Changer de machine': 'Moving to another machine',
-  ': sauvegardez vos skills, puis exportez la sauvegarde depuis l’écran Sauvegardes. Importez-la sur l’autre machine.': ': back up your skills, then export the backup from the Backups screen. Import it on the other machine.',
+  ' : sauvegardez vos skills, puis exportez la sauvegarde depuis l’écran Sauvegardes. Importez-la sur l’autre machine.': ': back up your skills, then export the backup from the Backups screen. Import it on the other machine.',
   'Ouvrir Sauvegardes': 'Open Backups',
   'Aucun skill installé': 'No skill installed',
   'Rien n’a été trouvé dans les dossiers de vos agents. Les skills installés ici, ou ajoutés à la main, apparaîtront dans cette liste.': 'Nothing was found in your agents’ folders. Skills installed here, or added by hand, will appear in this list.',
@@ -3916,7 +3925,7 @@ window.SA.en = {
   'Parties': 'Parts',
   'Valeurs secrètes': 'Secret values',
   'Inclure les valeurs secrètes des serveurs MCP': 'Include the secret values of the MCP servers',
-  'Sans cette case, les clés et jetons deviennent des variables (${NOM}) : relisez la sauvegarde avant de la partager. Vous redéfinirez ces variables après la restauration.': 'If this box is unchecked, keys and tokens become variables (${NOM}): review the backup before sharing it. You will set these variables again after restoring.',
+  'Sans cette case, les clés et jetons deviennent des variables (${NOM}) : relisez la sauvegarde avant de la partager. Vous redéfinirez ces variables après la restauration.': 'If this box is unchecked, keys and tokens become variables (${NAME}): review the backup before sharing it. You will set these variables again after restoring.',
   'Configuration complète du {0}/{1}/{2}': 'Full configuration of {2}-{1}-{0}',
   'Choisissez au moins une partie.': 'Choose at least one part.',
   'Sauvegarde créée{0}.{1}': 'Backup created{0}.{1}',
@@ -3952,18 +3961,18 @@ window.SA.en = {
   'Ce qui sera restauré': 'What will be restored',
   'Les emplacements sont ceux de cette machine. Un agent absent est passé et signalé ; aucun dossier n’est créé pour lui.': 'The locations are those of this machine. A missing agent is skipped and reported; no folder is created for it.',
   'Skills avec un motif à risque': 'Skills with a risk pattern',
-  ': restaurer malgré l’avertissement': ': restore despite the warning',
+  ' : restaurer malgré l’avertissement': ': restore despite the warning',
   'À vérifier avant de restaurer': 'To check before restoring',
   '({0}{1}) lancera': '({0}{1}) will run',
   ', remplace le réglage présent si vous choisissez Remplacer': ', replaces the current setting if you choose Replace',
   '… commande coupée : plus de 2 000 caractères, regardez-la dans l’archive': '… command cut off: more than 2,000 characters, look at it in the archive',
   '; variables et en-têtes :': '; variables and headers:',
-  ': {0}github.com/{1}': ': {0}github.com/{1}',
+  ' : {0}github.com/{1}': ': {0}github.com/{1}',
   'place de marché': 'marketplace',
   'prise sur': 'taken from',
   'Agent ajouté à la main': 'Agent added by hand',
-  ': dossier': ': folder',
-  ': hooks {0}, des commandes lancées sans que vous les appeliez': ': hooks {0}, commands that run without you calling them',
+  ' : dossier': ': folder',
+  ' : hooks {0}, des commandes lancées sans que vous les appeliez': ': hooks {0}, commands that run without you calling them',
   'Cette sauvegarde, faite par une version précédente, contient encore des valeurs reconnues comme secrètes. La restauration les écrit telles quelles ; un export les remplace par des variables dans l’archive.': 'This backup, made by an earlier version, still contains values recognized as secret. Restoring writes them as they are; an export replaces them with variables in the archive.',
   'Variables à définir après la restauration :': 'Variables to set after restoring:',
   'Si un élément existe déjà': 'If an item already exists',
@@ -4111,11 +4120,11 @@ window.SA.en = {
   'remet chaque skill dans les dossiers d’où il vient. Si un skill du même nom y est déjà, Skill Advisor n’écrit rien.': 'puts each skill back in the folders it came from. If a skill with the same name is already there, Skill Advisor writes nothing.',
   'copie les skills choisis dans d’autres agents. Pour un skill présent mais différent, vous choisissez : le passer, ou le remplacer après une sauvegarde de la version présente.': 'copies the selected skills into other agents. For a skill that is present but different, you choose: skip it, or replace it after backing up the current version.',
   'Toute la configuration': 'The whole configuration',
-  ': skills, serveurs MCP, plugins et réglages de Skill Advisor en une sauvegarde. Les plugins y sont notés pour être réinstallés par la commande de leur agent, pas copiés. Exportez-la pour retrouver votre configuration sur une autre machine.': ': skills, MCP servers, plugins and Skill Advisor settings in one backup. Plugins are listed so that their agent’s command can reinstall them; they are not copied. Export it to get your configuration back on another machine.',
+  ' : skills, serveurs MCP, plugins et réglages de Skill Advisor en une sauvegarde. Les plugins y sont notés pour être réinstallés par la commande de leur agent, pas copiés. Exportez-la pour retrouver votre configuration sur une autre machine.': ': skills, MCP servers, plugins and Skill Advisor settings in one backup. Plugins are listed so that their agent’s command can reinstall them; they are not copied. Export it to get your configuration back on another machine.',
   'crée une archive .tar.gz.': 'creates a .tar.gz archive.',
   'Importer': 'Import',
   'la lit sur une autre machine et contrôle de nouveau chaque skill.': 'reads it on another machine and checks each skill again.',
-  ': sans la case « Inclure les valeurs secrètes », les clés et jetons sont remplacés par des variables (${NOM}). Définissez-les dans votre environnement après une restauration.': ': if “Include the secret values” is unchecked, keys and tokens are replaced with variables (${NOM}). Set them in your environment after a restore.',
+  ' : sans la case « Inclure les valeurs secrètes », les clés et jetons sont remplacés par des variables (${NOM}). Définissez-les dans votre environnement après une restauration.': ': if “Include the secret values” is unchecked, keys and tokens are replaced with variables (${NAME}). Set them in your environment after a restore.',
   'La copie faite avant de retirer ou de remplacer un serveur MCP reste sur cette machine avec ses valeurs ; l’export les retire.': 'The copy made before removing or replacing an MCP server stays on this machine with its values; the export removes them.',
   'Avant d’écrire dans les réglages MCP d’un agent, une copie privée du fichier, clés comprises, est gardée dans': 'Before writing into an agent’s MCP settings, a private copy of the file, keys included, is kept in',
   '(les 40 dernières). Pour effacer une clé retirée, supprimez ces copies à la main.': '(the last 40). To erase a removed key, delete these copies by hand.',
@@ -4303,7 +4312,7 @@ window.SA.en = {
   'Distant : {0}': 'Remote: {0}',
   '(version non fixée)': '(version not pinned)',
   'Variables': 'Variables',
-  'Laissez un champ vide : Skill Advisor écrit une référence (${NOM}) que vous définirez dans votre environnement. Une valeur saisie est écrite dans les réglages de l’agent, sur votre machine seulement.': 'Leave a field empty: Skill Advisor writes a reference (${NOM}) that you will set in your environment. A value you type is written into the agent’s settings, on your machine only.',
+  'Laissez un champ vide : Skill Advisor écrit une référence (${NOM}) que vous définirez dans votre environnement. Une valeur saisie est écrite dans les réglages de l’agent, sur votre machine seulement.': 'Leave a field empty: Skill Advisor writes a reference (${NAME}) that you will set in your environment. A value you type is written into the agent’s settings, on your machine only.',
   'Le contrôle trouve un motif à risque dans sa description.': 'The check finds a risk pattern in its description.',
   'Faille connue pour cette version : {0}.': 'Known vulnerability for this version: {0}.',
   'Cette image Docker n’a pas de version fixe : Docker peut lancer un autre contenu que celui qui a été contrôlé.': 'This Docker image has no pinned version: Docker may run a different container from the one that was checked.',
@@ -4379,6 +4388,7 @@ window.SA.en = {
   'Avec hooks': 'With hooks',
   'Désinstaller…': 'Uninstall…',
   'activé': 'enabled',
+  'actif': 'enabled',
   'mis à jour': 'updated',
   'désinstallé': 'uninstalled',
   'Copilot CLI': 'Copilot CLI',
@@ -4424,13 +4434,12 @@ window.SA.en = {
   'Contenu et vente': 'Content and sales',
   'Créer un site': 'Create a website',
   'Site': 'Website',
-  'Vitrine, boutique, blog ou page d’atterrissage.': 'Company site, online store, blog or landing page.',
+  'Vitrine, boutique, blog ou landing page.': 'Company site, online store, blog or landing page.',
   'site': 'site',
   'Quel type de site ?': 'What type of website?',
   'Site vitrine': 'Company site',
   'Boutique en ligne': 'Online store',
   'Blog': 'Blog',
-  'Page d’atterrissage': 'Landing page',
   'Application web': 'Web application',
   'Avec quelle technologie ?': 'With which technology?',
   'Next.js': 'Next.js',
@@ -4960,14 +4969,14 @@ window.SA.en = {
     site: {
       title: 'Créer un site',
       short: 'Site',
-      hint: 'Vitrine, boutique, blog ou page d’atterrissage.',
+      hint: 'Vitrine, boutique, blog ou landing page.',
       tag: 'site',
       qs: [
         { id: 'type', q: 'Quel type de site ?', opts: [
           ['vitrine', 'Site vitrine'],
           ['boutique', 'Boutique en ligne'],
           ['blog', 'Blog'],
-          ['landing', 'Page d’atterrissage'],
+          ['landing', 'Landing page'],
           ['webapp', 'Application web']
         ] },
         { id: 'tech', q: 'Avec quelle technologie ?', opts: [
@@ -6560,6 +6569,8 @@ window.SA.en = {
       /* Autre réponse du scénario remplacée : un pick qui la contredit redevient un skill comme un autre. */
       var changed = replaced(scen, answers).length > 0;
       var words = projectText(goal, m, answers, scen);
+      /* Libellé qui ne redit pas le nom du scénario (« Un serveur MCP » pour « Serveur MCP »). */
+      function notScen(w) { return w.toLowerCase().indexOf(scen.t.toLowerCase()) < 0; }
       /* Réponse à la première question de l'objectif, celle qui dit le projet : elle vaut le sujet du scénario. */
       var q1 = Object.keys(m)[1], mainRule = answers[q1] !== 'multi' ? m[q1][answers[q1]] : null;
       d.items.forEach(function (it) {
@@ -6589,7 +6600,7 @@ window.SA.en = {
         if (scen && !(pick && off.length)) {
           /* Le sujet se lit dans le nom ou la description, pas dans le nom du dépôt (« googleworkspace/cli »). */
           var p = pick ? 5 : points({ kw: scen.kw }, NOCAT, nmd, desc);
-          if (p) { rel += p; onTopic = true; why = [scen.t].concat(why.filter(function (w) { return w !== scen.t; })); }
+          if (p) { rel += p; onTopic = true; why = [scen.t].concat(why.filter(notScen)); }
         }
         if (!rel) return;
         var weak = '';
@@ -6600,7 +6611,9 @@ window.SA.en = {
           if (!why.length) weak = T('Bien noté dans sa catégorie, sans lien direct avec vos réponses.');
           else if (other) weak = T('Concerne {0}, que votre projet ne cite pas.', T(other));
           else if (scen && !onTopic && !onMain) {
-            weak = T('Répond à « {0} », mais pas au sujet « {1} ».', why.join(T(' », « ')), scen.t);
+            /* La réponse qui porte le nom du scénario ne compte pas ici : « Landing page, mais pas Landing page » ne dit rien. */
+            var others = why.filter(notScen);
+            weak = others.length ? T('Répond à « {0} », mais pas au sujet « {1} ».', others.join(T(' », « ')), scen.t) : T('Cite « {0} », mais ce n’est pas son sujet.', scen.t);
           }
         }
         out.push({ id: it[0], it: it, rel: rel, why: why, base: base, off: off, weak: weak });
@@ -7229,11 +7242,16 @@ window.SA = window.SA || {};
     return /Win/.test(String(n.platform || '') + ' ' + String(n.userAgent || '')) ? 'npm.cmd start' : 'npm start';
   };
 
-  /* Thème choisi (clé sa-theme), appliqué dès le chargement. La page construite le fait déjà dans <head>. */
+  /* Thème choisi (clé sa-theme), appliqué dès le chargement. La page construite le fait déjà dans <head>.
+     Cookie d'abord (commun à tous les ports de 127.0.0.1), puis localStorage (page ouverte en file://). */
   var THEME_KEY = 'sa-theme';
+  function knownTheme(t) { return t === 'light' || t === 'dark' ? t : null; }
+  function themeCookie() {
+    try { var m = /(?:^|;\s*)sa-theme=([^;]*)/.exec(String(document.cookie || '')); return m ? knownTheme(m[1]) : null; } catch (e) { return null; }
+  }
   (function () {
-    var t = sget('localStorage', THEME_KEY), r = document.documentElement;
-    if ((t === 'light' || t === 'dark') && r && r.setAttribute) { try { r.setAttribute('data-theme', t); } catch (e) { /* rien */ } }
+    var t = themeCookie() || knownTheme(sget('localStorage', THEME_KEY)), r = document.documentElement;
+    if (t && r && r.setAttribute) { try { r.setAttribute('data-theme', t); } catch (e) { /* rien */ } }
   })();
 
   /* ------------------------------------------------------------------ helpers */
@@ -8386,6 +8404,7 @@ window.SA = window.SA || {};
       toggleTheme._t = setTimeout(function () { root.classList.remove('theming'); }, 420);
     }
     root.setAttribute('data-theme', nextT);
+    try { document.cookie = THEME_KEY + '=' + nextT + '; path=/; max-age=31536000; SameSite=Strict'; } catch (e) { /* cookie refusé */ }
     sset('localStorage', THEME_KEY, nextT);
     renderTheme();
   }
@@ -9684,7 +9703,7 @@ window.SA = window.SA || {};
     if (c.act === 'un') return box(p.key, T('Désinstaller {0}', r.name), say(T('Désinstaller {0} ? Skill Advisor le retire de : {1}.', n, esc(agentsOf(r)))) + api().lostNote([r]) + keepBox(), T('Désinstaller'), true);
     if (c.act === 'rmdup') return box(p.key, T('Retirer la copie manuelle de {0}', r.name), say(T('Retirer la copie manuelle de {0} ({1}) ? Le skill géré du même nom reste.', n, esc(agentsOf(r)))) + api().lostNote([r]) + keepBox(), T('Retirer la copie'), true);
     var from = r && r.fixFrom && r.fixFrom[c.agent];
-    var was = from ? say(T('Il pointe aujourd’hui vers {0}{1} « Annuler » recrée ce lien tant que Skill Advisor reste ouvert.', mono(from), (r.offline || []).indexOf(c.agent) > -1 ? ' ' + T(': disque débranché ?') : '.')) : '';
+    var was = from ? say(T('Il pointe aujourd’hui vers {0}{1} « Annuler » recrée ce lien tant que Skill Advisor reste ouvert.', mono(from), (r.offline || []).indexOf(c.agent) > -1 ? T(' : disque débranché ?') : '.')) : '';
     if (c.act === 'relink') return box(p.key, T('Réparer le lien'), was + say(T('Réparer le lien de {0} dans {1} ? Le lien cassé est remplacé par un lien vers la copie commune. Aucun fichier n’est effacé, aucune sauvegarde n’est faite.', n, ag)), T('Réparer le lien'));
     if (c.act === 'unlink') return box(p.key, T('Retirer le lien'), was + say(T('Retirer le lien de {0} dans {1} ? Seul le lien cassé est effacé, aucune sauvegarde n’est faite.', n, ag)), T('Retirer le lien'), true);
     if (c.act === 'align') return box(p.key, T('Aligner {0}', r.name), say(T('Aligner {0} dans {1} ? Une sauvegarde de la copie actuelle est faite d’abord, puis cette copie est remplacée par un lien vers la version commune.', n, ag)), T('Aligner'), true);
@@ -11195,7 +11214,7 @@ window.SA = window.SA || {};
     return '<li class="cf-ag cf-shared">' + sw(sharedOn(), T('Installer dans le dossier partagé'), 'data-cf-shared', false) +
       '<p class="cf-ag-n">' + T('Dossier partagé') + '</p>' +
       '<p class="cf-ag-p mono mut">' + SA.esc(sharedDir()) + '</p>' +
-      '<p class="cf-ag-r sub">' + T('Lu par {0}', SA.esc(names(list))) + (list.length > 1 ? ' ' + T(': ils le lisent ensemble.') : '.') + '</p></li>';
+      '<p class="cf-ag-r sub">' + T('Lu par {0}', SA.esc(names(list))) + (list.length > 1 ? T(' : ils le lisent ensemble.') : '.') + '</p></li>';
   }
   function agentRow(a) {
     var on = !!SA.state.agents[a.id], off = !usable(a), dir = agentDir(a);
@@ -12279,11 +12298,11 @@ window.SA = window.SA || {};
       '<section class="gs-why"><h2 class="h2">' + T('Bon à savoir') + '</h2>' +
         '<p class="sub"><strong>' + T('Désactiver') + '</strong> ' + T('laisse le skill sur le disque : l’agent ne le charge plus et il ne pèse plus en contexte. Le skill est rangé dans le dossier de réserve') + ' <span class="mono">' + '~/.skill-advisor/disabled' + '</span> ' + T('et revient d’un clic.') + '</p>' +
         '<p class="sub"><strong>' + T('Désinstaller') + '</strong> ' + T('retire le skill de tous les agents. La confirmation propose d’en garder une sauvegarde, cochée par défaut : décochez-la pour ne rien garder.') + '</p>' +
-        '<p class="sub"><strong>' + T('Copie manuelle') + '</strong> ' + T(': désinstallable comme les autres. {0}', live()
+        '<p class="sub"><strong>' + T('Copie manuelle') + '</strong>' + T(' : désinstallable comme les autres. {0}', live()
           ? T('Elle ne se met pas à jour : pour qu’elle le fasse, réinstallez-la depuis sa source.') + '</p>'
           : T('Si sa source est retrouvée par son empreinte, « Prendre en charge » la rattache et elle se met à jour comme les autres.') + '</p>') +
-        '<p class="sub"><strong>' + T('Plugin') + '</strong> ' + T(': c’est le plugin qui installe, met à jour et active ses skills. Skill Advisor les montre et les contrôle, sans y toucher.') + '</p>' +
-        '<p class="sub"><strong>' + T('Changer de machine') + '</strong> ' + T(': sauvegardez vos skills, puis exportez la sauvegarde depuis l’écran Sauvegardes. Importez-la sur l’autre machine.') + '</p>' +
+        '<p class="sub"><strong>' + T('Plugin') + '</strong>' + T(' : c’est le plugin qui installe, met à jour et active ses skills. Skill Advisor les montre et les contrôle, sans y toucher.') + '</p>' +
+        '<p class="sub"><strong>' + T('Changer de machine') + '</strong>' + T(' : sauvegardez vos skills, puis exportez la sauvegarde depuis l’écran Sauvegardes. Importez-la sur l’autre machine.') + '</p>' +
         '<p class="gs-file"><button type="button" class="btn" data-go-route="sauvegardes">' + T('Ouvrir Sauvegardes') + '</button></p></section>';
   }
 
@@ -13218,7 +13237,7 @@ window.SA = window.SA || {};
       }).join('') + '</ul>' +
       '<p class="mut sv-hint">' + T('Les emplacements sont ceux de cette machine. Un agent absent est passé et signalé ; aucun dossier n’est créé pour lui.') + '</p></section>' +
       (red.length ? '<section class="dt-sec"><h3 class="h2">' + T('Skills avec un motif à risque') + '</h3><ul class="sv-cks">' + red.map(function (x) {
-        return '<li>' + box('data-cfg-force', x.name, c.force[x.name] === true, '<span class="mono">' + esc(x.name) + '</span> ' + T(': restaurer malgré l’avertissement')) + '</li>';
+        return '<li>' + box('data-cfg-force', x.name, c.force[x.name] === true, '<span class="mono">' + esc(x.name) + '</span>' + T(' : restaurer malgré l’avertissement')) + '</li>';
       }).join('') + '</ul></section>' : '') +
       (runs.length || srcs.length || hooks.length || custom.length ? '<div class="note note-warn sv-warns"><p class="note-t">' + T('À vérifier avant de restaurer') + '</p><ul class="sv-wl">' +
         runs.map(function (x) {
@@ -13226,9 +13245,9 @@ window.SA = window.SA || {};
             (x.long ? ' <strong>' + T('… commande coupée : plus de 2 000 caractères, regardez-la dans l’archive') + '</strong>' : '') +
             (x.env && x.env.length ? ' ' + T('; variables et en-têtes :') + ' <span class="mono">' + esc(x.env.join(', ')) + '</span>' : '') + '</li>';
         }).join('') +
-        srcs.map(function (x) { return '<li>' + T('Plugin') + ' <span class="mono">' + esc(x.name) + '</span> ' + T(': {0}github.com/{1}', x.market ? T('place de marché') + ' <span class="mono">' + esc(x.market) + '</span> ' + T('prise sur') + ' ' : 'source ', esc(x.repo)) + '</li>'; }).join('') +
-        custom.filter(function (x) { return x.status === 'new'; }).map(function (x) { return '<li>' + T('Agent ajouté à la main') + ' <strong>' + esc(x.name) + '</strong> ' + T(': dossier') + ' <span class="mono">' + esc(x.dir) + '</span></li>'; }).join('') +
-        hooks.map(function (x) { return '<li>' + T('Plugin') + ' <span class="mono">' + esc(x.name) + '</span> ' + T(': hooks {0}, des commandes lancées sans que vous les appeliez', esc(x.hooks.join(', '))) + '</li>'; }).join('') +
+        srcs.map(function (x) { return '<li>' + T('Plugin') + ' <span class="mono">' + esc(x.name) + '</span>' + T(' : {0}github.com/{1}', x.market ? T('place de marché') + ' <span class="mono">' + esc(x.market) + '</span> ' + T('prise sur') + ' ' : 'source ', esc(x.repo)) + '</li>'; }).join('') +
+        custom.filter(function (x) { return x.status === 'new'; }).map(function (x) { return '<li>' + T('Agent ajouté à la main') + ' <strong>' + esc(x.name) + '</strong>' + T(' : dossier') + ' <span class="mono">' + esc(x.dir) + '</span></li>'; }).join('') +
+        hooks.map(function (x) { return '<li>' + T('Plugin') + ' <span class="mono">' + esc(x.name) + '</span>' + T(' : hooks {0}, des commandes lancées sans que vous les appeliez', esc(x.hooks.join(', '))) + '</li>'; }).join('') +
         '</ul></div>' : '') +
       (pre.mcp && pre.mcp.stale ? '<p class="note note-warn">' + T('Cette sauvegarde, faite par une version précédente, contient encore des valeurs reconnues comme secrètes. La restauration les écrit telles quelles ; un export les remplace par des variables dans l’archive.') + '</p>' : '') +
       (vars.length ? '<p class="mut sv-hint">' + T('Variables à définir après la restauration :') + ' <span class="mono">' + esc(vars.join(', ')) + '</span>.</p>' : '') +
@@ -14142,9 +14161,9 @@ window.SA = window.SA || {};
       '<section class="gs-why sv-why" data-st><h2 class="h2">' + T('Bon à savoir') + '</h2>' +
         '<p class="sub"><strong>' + T('Restaurer') + '</strong> ' + T('remet chaque skill dans les dossiers d’où il vient. Si un skill du même nom y est déjà, Skill Advisor n’écrit rien.') + '</p>' +
         '<p class="sub"><strong>' + T('Appliquer') + '</strong> ' + T('copie les skills choisis dans d’autres agents. Pour un skill présent mais différent, vous choisissez : le passer, ou le remplacer après une sauvegarde de la version présente.') + '</p>' +
-        '<p class="sub"><strong>' + T('Toute la configuration') + '</strong> ' + T(': skills, serveurs MCP, plugins et réglages de Skill Advisor en une sauvegarde. Les plugins y sont notés pour être réinstallés par la commande de leur agent, pas copiés. Exportez-la pour retrouver votre configuration sur une autre machine.') + '</p>' +
+        '<p class="sub"><strong>' + T('Toute la configuration') + '</strong>' + T(' : skills, serveurs MCP, plugins et réglages de Skill Advisor en une sauvegarde. Les plugins y sont notés pour être réinstallés par la commande de leur agent, pas copiés. Exportez-la pour retrouver votre configuration sur une autre machine.') + '</p>' +
         '<p class="sub"><strong>' + T('Exporter') + '</strong> ' + T('crée une archive .tar.gz.') + ' <strong>' + T('Importer') + '</strong> ' + T('la lit sur une autre machine et contrôle de nouveau chaque skill.') + '</p>' +
-        '<p class="sub"><strong>' + T('Serveurs MCP') + '</strong> ' + T(': sans la case « Inclure les valeurs secrètes », les clés et jetons sont remplacés par des variables (${NOM}). Définissez-les dans votre environnement après une restauration.') + '</p>' +
+        '<p class="sub"><strong>' + T('Serveurs MCP') + '</strong>' + T(' : sans la case « Inclure les valeurs secrètes », les clés et jetons sont remplacés par des variables (${NOM}). Définissez-les dans votre environnement après une restauration.') + '</p>' +
         '<p class="sub">' + T('La copie faite avant de retirer ou de remplacer un serveur MCP reste sur cette machine avec ses valeurs ; l’export les retire.') + '</p>' +
         '<p class="sub">' + T('Avant d’écrire dans les réglages MCP d’un agent, une copie privée du fichier, clés comprises, est gardée dans') + ' <span class="mono">' + '~/.skill-advisor/mcp-copies' + '</span> ' + T('(les 40 dernières). Pour effacer une clé retirée, supprimez ces copies à la main.') + '</p>' +
       '</section>' +
@@ -15542,7 +15561,7 @@ window.SA = window.SA || {};
   function chips(s) {
     var list = Object.keys(s.ag || {}).map(function (a) {
       var es = s.ag[a] || [], on = es.some(function (e) { return e.on; }), stash = es.some(function (e) { return e.stash; });
-      var state = on ? 'actif' : stash ? T('désactivé') : T('désactivé dans ses réglages');
+      var state = on ? T('actif') : stash ? T('désactivé') : T('désactivé dans ses réglages');
       return { name: agentName(a), state: state, on: on };
     }).sort(function (x, y) { return byName(x.name, y.name); });
     return '<ul class="mc-ag" aria-label="' + T('Agents qui ont ce serveur') + '">' + list.map(function (c) {
@@ -16011,7 +16030,7 @@ window.SA = window.SA || {};
     var list = [];
     Object.keys(p.ag || {}).forEach(function (a) {
       (p.ag[a] || []).forEach(function (e) {
-        var state = e.other ? T('autre projet') + (e.project ? ' (' + e.project + ')' : '') : e.on === true ? 'actif' : e.on === false ? T('désactivé') : T('installé');
+        var state = e.other ? T('autre projet') + (e.project ? ' (' + e.project + ')' : '') : e.on === true ? T('actif') : e.on === false ? T('désactivé') : T('installé');
         list.push({ name: agentName(a) + (e.version ? ' · ' + e.version : ''), state: state, on: !e.other && e.on !== false });
       });
     });

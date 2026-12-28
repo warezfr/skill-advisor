@@ -171,7 +171,7 @@
     if (c.act === 'un') return box(p.key, T('Désinstaller {0}', r.name), say(T('Désinstaller {0} ? Skill Advisor le retire de : {1}.', n, esc(agentsOf(r)))) + api().lostNote([r]) + keepBox(), T('Désinstaller'), true);
     if (c.act === 'rmdup') return box(p.key, T('Retirer la copie manuelle de {0}', r.name), say(T('Retirer la copie manuelle de {0} ({1}) ? Le skill géré du même nom reste.', n, esc(agentsOf(r)))) + api().lostNote([r]) + keepBox(), T('Retirer la copie'), true);
     var from = r && r.fixFrom && r.fixFrom[c.agent];
-    var was = from ? say(T('Il pointe aujourd’hui vers {0}{1} « Annuler » recrée ce lien tant que Skill Advisor reste ouvert.', mono(from), (r.offline || []).indexOf(c.agent) > -1 ? ' ' + T(': disque débranché ?') : '.')) : '';
+    var was = from ? say(T('Il pointe aujourd’hui vers {0}{1} « Annuler » recrée ce lien tant que Skill Advisor reste ouvert.', mono(from), (r.offline || []).indexOf(c.agent) > -1 ? T(' : disque débranché ?') : '.')) : '';
     if (c.act === 'relink') return box(p.key, T('Réparer le lien'), was + say(T('Réparer le lien de {0} dans {1} ? Le lien cassé est remplacé par un lien vers la copie commune. Aucun fichier n’est effacé, aucune sauvegarde n’est faite.', n, ag)), T('Réparer le lien'));
     if (c.act === 'unlink') return box(p.key, T('Retirer le lien'), was + say(T('Retirer le lien de {0} dans {1} ? Seul le lien cassé est effacé, aucune sauvegarde n’est faite.', n, ag)), T('Retirer le lien'), true);
     if (c.act === 'align') return box(p.key, T('Aligner {0}', r.name), say(T('Aligner {0} dans {1} ? Une sauvegarde de la copie actuelle est faite d’abord, puis cette copie est remplacée par un lien vers la version commune.', n, ag)), T('Aligner'), true);

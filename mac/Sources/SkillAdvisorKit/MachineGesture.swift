@@ -134,7 +134,7 @@ extension EngineClient {
 
         case .enable(let name, let folder, let agents):
             var body: [String: JSON] = ["names": [folder]]
-            if let agents { body[tr("agents")] = .list(agents) }
+            if let agents { body["agents"] = .list(agents) }
             let r = try await post("/api/skills/enable", body)
             guard r.done?.isEmpty == false else { return failure(r, tr("\(name) n’a pas été réactivé.")) }
             return outcome(r, tr("\(name) réactivé."))
@@ -170,7 +170,7 @@ extension EngineClient {
 
         case .forget(let kind, let name, let folder, let agent):
             var body: [String: JSON] = ["kind": .string(kind), "name": .string(folder), "on": false]
-            if let agent { body[tr("agent")] = .string(agent) }
+            if let agent { body["agent"] = .string(agent) }
             return outcome(try await post("/api/reviewed", body), tr("\(name) revient dans la liste."))
 
         case .undoLink(let name, let folder, let agent):

@@ -622,6 +622,8 @@
       /* Autre réponse du scénario remplacée : un pick qui la contredit redevient un skill comme un autre. */
       var changed = replaced(scen, answers).length > 0;
       var words = projectText(goal, m, answers, scen);
+      /* Libellé qui ne redit pas le nom du scénario (« Un serveur MCP » pour « Serveur MCP »). */
+      function notScen(w) { return w.toLowerCase().indexOf(scen.t.toLowerCase()) < 0; }
       /* Réponse à la première question de l'objectif, celle qui dit le projet : elle vaut le sujet du scénario. */
       var q1 = Object.keys(m)[1], mainRule = answers[q1] !== 'multi' ? m[q1][answers[q1]] : null;
       d.items.forEach(function (it) {
@@ -651,7 +653,7 @@
         if (scen && !(pick && off.length)) {
           /* Le sujet se lit dans le nom ou la description, pas dans le nom du dépôt (« googleworkspace/cli »). */
           var p = pick ? 5 : points({ kw: scen.kw }, NOCAT, nmd, desc);
-          if (p) { rel += p; onTopic = true; why = [scen.t].concat(why.filter(function (w) { return w !== scen.t; })); }
+          if (p) { rel += p; onTopic = true; why = [scen.t].concat(why.filter(notScen)); }
         }
         if (!rel) return;
         var weak = '';
@@ -662,7 +664,9 @@
           if (!why.length) weak = T('Bien noté dans sa catégorie, sans lien direct avec vos réponses.');
           else if (other) weak = T('Concerne {0}, que votre projet ne cite pas.', T(other));
           else if (scen && !onTopic && !onMain) {
-            weak = T('Répond à « {0} », mais pas au sujet « {1} ».', why.join(T(' », « ')), scen.t);
+            /* La réponse qui porte le nom du scénario ne compte pas ici : « Landing page, mais pas Landing page » ne dit rien. */
+            var others = why.filter(notScen);
+            weak = others.length ? T('Répond à « {0} », mais pas au sujet « {1} ».', others.join(T(' », « ')), scen.t) : T('Cite « {0} », mais ce n’est pas son sujet.', scen.t);
           }
         }
         out.push({ id: it[0], it: it, rel: rel, why: why, base: base, off: off, weak: weak });

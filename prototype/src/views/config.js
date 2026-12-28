@@ -149,7 +149,7 @@
       }).join('') + '</ul>' +
       '<p class="mut sv-hint">' + T('Les emplacements sont ceux de cette machine. Un agent absent est passé et signalé ; aucun dossier n’est créé pour lui.') + '</p></section>' +
       (red.length ? '<section class="dt-sec"><h3 class="h2">' + T('Skills avec un motif à risque') + '</h3><ul class="sv-cks">' + red.map(function (x) {
-        return '<li>' + box('data-cfg-force', x.name, c.force[x.name] === true, '<span class="mono">' + esc(x.name) + '</span> ' + T(': restaurer malgré l’avertissement')) + '</li>';
+        return '<li>' + box('data-cfg-force', x.name, c.force[x.name] === true, '<span class="mono">' + esc(x.name) + '</span>' + T(' : restaurer malgré l’avertissement')) + '</li>';
       }).join('') + '</ul></section>' : '') +
       (runs.length || srcs.length || hooks.length || custom.length ? '<div class="note note-warn sv-warns"><p class="note-t">' + T('À vérifier avant de restaurer') + '</p><ul class="sv-wl">' +
         runs.map(function (x) {
@@ -157,9 +157,9 @@
             (x.long ? ' <strong>' + T('… commande coupée : plus de 2 000 caractères, regardez-la dans l’archive') + '</strong>' : '') +
             (x.env && x.env.length ? ' ' + T('; variables et en-têtes :') + ' <span class="mono">' + esc(x.env.join(', ')) + '</span>' : '') + '</li>';
         }).join('') +
-        srcs.map(function (x) { return '<li>' + T('Plugin') + ' <span class="mono">' + esc(x.name) + '</span> ' + T(': {0}github.com/{1}', x.market ? T('place de marché') + ' <span class="mono">' + esc(x.market) + '</span> ' + T('prise sur') + ' ' : 'source ', esc(x.repo)) + '</li>'; }).join('') +
-        custom.filter(function (x) { return x.status === 'new'; }).map(function (x) { return '<li>' + T('Agent ajouté à la main') + ' <strong>' + esc(x.name) + '</strong> ' + T(': dossier') + ' <span class="mono">' + esc(x.dir) + '</span></li>'; }).join('') +
-        hooks.map(function (x) { return '<li>' + T('Plugin') + ' <span class="mono">' + esc(x.name) + '</span> ' + T(': hooks {0}, des commandes lancées sans que vous les appeliez', esc(x.hooks.join(', '))) + '</li>'; }).join('') +
+        srcs.map(function (x) { return '<li>' + T('Plugin') + ' <span class="mono">' + esc(x.name) + '</span>' + T(' : {0}github.com/{1}', x.market ? T('place de marché') + ' <span class="mono">' + esc(x.market) + '</span> ' + T('prise sur') + ' ' : 'source ', esc(x.repo)) + '</li>'; }).join('') +
+        custom.filter(function (x) { return x.status === 'new'; }).map(function (x) { return '<li>' + T('Agent ajouté à la main') + ' <strong>' + esc(x.name) + '</strong>' + T(' : dossier') + ' <span class="mono">' + esc(x.dir) + '</span></li>'; }).join('') +
+        hooks.map(function (x) { return '<li>' + T('Plugin') + ' <span class="mono">' + esc(x.name) + '</span>' + T(' : hooks {0}, des commandes lancées sans que vous les appeliez', esc(x.hooks.join(', '))) + '</li>'; }).join('') +
         '</ul></div>' : '') +
       (pre.mcp && pre.mcp.stale ? '<p class="note note-warn">' + T('Cette sauvegarde, faite par une version précédente, contient encore des valeurs reconnues comme secrètes. La restauration les écrit telles quelles ; un export les remplace par des variables dans l’archive.') + '</p>' : '') +
       (vars.length ? '<p class="mut sv-hint">' + T('Variables à définir après la restauration :') + ' <span class="mono">' + esc(vars.join(', ')) + '</span>.</p>' : '') +

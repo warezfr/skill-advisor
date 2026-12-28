@@ -8,7 +8,8 @@ struct AdviceView: View {
 
     var body: some View {
         Page(title: title, detail: detail) {
-            if plan.step != .goal { Button(tr("Recommencer"), systemImage: "arrow.counterclockwise") { plan.restart() }.buttonStyle(Pill(quiet: true)) }
+            // Pendant une installation, la sélection reste : elle est en train d'être écrite.
+            if plan.step != .goal { Button(tr("Recommencer"), systemImage: "arrow.counterclockwise") { plan.restart() }.buttonStyle(Pill(quiet: true)).disabled(plan.run != nil) }
         } content: {
             StepBar()
             if let error = model.bookError { Empty(error).background(Color.card, in: .rect(cornerRadius: 26)) } else if model.book == nil { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) } else {
@@ -335,6 +336,10 @@ struct ReportCard: View {
     var id: String
     var close: (() -> Void)?
     @State private var report: SkillReport?
+    @State private var problem: String?
+    @State private var attempt = 0
+
+    private struct Cue: Equatable { var id: String, ready: Bool, attempt: Int }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 13) {
@@ -371,10 +376,28 @@ struct ReportCard: View {
                     }
                     if let url = URL(string: "https://skills.sh/\(r.pick.source)/\(r.pick.name)".addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.union(.init(charactersIn: ":"))) ?? "") { Button(tr("Voir sur skills.sh"), systemImage: "arrow.up.right") { openURL(url) }.buttonStyle(Pill(quiet: true)) }
                 }
+            } else if let error = model.bookError ?? problem {
+                Small(error).announced(error)
+                Flow(spacing: 8) {
+                    if model.bookError == nil { Button(tr("Réessayer")) { attempt += 1 }.buttonStyle(Pill(quiet: true)) }
+                    if let close { Button(tr("Fermer le détail"), action: close).buttonStyle(Pill(quiet: true)) }
+                }
             } else { ProgressView().frame(maxWidth: .infinity, minHeight: 120) }
         }
         .card(18)
-        .task(id: id) { report = try? await model.advisor?.report(id) ?? nil }
+        // `book` est lu d'abord : lui seul est observé, le conseil arrive avec lui.
+        .task(id: Cue(id: id, ready: model.book != nil && model.advisor != nil, attempt: attempt)) {
+            problem = nil
+            guard let advisor = model.advisor else { return }
+            do {
+                let new = try await advisor.report(id)
+                guard !Task.isCancelled else { return }
+                report = new
+                if new == nil { problem = tr("La fiche de ce skill est introuvable dans la base.") }
+            } catch {
+                if !Task.isCancelled { report = nil; problem = (error as? EngineError)?.message ?? tr("Le conseil n’a pas répondu.") }
+            }
+        }
     }
 
     private func facts(_ r: SkillReport) -> String? {
@@ -463,7 +486,7 @@ private struct InstallStep: View {
     private func row(_ pick: Pick) -> some View {
         let fate = model.planner.fates[pick.id], run = model.planner.run
         return VStack(alignment: .leading, spacing: 10) {
-            PickRow(title: pick.name, text: pick.source, on: false) {} leading: { ScoreTile(score: pick.score) } trailing: {
+            PickRow(title: pick.name, text: pick.source, on: false, leading: { ScoreTile(score: pick.score) }, trailing: {
                 switch fate {
                 case .installed: Tag(tr("Installé"), .ok, symbol: "checkmark")
                 case .already: Tag(tr("Déjà présent"), .info)
@@ -477,7 +500,7 @@ private struct InstallStep: View {
                     Button(tr("Retirer \(pick.name)"), systemImage: "minus") { model.planner.toggle(pick) }.labelStyle(.iconOnly).buttonStyle(.plain)
                         .font(.system(size: 11, weight: .bold)).foregroundStyle(Color.inkSoft).frame(width: 26, height: 26).background(Color.soft, in: .circle).contentShape(.circle)
                 }
-            }
+            })
             Group {
                 switch fate {
                 case .held(_, let findings):
@@ -508,6 +531,7 @@ private struct InstallStep: View {
 /// Où en est l'installation : un dépôt est téléchargé à la fois.
 private struct InstallProgress: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var still
     var run: Planner.Run
 
     var body: some View {
@@ -523,7 +547,7 @@ private struct InstallProgress: View {
                 .overlay(alignment: .leading) {
                     GeometryReader { g in Capsule().fill(Color.accent).frame(width: max(8, g.size.width * (Double(run.done) + Double(run.now.count) / 2) / Double(max(run.total, 1)))) }
                 }
-                .animation(.smooth, value: run)
+                .animation(still ? nil : .smooth, value: run)
                 .accessibilityElement().accessibilityLabel(tr("Avancement")).accessibilityValue(tr("\(run.done) sur \(run.total)"))
             Small(run.stopping ? tr("Arrêt après ce dépôt…") : tr("Téléchargement et contrôle de \(run.source)"))
             if !run.waiting.isEmpty, !run.stopping { Button(tr("Arrêter après celui-ci")) { model.planner.stopRun() }.buttonStyle(Pill(quiet: true, wide: true)) }
@@ -542,7 +566,7 @@ private struct FailureNote: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
-            Text(failure.message).font(.title(14)).foregroundStyle(Tone.bad.ink).wraps().textSelection(.enabled)
+            Text(failure.message).font(.title(14)).foregroundStyle(Tone.bad.ink).wraps().textSelection(.enabled).announced(failure.message)
             if let why { Small(why) }
             if !failure.available.isEmpty {
                 Small(tr("Skills présents aujourd’hui dans ce dépôt : ") + failure.available.prefix(8).joined(separator: ", ") + (failure.available.count > 8 ? tr(" et \(failure.available.count - 8) de plus.") : "."))
@@ -585,7 +609,7 @@ private struct GuideStep: View {
                 Heading(tr("Pour commencer"))
                 GuideText()
                 Button(tr("Voir mes skills")) { model.screen = .skills }.buttonStyle(Pill(wide: true))
-                Button(tr("Nouveau conseil")) { plan.restart() }.buttonStyle(Pill(quiet: true, wide: true))
+                Button(tr("Nouveau conseil")) { plan.restart() }.buttonStyle(Pill(quiet: true, wide: true)).disabled(plan.run != nil)
             }
             .card(18)
         }

@@ -41,6 +41,27 @@ jobs:
       - name: Essais bout à bout (Chrome sans fenêtre)
         run: npm run test:e2e
 
+  mac:
+    name: Application Mac
+    runs-on: macos-latest
+    timeout-minutes: 25
+    env:
+      SA_LANG: fr
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.20.0'
+          cache: npm
+      - run: npm ci --omit=dev
+      # mac/Package.swift demande les outils Swift 6.2.
+      - run: swift --version
+      # L'application ne lit pas PATH : elle prendrait le Node de l'image. SA_TEST_NODE impose aux essais celui ci-dessus.
+      - name: Essais Swift
+        run: SA_TEST_NODE="$(command -v node)" swift test --package-path mac
+      - name: Construction de l'application
+        run: node mac/build.mjs --debug --out "$RUNNER_TEMP/app"
+
   scripts:
     name: Scripts d'installation
     runs-on: ubuntu-latest

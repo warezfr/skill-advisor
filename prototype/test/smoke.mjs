@@ -34,6 +34,8 @@ function fail(msg) { if (!EN) broken(msg); }
 const words = (html) => ours(html).replace(/<[^>]*?>/g, (t) => '\n' + [...t.matchAll(/ (?:aria-label|title|placeholder|alt)="([^"]*)"/g)].map((x) => x[1]).join('\n') + '\n').split('\n').map((x) => x.trim()).filter(Boolean);
 const left = new Set();
 function bad(label, html) {
+  // A French-style space before a colon can also sit between two tags: "</strong> : ".
+  if (EN && /\S<\/\w+>\s+[:;?!](?=\s)|\$\{NOM\}|>\s*actif\s*</.test(html)) broken('French left (' + label + '): ' + html.match(/.{0,60}(?:<\/\w+>\s+[:;?!](?=\s)|\$\{NOM\}|>\s*actif\s*<).{0,40}/)?.[0]);
   if (EN) words(html).forEach((w) => { if (FRENCH.test(w) && !left.has(w)) { left.add(w); broken('French left (' + label + '): ' + w.slice(0, 160)); } });
   const h = ours(html), m = h.match(BAD);
   if (m) { const i = h.search(BAD); broken(label + ' contains "' + m[0] + '": …' + h.slice(Math.max(0, i - 80), i + 60).replace(/\n/g, ' ') + '…'); }
@@ -353,6 +355,12 @@ if (SA.path('.claude/skills') !== 'C:\\Users\\alex\\.claude\\skills') fail('SA.p
 if (SA.total([1, 2, 3, 4]) !== 10) fail('SA.total');
 if (!/^<h1 class="d" data-st tabindex="-1">/.test(SA.h('Un titre'))) fail('SA.h');
 if (!/role="img"/.test(SA.scoreBar([34, 20, 10, 15]))) fail('SA.scoreBar');
+
+// "Matches Landing page, but not the topic Landing page": a reason, or its labels, must not say the scenario twice.
+for (const sc of SA.scenarios.list) {
+  const twice = SA.reco.rank(sc.goal, sc.ans, sc).find((r) => (r.weak && r.weak.split(sc.t).length > 2) || new Set(r.why).size !== r.why.length);
+  if (twice) broken(`scenario ${sc.id}: ${twice.id} repeats itself: ${twice.weak || twice.why.join(', ')}`);
+}
 
 for (const g of goals) console.log(`reco ${g} : ${recoStats[g]}`);
 console.log(`${runs} render checks, ${fails} failure(s)`);

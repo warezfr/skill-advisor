@@ -107,7 +107,7 @@ private struct BackupDetail: View {
             if !backup.variables.isEmpty { Small(tr("Variables à définir : ") + backup.variables.listed) }
             if copying {
                 ForEach(places, id: \.0) { id, name in CheckRow(title: name, on: Binding(get: { agents.contains(id) }, set: { if $0 { agents.insert(id) } else { agents.remove(id) } })) }
-                ConfirmBox(text: tr("Copie le contenu de cette sauvegarde chez ces agents. Ce qui existe déjà est gardé, sauf si vous cochez la case."), keep: (tr("Remplacer ce qui existe, avec sauvegarde"), $replace), verb: tr("Copier")) {
+                ConfirmBox(text: tr("Copie le contenu de cette sauvegarde chez ces agents. Ce qui existe déjà est gardé, sauf si vous cochez la case."), keep: (tr("Remplacer ce qui existe, avec sauvegarde"), $replace), verb: tr("Copier"), ready: !agents.isEmpty) {
                     guard !agents.isEmpty else { return }
                     copying = false
                     model.perform(backup.family == .mcp ? .applyServers(id: backup.id, name: backup.title, agents: agents.sorted(), replace: replace) : .applySkills(id: backup.id, name: backup.title, agents: agents.sorted(), replace: replace, force: []))

@@ -100,6 +100,8 @@ extension AppModel {
         var list = planner.answers[question.id] ?? []
         if list.contains(value) { list.removeAll { $0 == value } } else { list = question.multi ? list + [value] : [value] }
         planner.answers[question.id] = list.isEmpty ? nil : list
+        // L'ancien conseil ne répond plus à ces réponses : la barre d'étapes ne le rouvre pas.
+        planner.advice = nil
     }
 
     func moreAdvice() { planner.limit += 12; advise(then: .picks, reselect: false) }

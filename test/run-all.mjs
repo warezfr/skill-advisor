@@ -51,6 +51,7 @@ if (mode && !['--e2e', '--net'].includes(mode)) {
 
 if (mode === '--e2e') {
   run('bout à bout (test/e2e)', ['test/e2e/run.mjs']);
+  run('parcours entiers (test/e2e)', ['test/e2e/parcours.mjs']);
 } else if (mode === '--net') {
   run('tests réseau (SA_NET=1)', ['--test', ...testFiles('app/test'), ...testFiles('tools/test')], true);
 } else {

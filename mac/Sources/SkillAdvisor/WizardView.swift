@@ -27,7 +27,7 @@ struct WizardView: View {
                     MascotView(mood: mood, cheers: wizard.step == .summary ? 1 : 0, motion: motion).frame(maxWidth: 260, maxHeight: 270)
                     Text(title).font(.title(35)).tracking(-0.7).foregroundStyle(Color.ink).wraps().accessibilityAddTraits(.isHeader)
                     Text(detail).font(.body(16.5)).foregroundStyle(Color.ink.opacity(0.88)).wraps()
-                    if let trouble { Callout(text: trouble, tone: .bad) }
+                    if let trouble { Callout(text: trouble, tone: .bad).announced(trouble) }
                 }
                 .frame(minWidth: 300, idealWidth: 360, maxWidth: 380, alignment: .leading)
                 // Centrée tant qu'elle tient dans la fenêtre, défilante ensuite.
@@ -238,7 +238,7 @@ struct LocationRows: View {
             if !setup { Button(tr("Relancer l’assistant")) { model.restartWizard() }.buttonStyle(Pill(quiet: true)).disabled(model.busy != nil) }
         }
         .padding(.top, 14)
-        .onAppear { model.volumes = Volume.mounted() }
+        .task { await model.readVolumes() }
     }
 
     @ViewBuilder private func state(_ place: Location) -> some View {

@@ -7,13 +7,19 @@
   var SA = window.SA, KEY = 'sa-lang';
 
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
-  function stored() { try { return window.localStorage ? window.localStorage.getItem(KEY) : null; } catch (e) { return null; } }
+  function known(v) { return v === 'fr' || v === 'en' ? v : null; }
+  /* Le choix est aussi un cookie, commun à tous les ports de 127.0.0.1 : « npm start » en prend un nouveau, où localStorage est vide.
+     localStorage reste pour la page ouverte en file://. */
+  function cookie() {
+    try { var m = /(?:^|;\s*)sa-lang=([^;]*)/.exec(String(window.document.cookie || '')); return m ? known(m[1]) : null; } catch (e) { return null; }
+  }
+  function local() { try { return window.localStorage ? known(window.localStorage.getItem(KEY)) : null; } catch (e) { return null; } }
 
   /* Choix imposé (application Mac), choix gardé, puis langue du navigateur : français s'il est en français, sinon anglais.
      Aucun signal (tests, moteur de conseil seul) : français. */
   function pick() {
-    var s = window.SA_LANG || stored();
-    if (s === 'fr' || s === 'en') return s;
+    var s = known(window.SA_LANG) || cookie() || local();
+    if (s) return s;
     var n = window.navigator || {}, l = String((n.languages && n.languages[0]) || n.language || '');
     return !l || /^fr\b/i.test(l) ? 'fr' : 'en';
   }
@@ -35,8 +41,10 @@
   /* Pluriel : « 0 skill » en français, « 0 skills » en anglais. */
   SA.many = function (n) { return SA.lang === 'en' ? n !== 1 : n > 1; };
   SA.setLang = function (l) {
-    if (l !== 'fr' && l !== 'en') return;
-    try { window.localStorage.setItem(KEY, l); } catch (e) { return; }
-    window.location.reload();
+    if (!known(l)) return;
+    var kept = false;
+    try { window.document.cookie = KEY + '=' + l + '; path=/; max-age=31536000; SameSite=Strict'; kept = cookie() === l; } catch (e) { /* cookie refusé */ }
+    try { window.localStorage.setItem(KEY, l); kept = true; } catch (e) { /* stockage refusé */ }
+    if (kept) window.location.reload();
   };
 })();

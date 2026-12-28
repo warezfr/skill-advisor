@@ -153,7 +153,7 @@
     var list = [];
     Object.keys(p.ag || {}).forEach(function (a) {
       (p.ag[a] || []).forEach(function (e) {
-        var state = e.other ? T('autre projet') + (e.project ? ' (' + e.project + ')' : '') : e.on === true ? 'actif' : e.on === false ? T('désactivé') : T('installé');
+        var state = e.other ? T('autre projet') + (e.project ? ' (' + e.project + ')' : '') : e.on === true ? T('actif') : e.on === false ? T('désactivé') : T('installé');
         list.push({ name: agentName(a) + (e.version ? ' · ' + e.version : ''), state: state, on: !e.other && e.on !== false });
       });
     });

@@ -223,7 +223,7 @@ struct OtherGesturesTests {
         try await withEngine { client, _ in
             try await client.checkUpdates()
             var s = try await client.state()
-            for _ in 0..<20 where !s.mine.contains(where: \.hasUpdate) { try await Task.sleep(for: .milliseconds(100)); s = try await client.state() }
+            #expect(try await waitUntil { s = try await client.state(); return s.mine.contains(where: \.hasUpdate) })
             let pdf = try #require(s.mine.first { $0.name == "pdf" })
             let p = try await client.preview(update: "pdf")
             #expect(p.files.map(\.path) == ["SKILL.md"] && p.files[0].added?.count == 1 && !p.isRisky)

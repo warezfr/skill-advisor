@@ -436,11 +436,11 @@
       '<section class="gs-why"><h2 class="h2">' + T('Bon à savoir') + '</h2>' +
         '<p class="sub"><strong>' + T('Désactiver') + '</strong> ' + T('laisse le skill sur le disque : l’agent ne le charge plus et il ne pèse plus en contexte. Le skill est rangé dans le dossier de réserve') + ' <span class="mono">' + '~/.skill-advisor/disabled' + '</span> ' + T('et revient d’un clic.') + '</p>' +
         '<p class="sub"><strong>' + T('Désinstaller') + '</strong> ' + T('retire le skill de tous les agents. La confirmation propose d’en garder une sauvegarde, cochée par défaut : décochez-la pour ne rien garder.') + '</p>' +
-        '<p class="sub"><strong>' + T('Copie manuelle') + '</strong> ' + T(': désinstallable comme les autres. {0}', live()
+        '<p class="sub"><strong>' + T('Copie manuelle') + '</strong>' + T(' : désinstallable comme les autres. {0}', live()
           ? T('Elle ne se met pas à jour : pour qu’elle le fasse, réinstallez-la depuis sa source.') + '</p>'
           : T('Si sa source est retrouvée par son empreinte, « Prendre en charge » la rattache et elle se met à jour comme les autres.') + '</p>') +
-        '<p class="sub"><strong>' + T('Plugin') + '</strong> ' + T(': c’est le plugin qui installe, met à jour et active ses skills. Skill Advisor les montre et les contrôle, sans y toucher.') + '</p>' +
-        '<p class="sub"><strong>' + T('Changer de machine') + '</strong> ' + T(': sauvegardez vos skills, puis exportez la sauvegarde depuis l’écran Sauvegardes. Importez-la sur l’autre machine.') + '</p>' +
+        '<p class="sub"><strong>' + T('Plugin') + '</strong>' + T(' : c’est le plugin qui installe, met à jour et active ses skills. Skill Advisor les montre et les contrôle, sans y toucher.') + '</p>' +
+        '<p class="sub"><strong>' + T('Changer de machine') + '</strong>' + T(' : sauvegardez vos skills, puis exportez la sauvegarde depuis l’écran Sauvegardes. Importez-la sur l’autre machine.') + '</p>' +
         '<p class="gs-file"><button type="button" class="btn" data-go-route="sauvegardes">' + T('Ouvrir Sauvegardes') + '</button></p></section>';
   }
 

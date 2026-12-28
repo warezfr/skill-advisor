@@ -6,7 +6,7 @@
 
 [English](README.md) · **Français** · [Español](README.es.md) · [العربية](README.ar.md)
 
-![Version 1.3.1](https://img.shields.io/badge/version-1.3.1-2563eb)
+![Version 1.4.0](https://img.shields.io/badge/version-1.4.0-2563eb)
 ![Licence : MIT](https://img.shields.io/badge/license-MIT-2563eb)
 ![Node.js 22.20+](https://img.shields.io/badge/node-22.20%2B-16a34a)
 ![Testé par l'intégration continue sur macOS, Ubuntu, Windows](https://img.shields.io/badge/tested-macOS%20%C2%B7%20Ubuntu%20%C2%B7%20Windows-64748b)
@@ -27,7 +27,7 @@ Un Agent Skill est un dossier avec un fichier `SKILL.md` qui apprend à un agent
 2. **Puis-je faire confiance à ce skill ?** Chaque skill a une note sur 100. Skill Advisor le télécharge et lance un contrôle de sécurité statique avant d'écrire quoi que ce soit sur votre disque.
 3. **Qu'est-ce qui est installé sur ma machine ?** Un seul écran montre chaque skill, dans chaque agent, avec les mises à jour, les avertissements et les sauvegardes.
 
-L'interface est en français. Ce guide reprend le nom de chaque écran tel qu'il s'affiche.
+L'interface est en français et en anglais. Elle suit la langue de votre navigateur ou de votre Mac : en français s'il est en français, en anglais sinon. Pour la changer : le bouton EN / FR en bas du menu, ou Réglages dans l'application Mac. Ce guide reprend le nom de chaque écran tel qu'il s'affiche en français.
 
 ## Démarrage rapide
 
@@ -79,7 +79,7 @@ Passez-les après `npm start --`, par exemple `npm start -- --port 4317`.
 | `--project <dossier>` | Prendre ce dossier comme dossier du projet. |
 | `--home <dossier>` | Pour les tests seulement : prendre ce dossier comme dossier personnel. |
 | `--version` | Afficher la version, puis s'arrêter. |
-| `--help` | Afficher l'aide, puis s'arrêter. |
+| `--help` | Afficher l'aide, puis s'arrêter. `SA_LANG=fr` ou `SA_LANG=en` choisit la langue des messages du terminal. |
 
 ### À la main
 
@@ -105,15 +105,15 @@ Au premier lancement, un assistant en six étapes regarde vos outils, vos dossie
 
 | Premier lancement | Ma machine |
 |---|---|
-| ![Premier lancement](docs/assets/screenshots/mac-bienvenue.png) | ![Ma machine](docs/assets/screenshots/mac-machine.png) |
+| ![Premier lancement](docs/assets/screenshots/fr/mac-bienvenue.png) | ![Ma machine](docs/assets/screenshots/fr/mac-machine.png) |
 
 | Conseil | Mes skills |
 |---|---|
-| ![Conseil](docs/assets/screenshots/mac-conseil.png) | ![Mes skills](docs/assets/screenshots/mac-skills.png) |
+| ![Conseil](docs/assets/screenshots/fr/mac-conseil.png) | ![Mes skills](docs/assets/screenshots/fr/mac-skills.png) |
 
 | Nouveautés de la base | Thème sombre |
 |---|---|
-| ![Nouveautés de la base](docs/assets/screenshots/mac-nouveautes.png) | ![Thème sombre](docs/assets/screenshots/mac-sombre.png) |
+| ![Nouveautés de la base](docs/assets/screenshots/fr/mac-nouveautes.png) | ![Thème sombre](docs/assets/screenshots/fr/mac-sombre.png) |
 
 ## Visite de l'application
 
@@ -123,7 +123,7 @@ Toutes les captures montrent la vraie application sur une machine d'essai avec q
 
 « Ma machine » compte vos skills et vos agents, les mises à jour, les skills à relire et le contexte qu'ils coûtent. La liste dessous dit ce qui demande d'abord votre attention. Chaque point propose des actions : désactiver, désinstaller, réparer un lien ou garder votre version, par exemple. Quand une version plus récente de Skill Advisor est publiée, un bandeau le dit et donne les étapes de la mise à jour. Rien ne s'installe sans vous.
 
-![Ma machine](docs/assets/screenshots/01-ma-machine.png)
+![Ma machine](docs/assets/screenshots/fr/01-ma-machine.png)
 
 ### 2. Conseil : un objectif, puis quelques questions
 
@@ -131,13 +131,13 @@ Toutes les captures montrent la vraie application sur une machine d'essai avec q
 
 | Objectif | Questions |
 |---|---|
-| ![Objectif](docs/assets/screenshots/02-objectif.png) | ![Questions](docs/assets/screenshots/03-questions.png) |
+| ![Objectif](docs/assets/screenshots/fr/02-objectif.png) | ![Questions](docs/assets/screenshots/fr/03-questions.png) |
 
 ### 3. Des recommandations classées
 
-Les skills qui correspondent à vos réponses, classés par note. Chaque carte dit pourquoi il convient et montre ses avertissements. Les meilleurs sont cochés pour vous. « Voir le détail » explique la note : popularité 40, réputation de la source 25, fraîcheur 15, sécurité 20.
+Les skills faits pour votre projet viennent d'abord, classés selon vos réponses, puis par note. Les autres suivent sous « Autres pistes », chacun avec la raison : une autre technologie, un autre sujet, ou la copie d'un skill déjà proposé. Chaque carte dit pourquoi il convient et montre ses avertissements. Les meilleurs de la première liste sont cochés pour vous ; rien ne l'est dans « Autres pistes ». « Voir le détail » explique la note : popularité 40, réputation de la source 25, fraîcheur 15, sécurité 20.
 
-![Recommandations](docs/assets/screenshots/04-recommandations.png)
+![Recommandations](docs/assets/screenshots/fr/04-recommandations.png)
 
 ### 4. Vérifier avant d'écrire
 
@@ -147,7 +147,7 @@ Les skills qui correspondent à vos réponses, classés par note. Chaque carte d
 - **Conflit.** Quand un skill du même nom est déjà là, copié à la main ou venu d'une autre source, rien n'est écrit. Vous choisissez de le garder, ou de le remplacer : Skill Advisor fait alors d'abord une sauvegarde.
 - **Dossier partagé.** Le « Dossier partagé » est `~/.agents/skills`. Plusieurs agents le lisent, par exemple Cursor, Gemini CLI et Codex. L'écran nomme les lecteurs trouvés sur votre machine. Un skill placé là les atteint tous, et chaque autre agent choisi reçoit un lien vers lui. Sans le dossier partagé, chaque agent choisi reçoit sa propre copie.
 
-![Vérifier avant d'écrire](docs/assets/screenshots/05-installation.png)
+![Vérifier avant d'écrire](docs/assets/screenshots/fr/05-installation.png)
 
 ### 5. Mes skills
 
@@ -157,7 +157,7 @@ Les skills qui correspondent à vos réponses, classés par note. Chaque carte d
 - **Désactiver et activer.** L'interrupteur range le skill dans `~/.skill-advisor/disabled` et l'en ressort. L'agent ne le charge plus.
 - **Désinstaller.** La confirmation propose « Garder une sauvegarde », cochée par défaut.
 
-![Mes skills avec le volet de détail](docs/assets/screenshots/06-mes-skills.png)
+![Mes skills avec le volet de détail](docs/assets/screenshots/fr/06-mes-skills.png)
 
 ### 6. Sauvegardes
 
@@ -171,13 +171,13 @@ Les skills qui correspondent à vos réponses, classés par note. Chaque carte d
 
 | Sauvegardes | Appliquer à d'autres agents |
 |---|---|
-| ![Sauvegardes](docs/assets/screenshots/07-sauvegardes.png) | ![Appliquer à d'autres agents](docs/assets/screenshots/08-appliquer.png) |
+| ![Sauvegardes](docs/assets/screenshots/fr/07-sauvegardes.png) | ![Appliquer à d'autres agents](docs/assets/screenshots/fr/08-appliquer.png) |
 
 ### 7. Agents
 
 Skill Advisor connaît 78 agents et trouve ceux qui sont installés sur votre machine. Choisissez ceux qui reçoivent les installations, ajoutez un agent à la main avec son dossier de skills, masquez un agent, ou retirez tous les skills d'un agent, avec une sauvegarde au choix. Le dossier partagé tient sur une ligne, avec ses lecteurs dessous.
 
-![Agents](docs/assets/screenshots/09-agents.png)
+![Agents](docs/assets/screenshots/fr/09-agents.png)
 
 ### 8. Serveurs MCP et plugins
 
@@ -185,7 +185,7 @@ Skill Advisor connaît 78 agents et trouve ceux qui sont installés sur votre ma
 
 | Serveurs MCP | Plugins |
 |---|---|
-| ![Serveurs MCP](docs/assets/screenshots/12-mcp.png) | ![Plugins](docs/assets/screenshots/13-plugins.png) |
+| ![Serveurs MCP](docs/assets/screenshots/fr/12-mcp.png) | ![Plugins](docs/assets/screenshots/fr/13-plugins.png) |
 
 ### 9. Recherche, en clair ou en sombre
 
@@ -193,7 +193,7 @@ Skill Advisor connaît 78 agents et trouve ceux qui sont installés sur votre ma
 
 | Recherche | Thème sombre |
 |---|---|
-| ![Recherche](docs/assets/screenshots/10-recherche.png) | ![Thème sombre](docs/assets/screenshots/11-theme-sombre.png) |
+| ![Recherche](docs/assets/screenshots/fr/10-recherche.png) | ![Thème sombre](docs/assets/screenshots/fr/11-theme-sombre.png) |
 
 ## Le dossier du projet
 
@@ -203,7 +203,7 @@ Par défaut, Skill Advisor installe pour tous vos projets. Pour installer pour u
 
 - L'application écoute sur `127.0.0.1` seulement. Les autres machines ne peuvent pas l'atteindre.
 - À chaque lancement, elle affiche une adresse à usage unique. L'adresse marche une fois, dans les 10 minutes. L'onglet qui l'a ouverte garde la session, et le recharger marche encore. Un autre onglet affiche « Session expirée » : arrêtez l'application avec Ctrl+C et relancez `npm start`. Ne partagez pas cette adresse.
-- Aucun cookie. Vos réglages restent dans `~/.skill-advisor`, lisible par vous seul sous macOS et Linux.
+- Aucun cookie de suivi : un cookie sur votre machine garde votre langue, un autre votre thème, rien de plus. Vos réglages restent dans `~/.skill-advisor`, lisible par vous seul sous macOS et Linux.
 - Rien sur vous n'est envoyé nulle part. L'application ne va sur Internet que pour télécharger les skills que vous installez et chercher leurs mises à jour, depuis leur source (GitHub pour presque tous les skills), pour lire la base publique du jour sur GitHub, au plus une fois toutes les 20 heures, et pour demander à GitHub le numéro de la dernière version de Skill Advisor, au plus une fois par heure. La page charge ses polices depuis Google Fonts. La télémétrie de l'outil `skills` est coupée.
 
 ## Le contrôle de sécurité

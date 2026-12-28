@@ -14,7 +14,7 @@ This manual takes you from nothing to a checked skill installed in your agents, 
 | 1 | Check what you need | 2 min | Terminal |
 | 2 | Install Skill Advisor | 2 min | Node.js, internet |
 | 3 | Start the application | 1 min | Node.js |
-| 4 | Read "Ma machine" | 1 min | Browser |
+| 4 | Read "My machine" | 1 min | Browser |
 | 5 | Get advice and install a skill | 5 min | Internet |
 | 6 | Manage your skills | 3 min | - |
 | 7 | Back up, export, import and apply | 5 min | - |
@@ -22,7 +22,7 @@ This manual takes you from nothing to a checked skill installed in your agents, 
 | 9 | Search the base | 2 min | - |
 | 10 | Check a skill from the terminal | 2 min | Node.js |
 
-The interface is in French. Each step gives the English meaning of the names on the screen.
+The interface is in English and in French. It follows the language of your browser: French when it is in French, English otherwise. The EN / FR button at the bottom of the menu changes it.
 
 ---
 
@@ -46,7 +46,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1
 
 The option `-ExecutionPolicy Bypass` applies to this one run. It does not change the settings of your system.
 
-**Expected result:** five numbered steps in the terminal, then the line `Skill Advisor: http://127.0.0.1:<port>/?c=<code>` and the screen "Ma machine" (My machine) in your browser. The application keeps running in that terminal. Continue at step 4.
+**Expected result:** five numbered steps in the terminal, then the line `Skill Advisor: http://127.0.0.1:<port>/?c=<code>` and the screen "My machine" in your browser. The application keeps running in that terminal. Continue at step 4.
 
 ![The installation script](../assets/screenshots/15-terminal-install-en.png)
 
@@ -128,71 +128,71 @@ On Windows, use `npm.cmd start`: the default execution policy of PowerShell can 
 About this address:
 
 - It works once. The browser tab that opened it keeps the session, and a reload of that tab still works.
-- Another tab, or the same address used again, shows "Session expirée" (Session expired). Stop the application with Ctrl+C and run `npm start` again: you get a new address.
+- Another tab, or the same address used again, shows "Session expired". Stop the application with Ctrl+C and run `npm start` again: you get a new address.
 - The application listens on `127.0.0.1` only. Other machines cannot reach it. Do not share the address.
 
 To stop the application, press Ctrl+C in its terminal. The options of `npm start` are in "Options of the application" below.
 
-## Step 4 · Read "Ma machine"
+## Step 4 · Read "My machine"
 
-"Ma machine" (My machine) counts your skills and agents, the available updates, the skills to review and the context they cost. "Ce qui demande votre attention" (What needs your attention) lists what to look at first. The panel on the right lists the agents that hold skills.
+"My machine" counts your skills and agents, the available updates, the skills to review and the context they cost. "What needs your attention" lists what to look at first. The panel on the right lists the agents that hold skills.
 
 ![The screen My machine](../assets/screenshots/01-ma-machine.png)
 
-The bottom of the menu says "En local · 127.0.0.1" (Local) and the date of the base. "Actualiser" (Refresh) reads your folders again. The application also does it when you come back to its window.
+The bottom of the menu says "Local · 127.0.0.1" and the date of the base. "Refresh" reads your folders again. The application also does it when you come back to its window.
 
-**Expected result:** the skills that your agents already have, including the ones you copied by hand ("copie manuelle").
+**Expected result:** the skills that your agents already have, including the ones you copied by hand ("manual copy").
 
 ## Step 5 · Get advice and install a skill
 
 > [!WARNING]
 > Step 5.4 writes to your real agent folders.
 
-**5.1 Choose a goal.** Click "Conseil" (Advice) in the left menu. Choose one of the 17 goals, for example "Créer un site" (Create a website). You can also search a scenario at the top of the page, such as a landing page: it goes straight to step 5.3.
+**5.1 Choose a goal.** Click "Advice" in the left menu. Choose one of the 17 goals, for example "Create a website". You can also search a scenario at the top of the page, such as a landing page: it goes straight to step 5.3.
 
 ![Choose a goal](../assets/screenshots/02-objectif.png)
 
-**5.2 Answer the questions.** For a website: type of site, technology, hosting, needs. The panel on the right fills in as you answer. Click "Voir les recommandations" (See the recommendations).
+**5.2 Answer the questions.** For a website: type of site, technology, hosting, needs. The panel on the right fills in as you answer. Click "See the recommendations".
 
 ![The questions](../assets/screenshots/03-questions.png)
 
-**5.3 Read the recommendations.** Each skill has a score out of 100 and a line "Pourquoi pour vous" (Why for you). The best ones are ticked. Untick what you do not want. "Voir le détail" (See the detail) explains the score: popularity 40, reputation of the source 25, freshness 15, security 20. Click "Installer" (Install).
+**5.3 Read the recommendations.** Each skill has a score out of 100 and a line "Why for you". The best ones are ticked. Untick what you do not want. "See details" explains the score: popularity 40, reputation of the source 25, freshness 15, security 20. Click "Install".
 
 ![Recommendations](../assets/screenshots/04-recommandations.png)
 
-**5.4 Check before writing.** The screen "Vérifiez avant d'écrire" (Check before writing) lists the skills, the agents that receive them, the folders that will be created and the scope: "Tous les projets" (All projects) or "Ce projet seulement" (This project only). For one project, give its folder in the field "Dossier du projet" (Project folder). Click "Installer 1 skill dans 4 agents" (Install 1 skill in 4 agents), or the same button with your numbers.
+**5.4 Check before writing.** The screen "Check before writing" lists the skills, the agents that receive them, the folders that will be created and the scope: "All projects" or "This project only". For one project, give its folder in the field "Project folder". Click "Install 1 skill in 4 agents", or the same button with your numbers.
 
 ![Check before writing](../assets/screenshots/05-installation.png)
 
 Where the files go:
 
-- With "Dossier partagé" (Shared folder) on, the skill goes to `~/.agents/skills/<name>`. The agents that read this folder see it at once; the screen names them, for example "Lu par Cursor, Gemini CLI" (Read by Cursor, Gemini CLI). Each other chosen agent gets a link to it, a junction on Windows.
+- With "Shared folder" on, the skill goes to `~/.agents/skills/<name>`. The agents that read this folder see it at once; the screen names them, for example "Read by Cursor, Gemini CLI". Each other chosen agent gets a link to it, a junction on Windows.
 - With the shared folder off, each chosen agent gets its own copy, and nothing is written to the shared folder.
 
 What can stop a skill:
 
 | What happens | What you see | What you can do |
 |---|---|---|
-| The check finds a high-risk pattern | The skill is held: nothing is written for it | Read the report. "Installer malgré l'avertissement" (Install despite the warning) installs it |
-| A skill of the same name is already there, copied by hand or from another source | A conflict: nothing is written for it | "Garder l'existant" (Keep the existing one), or "Remplacer (une sauvegarde est faite)" (Replace, a backup is made) |
-| No connection, GitHub limit, source not found | A message in French says which one | Check the connection, or wait and try again |
+| The check finds a high-risk pattern | The skill is held: nothing is written for it | Read the report. "Install despite the warning" installs it |
+| A skill of the same name is already there, copied by hand or from another source | A conflict: nothing is written for it | "Keep the existing one", or "Replace (a backup is made)" |
+| No connection, GitHub limit, source not found | A message says which one | Check the connection, or wait and try again |
 
-**5.5 Read the guide.** After the installation, the guide says when the agent uses each skill and how to call it. It stays available in "Mes skills".
+**5.5 Read the guide.** After the installation, the guide says when the agent uses each skill and how to call it. It stays available in "My skills".
 
-**Expected result:** the skill appears in "Mes skills" with the state "À jour" (Up to date). Restart your agent so that it reads its skills folder again.
+**Expected result:** the skill appears in "My skills" with the state "Up to date". Restart your agent so that it reads its skills folder again.
 
 ## Step 6 · Manage your skills
 
-"Mes skills" (My skills) lists every skill, with its agents, its state, its check result and its cost in context. Click the name of a skill to open its detail.
+"My skills" lists every skill, with its agents, its state, its check result and its cost in context. Click the name of a skill to open its detail.
 
 ![My skills with the detail panel](../assets/screenshots/06-mes-skills.png)
 
-- **Update.** Click "Rechercher les mises à jour" (Check for updates). For a skill with an update, "Ce qui change" (What changes) lists the added, removed and changed files and the check of the new version. Then click "Mettre à jour" (Update). A new version with a high-risk pattern is held until you force it. After the update, the same agents see the skill.
-- **Disable and enable.** The switch in the column "Actif" (Active) moves the skill to `~/.skill-advisor/disabled` and back. A disabled skill stays on the disk, but the agent no longer loads it.
-- **Uninstall.** "Désinstaller" (Uninstall) asks for a confirmation. The box "Garder une sauvegarde" (Keep a backup) is ticked by default.
-- **Several at once.** Tick several skills: the bar offers "Désactiver", "Activer", "Sauvegarder" and "Désinstaller" (Disable, Enable, Back up, Uninstall).
+- **Update.** Click "Check for updates". For a skill with an update, "What changes" lists the added, removed and changed files and the check of the new version. Then click "Update". A new version with a high-risk pattern is held until you force it. After the update, the same agents see the skill.
+- **Disable and enable.** The switch in the column "Enabled" moves the skill to `~/.skill-advisor/disabled` and back. A disabled skill stays on the disk, but the agent no longer loads it.
+- **Uninstall.** "Uninstall" asks for a confirmation. The box "Keep a backup" is ticked by default.
+- **Several at once.** Tick several skills: the bar offers "Disable", "Enable", "Back up" and "Uninstall".
 
-A skill copied by hand ("copie manuelle") is not updated: to update it, install it again from its source. A skill installed for a project is shown, but you manage it from the project folder.
+A skill copied by hand ("manual copy") is not updated: to update it, install it again from its source. A skill installed for a project is shown, but you manage it from the project folder.
 
 **Expected result:** each action changes the folders of your agents, and the list shows the new state.
 
@@ -201,47 +201,47 @@ A skill copied by hand ("copie manuelle") is not updated: to update it, install 
 > [!WARNING]
 > Restoring and applying a backup write to your real agent folders.
 
-**7.1 Make a backup.** In "Mes skills", tick one or more skills and click "Sauvegarder" (Back up). Add a label and a note if you want: 80 and 500 characters at most. An uninstall with "Garder une sauvegarde" also makes a backup.
+**7.1 Make a backup.** In "My skills", tick one or more skills and click "Back up". Add a label and a note if you want: 80 and 500 characters at most. An uninstall with "Keep a backup" also makes a backup.
 
-**7.2 Read your backups.** "Sauvegardes" (Backups) lists them, newest first, with their date, their origin, their size, their skills and their check results. They are kept in `~/.skill-advisor/backups`.
+**7.2 Read your backups.** "Backups" lists them, newest first, with their date, their origin, their size, their skills and their check results. They are kept in `~/.skill-advisor/backups`.
 
 ![Backups](../assets/screenshots/07-sauvegardes.png)
 
-**7.3 Restore.** "Restaurer" (Restore) puts each copy back where it came from. When something already sits at one of those places, nothing is written. A skill with a risky pattern asks for "Restaurer malgré tout" (Restore anyway).
+**7.3 Restore.** "Restore" puts each copy back where it came from. When something already sits at one of those places, nothing is written. A skill with a risky pattern asks for "Restore anyway".
 
-**7.4 Export and import.** "Exporter" (Export) saves the backup as one file named `skill-advisor-<id>.tar.gz`. On another machine, "Importer une sauvegarde" (Import a backup) reads that file, checks every skill again and stores it as a new backup. Nothing is installed yet. The import refuses a file that holds anything other than files and folders, a path that leaves the backup, more than 200 MB or more than 100,000 entries, a file without a valid Skill Advisor manifest, or an invalid skill name.
+**7.4 Export and import.** "Export" saves the backup as one file named `skill-advisor-<id>.tar.gz`. On another machine, "Import a backup" reads that file, checks every skill again and stores it as a new backup. Nothing is installed yet. The import refuses a file that holds anything other than files and folders, a path that leaves the backup, more than 200 MB or more than 100,000 entries, a file without a valid Skill Advisor manifest, or an invalid skill name.
 
-**7.5 Apply to other agents.** "Appliquer à d'autres agents" (Apply to other agents) opens a panel. Choose the skills, then the agents: the detected agents, the shared folder, or any other known agent found by its name. Then choose what happens when an agent already holds the skill.
+**7.5 Apply to other agents.** "Apply to other agents" opens a panel. Choose the skills, then the agents: the detected agents, the shared folder, or any other known agent found by its name. Then choose what happens when an agent already holds the skill.
 
 ![Apply to other agents](../assets/screenshots/08-appliquer.png)
 
-| What the agent holds | "Passer" (Skip) | "Remplacer" (Replace) |
+| What the agent holds | "Skip" | "Replace" |
 |---|---|---|
 | Nothing | The skill is copied | The skill is copied |
 | The same content | Nothing changes | Nothing changes |
 | A different version | It stays in place | It is backed up, then replaced |
 
-A skill with a risky pattern is applied only when you tick "Appliquer malgré l'avertissement" (Apply despite the warning).
+A skill with a risky pattern is applied only when you tick "Apply despite the warning".
 
-**Expected result:** a message such as `safe-notes : 1 application faite, 0 passée, 0 échec` (1 applied, 0 skipped, 0 failed). The skill appears in the chosen agents in "Mes skills". Each replaced version has its own new backup.
+**Expected result:** a message such as `safe-notes: 1 copy applied, 0 skipped, 0 failed`. The skill appears in the chosen agents in "My skills". Each replaced version has its own new backup.
 
 ## Step 8 · Manage your agents
 
-"Agents" lists the 78 agents that Skill Advisor knows. The filters show "Tous" (All), "Détectés" (Detected), "Ciblés" (Targets) and "Masqués" (Hidden).
+"Agents" lists the 78 agents that Skill Advisor knows. The filters show "All", "Detected", "Targets" and "Hidden".
 
 ![Agents](../assets/screenshots/09-agents.png)
 
 - **Targets.** The switches choose the agents that receive the installations. The shared folder is one line, with the agents that read it.
-- **Add an agent by hand.** "Ajouter un agent" (Add an agent): give a name and the full path of its skills folder. That agent gets its own copy of each skill. It cannot receive an installation for one project.
-- **Hide an agent.** "Actions", then "Masquer" (Hide). "Afficher" (Show) brings it back.
-- **Empty an agent.** "Actions", then "Retirer tous ses skills" (Remove all its skills), with an optional backup. For an agent that reads the shared folder, the application names all the agents that read it and offers "Retirer du dossier partagé pour tous ces agents" (Remove from the shared folder for all these agents).
-- **Project folder.** The field "Dossier du projet" (Project folder) is also on this screen.
+- **Add an agent by hand.** "Add an agent": give a name and the full path of its skills folder. That agent gets its own copy of each skill. It cannot receive an installation for one project.
+- **Hide an agent.** "Actions", then "Hide". "Show" brings it back.
+- **Empty an agent.** "Actions", then "Remove all its skills", with an optional backup. For an agent that reads the shared folder, the application names all the agents that read it and offers "Remove from the shared folder for all these agents".
+- **Project folder.** The field "Project folder" is also on this screen.
 
-**Expected result:** the filter "Tous" (All) counts the 78 known agents.
+**Expected result:** the filter "All" counts the 78 known agents.
 
 ## Step 9 · Search the base
 
-"Recherche" (Search) looks among 1,674 of the 92,899 skills listed by skills.sh, with filters by project type, installs and warnings. The title bar shows the date and the source of the base: "Base du 24/12/2026 · copie fournie" means the copy shipped with Skill Advisor. "Ajouter" (Add) puts a skill in your selection, ready for step 5.4.
+"Search" looks among 1,674 of the 92,899 skills listed by skills.sh, with filters by project type, installs and warnings. The title bar shows the date and the source of the base: "Database of 2026-12-24 · bundled copy" means the copy shipped with Skill Advisor. "Add" puts a skill in your selection, ready for step 5.4.
 
 ![Search](../assets/screenshots/10-recherche.png)
 
@@ -263,10 +263,10 @@ node tools/skill-scan.mjs examples/skills
 
 | Verdict | In the interface | What to do |
 |---|---|---|
-| `vert` (green) | Aucun motif connu (No known pattern) | Read the skill, then decide |
-| `vert-remarques` (green with notes) | Remarques (Notes) | Read the notes |
-| `orange` | À regarder (To review) | Read each finding before you install |
-| `rouge` (red) | Motif à risque (Risky pattern) | Do not install unless you understand every line |
+| `vert` (green) | No known pattern | Read the skill, then decide |
+| `vert-remarques` (green with notes) | Remarks | Read the notes |
+| `orange` | To look at | Read each finding before you install |
+| `rouge` (red) | Risk pattern | Do not install unless you understand every line |
 
 To see every finding with its file and line number, add `--json`:
 
@@ -298,7 +298,7 @@ Pass them after `npm start --`, for example `npm start -- --no-open --port 4317`
 | `--project <folder>` | Use this folder as the project folder |
 | `--home <folder>` | For tests only: use this folder as the home folder |
 | `--version` | Print the version, then stop |
-| `--help` | Print the help, in French, then stop |
+| `--help` | Print the help, then stop |
 
 ## Run the tests
 
@@ -343,8 +343,8 @@ On Windows, delete the folders `skill-advisor` and `.skill-advisor` in your user
 | `too old (22.20 or later needed for the application)` | Node.js is older than 22.20 | Install a newer Node.js, then run the script again |
 | `npm failed` in step 3 of the script | npm cannot reach its registry | Check the internet connection and run the script again |
 | PowerShell refuses `npm start` | The execution policy blocks `npm.ps1` | Run `npm.cmd start` |
-| "Session expirée" (Session expired) | The address was already used, or is older than 10 minutes | Press Ctrl+C, run `npm start` again and open the new address |
-| `Le port <n> est déjà pris` (The port is already taken) | Another program uses this port | Choose another one with `--port`, or leave the option out |
+| "Session expired" | The address was already used, or is older than 10 minutes | Press Ctrl+C, run `npm start` again and open the new address |
+| `Port <n> is already in use` | Another program uses this port | Choose another one with `--port`, or leave the option out |
 | The terminal prints nothing more after the address | The application is running | This is expected. Press Ctrl+C to stop it |
 | An installation stops on a GitHub limit | GitHub limits anonymous downloads | Install git, or wait one hour and try again |
 | `Dossier introuvable` (Folder not found) from `skill-scan.mjs` | The folder you gave does not exist | Give a folder that contains one sub-folder per skill |

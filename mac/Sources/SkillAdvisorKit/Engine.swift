@@ -52,9 +52,10 @@ public actor Engine {
         }
         let trouble = journal
         trouble.withLock { $0 = "" }
+        let (errorEnd, errorDone) = AsyncStream<Never>.makeStream()
         err.fileHandleForReading.readabilityHandler = { handle in
             let data = handle.availableData
-            if data.isEmpty { handle.readabilityHandler = nil; return }
+            if data.isEmpty { handle.readabilityHandler = nil; errorDone.finish(); return }
             trouble.withLock { $0 = String(($0 + String(decoding: data, as: UTF8.self)).suffix(20_000)) }
         }
         p.terminationHandler = { _ in onExit() }
@@ -74,7 +75,13 @@ public actor Engine {
                 return try await EngineClient.open(readyLine: String(decoding: buffer[..<end], as: UTF8.self))
             }
         }
-        let detail = trouble.withLock { $0 }.split(separator: "\n").last.map(String.init)
+        // La sortie d'erreur est lue jusqu'au bout, puis la ligne qui dit la cause : Node finit par sa propre version.
+        // Deux secondes au plus : un sous-processus resté ouvert ne doit pas retenir l'erreur.
+        let patience = Task { try await Task.sleep(for: .seconds(2)); errorDone.finish() }
+        for await _ in errorEnd {}
+        patience.cancel()
+        let lines = trouble.withLock { $0 }.split(separator: "\n")
+        let detail = (lines.last { $0.prefixMatch(of: /\w*Error\b/) != nil } ?? lines.last).map(String.init)
         throw EngineError(code: "START", message: tr("Le moteur de Skill Advisor n’a pas démarré.") + (detail.map { " " + $0 } ?? ""))
     }
 

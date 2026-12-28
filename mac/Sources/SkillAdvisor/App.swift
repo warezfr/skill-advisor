@@ -30,6 +30,7 @@ struct SkillAdvisorApp: App {
 
 struct AppCommands: Commands {
     @Bindable var model: AppModel
+    @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
         // Lue pour que les menus changent avec elle.
@@ -37,6 +38,10 @@ struct AppCommands: Commands {
         CommandGroup(replacing: .newItem) {}
         CommandGroup(after: .appInfo) {
             Button(tr("Chercher une nouvelle version…")) { model.screen = .settings; model.checkRelease(now: true) }.disabled(model.wizard != nil || model.client == nil)
+        }
+        CommandGroup(replacing: .appSettings) {
+            // ⌘, comme partout ; la fenêtre est rouverte si elle était fermée.
+            Button(tr("Réglages…")) { openWindow(id: "main"); model.screen = .settings }.keyboardShortcut(",").disabled(model.wizard != nil)
         }
         CommandGroup(before: .sidebar) {
             Picker(tr("Écran"), selection: $model.screen) {

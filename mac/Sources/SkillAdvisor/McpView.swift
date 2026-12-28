@@ -96,7 +96,7 @@ struct McpView: View {
         if let error = mine.error { Small(error).padding(12) }
         ForEach(mine.broken) { h in Text(tr("\(h.name) : \(h.error ?? tr("réglages illisibles")). Rien n’y est écrit.")).font(.body(13.5)).foregroundStyle(Tone.warn.ink).wraps().padding(12) }
         ForEach(servers) { s in
-            PickRow(title: s.name, text: s.target, on: open == s.id, dim: !s.isOn) { open = open == s.id ? nil : s.id } leading: {
+            PickRow(title: s.name, text: s.target, on: open == s.id, dim: !s.isOn, minTitle: 120) { open = open == s.id ? nil : s.id } leading: {
                 Toggle(tr("Choisir \(s.name)"), isOn: Binding(get: { picked.contains(s.id) }, set: { if $0 { picked.insert(s.id) } else { picked.remove(s.id) } })).labelsHidden().toggleStyle(.checkbox)
             } trailing: {
                 if s.scope == "project" { Tag(tr("Projet"), .info) }
@@ -106,11 +106,13 @@ struct McpView: View {
                 Switch(label: tr("Actif : \(s.name)"), on: s.isOn) { model.perform(.switchServer(s.ref, on: $0)) }.disabled(model.busy != nil)
             }
         }
-        if servers.isEmpty { Empty(mine.list.isEmpty ? tr("Aucun serveur MCP. Le catalogue en propose \(model.mcpCatalog?.servers.count.grouped ?? "").") : tr("Aucun serveur ne correspond.")) }
+        if servers.isEmpty { Empty(mine.list.isEmpty ? model.mcpCatalog.map { tr("Aucun serveur MCP. Le catalogue en propose \($0.servers.count.grouped).") } ?? tr("Aucun serveur MCP.") : tr("Aucun serveur ne correspond.")) }
     }
 
     @ViewBuilder private var catalogList: some View {
-        if model.mcpCatalog == nil { ProgressView().frame(maxWidth: .infinity, minHeight: 200) }
+        if model.mcpCatalog == nil {
+            if let error = model.mcpError { CatalogError(text: error) } else { ProgressView().frame(maxWidth: .infinity, minHeight: 200) }
+        }
         let list = entries
         ForEach(list.prefix(limit)) { e in
             PickRow(title: e.name, text: e.description ?? e.command, on: entry == e.id) { entry = entry == e.id ? nil : e.id } leading: { ScoreTile(score: e.score?.total) } trailing: {
@@ -197,7 +199,7 @@ private struct McpDetail: View {
     private var copy: some View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(others) { h in CheckRow(title: h.name, on: Binding(get: { agents.contains(h.id) }, set: { if $0 { agents.insert(h.id) } else { agents.remove(h.id) } })) }
-            ConfirmBox(text: tr("Une sauvegarde de \(server.name) est créée, puis copiée chez ces agents.") + ((server.secrets ?? 0) > 0 && !secrets ? tr(" Sans la valeur secrète, l’agent lira la variable du même nom.") : ""), keep: (server.secrets ?? 0) > 0 ? (tr("Inclure les valeurs secrètes"), $secrets) : nil, verb: tr("Copier")) {
+            ConfirmBox(text: tr("Une sauvegarde de \(server.name) est créée, puis copiée chez ces agents.") + ((server.secrets ?? 0) > 0 && !secrets ? tr(" Sans la valeur secrète, l’agent lira la variable du même nom.") : ""), keep: (server.secrets ?? 0) > 0 ? (tr("Inclure les valeurs secrètes"), $secrets) : nil, verb: tr("Copier"), ready: !agents.isEmpty) {
                 guard !agents.isEmpty else { return }
                 let (ref, to, before) = (server.ref, agents.sorted(), Set(model.state.backups.map(\.id)))
                 asking = nil
@@ -217,12 +219,16 @@ struct McpInstallCard: View {
     @State private var values: [String: String] = [:]
     @State private var project = false
     @State private var reply: McpInstallReply?
+    @State private var card = UUID()
 
     private var hosts: [McpInventory.Host] { (model.state.mcp.agents ?? []).filter { $0.error == nil && ($0.scope == "project") == project } }
     private var chosen: Set<String> { agents ?? Set(hosts.first { $0.id == "claude-code" }.map { [$0.id] } ?? hosts.prefix(1).map(\.id)) }
 
     var body: some View {
         Pinned { about } foot: { foot }.disabled(model.busy != nil)
+            .onAppear { model.shownCard = card }
+            // La carte suivante peut apparaître avant que celle-ci ne parte : elle garde son nom.
+            .onDisappear { if model.shownCard == card { model.shownCard = nil } }
     }
 
     private var about: some View {
@@ -248,7 +254,7 @@ struct McpInstallCard: View {
     }
 
     @ViewBuilder private var foot: some View {
-        if let reply { Text(reply.text).font(.title(14)).foregroundStyle(reply.done ? Tone.ok.ink : Tone.warn.ink).wraps().textSelection(.enabled) }
+        if let reply { Text(reply.text).font(.title(14)).foregroundStyle(reply.done ? Tone.ok.ink : Tone.warn.ink).wraps().textSelection(.enabled).announced(reply.text) }
         if let busy = model.busy { Working(text: busy.text) } else {
             Flow(spacing: 8) {
                 if reply?.held != nil { Button(tr("Installer malgré tout")) { install(force: true) }.buttonStyle(Pill(danger: true)) } else if reply?.isPresent == true { Button(tr("Remplacer")) { install(replace: true) }.buttonStyle(Pill(quiet: true)) } else {
@@ -262,13 +268,31 @@ struct McpInstallCard: View {
     private func install(replace: Bool = false, force: Bool = false) {
         let order = McpOrder(id: entry.id, agents: chosen.sorted(), project: project, replace: replace, force: force, values: values)
         reply = nil
-        model.job(tr("Installation de \(entry.name)…")) { client in
-            let r = try await client.install(order)
-            reply = r
-            // Une valeur saisie ne reste pas à l'écran une fois écrite.
-            if r.done { values = [:] }
-            model.adopt(r.state)
+        let (from, name) = (card, entry.name)
+        model.job(tr("Installation de \(name)…")) { client in
+            do {
+                let r = try await client.install(order)
+                reply = r
+                // Une valeur saisie ne reste pas à l'écran une fois écrite.
+                if r.done { values = [:] }
+                model.adopt(r.state)
+                // La carte n'est plus là (autre entrée, autre écran) : le résultat se dit en haut. Sinon elle seule l'écrit.
+                if model.shownCard != from { model.notice = .init(text: pair(name, r.text), failed: !r.done) }
+            } catch let error as EngineError { throw EngineError(code: error.code, message: pair(name, error.message)) }
         }
+    }
+}
+
+/// Un catalogue illisible : la raison, et de quoi relancer la lecture.
+struct CatalogError: View {
+    @Environment(AppModel.self) private var model
+    var text: String
+    var body: some View {
+        VStack(spacing: 0) {
+            Empty(text).announced(text)
+            Button(tr("Réessayer")) { model.reloadCatalogs() }.buttonStyle(Pill(quiet: true)).padding(.bottom, 24)
+        }
+        .frame(maxWidth: .infinity)
     }
 }
 

@@ -96,7 +96,12 @@ final class AppModel {
     private(set) var bookError: String?
     private(set) var mcpCatalog: McpCatalog?
     private(set) var pluginCatalog: PluginCatalog?
+    /// Échec de la lecture d'un catalogue, effacé dès qu'elle réussit.
+    private(set) var mcpError: String?
+    private(set) var pluginError: String?
     @ObservationIgnored private(set) var advisor: Advisor?
+    /// Carte d'installation MCP à l'écran : ailleurs, le résultat passe par un message.
+    @ObservationIgnored var shownCard: UUID?
 
     /// Assistant du premier lancement. Tant qu'il est là, il remplace tous les écrans.
     var wizard: Wizard?
@@ -105,6 +110,7 @@ final class AppModel {
     /// Lieux vérifiés, disques branchés, vérifications en cours.
     var known = Keep.known { didSet { Keep.known = known } }
     var volumes: [Volume] = []
+    @ObservationIgnored var volumeRead: Task<[Volume], Never>?
     var checking: Set<String> = []
     /// Lieux refusés pour lesquels la personne est partie dans Réglages Système.
     @ObservationIgnored var awaited: Set<String> = []
@@ -232,20 +238,52 @@ final class AppModel {
 
     /// Le conseil vient avec la copie fournie, puis passe à la base du jour si le moteur en a une plus récente.
     func loadAdvice(_ client: EngineClient) async {
+        // La langue peut changer pendant une attente : ce chargement est alors périmé, un autre le remplace.
+        let lang = Lang.current
         if advisor == nil {
             guard let folder = Bundle.main.resourceURL?.appending(path: "engine/prototype/src") else { return }
             do {
-                let advisor = try await Task.detached { try Advisor(folder: folder) }.value
-                book = try await advisor.book()
+                let advisor = try await Task.detached { try Advisor(folder: folder, lang: lang) }.value
+                let new = try await advisor.book()
+                guard lang == Lang.current else { return }
+                book = new
                 self.advisor = advisor
                 bookError = nil
-            } catch { bookError = (error as? EngineError)?.message ?? tr("Le conseil n’a pas pu être chargé.") }
+            } catch {
+                guard lang == Lang.current else { return }
+                bookError = (error as? EngineError)?.message ?? tr("Le conseil n’a pas pu être chargé.")
+            }
         }
-        async let servers = client.mcpCatalog(), plugins = client.pluginCatalog(), data = client.searchData()
-        if let c = try? await servers { mcpCatalog = c }
-        if let c = try? await plugins { pluginCatalog = c }
-        if let advisor, let data = try? await data, (try? await advisor.use(searchData: data)) == true { book = try? await advisor.book(); bookIsFresh = true }
+        async let data = client.searchData()
+        await loadCatalogs(client)
+        guard lang == Lang.current else { return }
+        if let advisor, let data = try? await data, (try? await advisor.use(searchData: data)) == true, let new = try? await advisor.book(), lang == Lang.current { book = new; bookIsFresh = true }
+        guard lang == Lang.current else { return }
         await loadNews(client)
+    }
+
+    private func loadCatalogs(_ client: EngineClient) async {
+        let lang = Lang.current
+        async let servers = client.mcpCatalog(), plugins = client.pluginCatalog()
+        do {
+            let new = try await servers
+            if lang == Lang.current { mcpCatalog = new; mcpError = nil }
+        } catch {
+            if lang == Lang.current { mcpError = (error as? EngineError)?.message ?? tr("Le catalogue n’a pas pu être lu.") }
+        }
+        do {
+            let new = try await plugins
+            if lang == Lang.current { pluginCatalog = new; pluginError = nil }
+        } catch {
+            if lang == Lang.current { pluginError = (error as? EngineError)?.message ?? tr("Le catalogue n’a pas pu être lu.") }
+        }
+    }
+
+    /// « Réessayer » : relit les catalogues, avec la roue en attendant.
+    func reloadCatalogs() {
+        guard let client else { return }
+        mcpError = nil; pluginError = nil
+        Task { await loadCatalogs(client) }
     }
 
     private func engineStopped() {
@@ -299,7 +337,7 @@ final class AppModel {
             if card == nil, let name = gesture.subject, !out.failed { out.text = pair(name, out.text.prefix(1).lowercased() + out.text.dropFirst()) }
             self.held.formUnion(out.held)
             let undoing = if case .solved = card { true } else { false }
-            withAnimation(.spring(duration: 0.5, bounce: 0.3)) {
+            withAnimation(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .spring(duration: 0.5, bounce: 0.3)) {
                 // Dans la même mise à jour que le résultat : une carte créée ici ne doit jamais naître « en attente ».
                 self.busy = nil
                 self.finish(out, card: card, undoing: undoing)
@@ -364,14 +402,24 @@ final class AppModel {
     }
 
     /// Deux gestes à la suite : le second part de l'état laissé par le premier, et seulement s'il a réussi.
-    func chain(_ first: MachineGesture, then next: @escaping (MachineState) -> MachineGesture?) {
+    /// `Outcome` ne dit pas une réussite partielle : `next` la reconnaît à l'état et rend nil ; `otherwise` le dit alors.
+    func chain(_ first: MachineGesture, keepUndo: Bool = true, saying: String? = nil, otherwise: String? = nil, then next: @escaping (MachineState) -> MachineGesture?) {
         job(first.progress) { [self] client in
             var out = await client.perform(first)
             adopt(out.state)
             if !out.failed, let gesture = next(state) {
                 busy = ("screen", gesture.progress)
-                out = await client.perform(gesture)
-                adopt(out.state)
+                let second = await client.perform(gesture)
+                adopt(second.state)
+                // Les deux résultats restent lisibles ; `saying` remplace le second quand il contredirait le premier.
+                // L'annulation du premier rend le contenu : elle passe devant,
+                // sauf si le second a réussi et l'a rendue impossible (`keepUndo` faux).
+                out.text = [out.text, second.failed ? second.text : saying ?? second.text].filter { !$0.isEmpty }.joined(separator: " ")
+                out.failed = second.failed
+                out.undo = keepUndo || second.failed ? out.undo ?? second.undo : second.undo
+            } else if !out.failed, let otherwise {
+                out.text += " " + otherwise
+                out.failed = true
             }
             notice = Notice(text: out.text, failed: out.failed, undo: out.undo)
         }

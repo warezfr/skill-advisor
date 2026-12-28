@@ -535,6 +535,10 @@ async function liveWin() {
   /* Mes skills : sauvegarde à la demande */
   SA.state.route = 'gestion';
   const g = mountGestion(SA);
+  /* La vue cherche seule les mises à jour après 300 ms : attendre cette demande, sinon elle peut prendre la réponse préparée pour une autre. */
+  for (let i = 0; i < 500 && !srv.log.some((e) => e.url === '/api/skills/check'); i++) await new Promise((r) => setTimeout(r, 10));
+  ok(srv.log.some((e) => e.url === '/api/skills/check'), 'live gestion : recherche des mises à jour partie seule');
+  await tick();
   SA.state.g.sel = { 'acme/tools/alpha': true, 'acme/tools/beta': true };
   await g.click({ 'data-gs-bulk': 'save' });
   g.type('gs-save-l', '  Lot du soir  ');

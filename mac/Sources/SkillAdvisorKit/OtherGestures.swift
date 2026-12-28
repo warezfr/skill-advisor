@@ -212,7 +212,7 @@ extension EngineClient {
     /// Corps commun aux routes d'un serveur.
     private func body(_ ref: ServerRef, _ agents: [String]?) -> [String: JSON] {
         var body: [String: JSON] = ["name": .string(ref.name), "scope": .string(ref.scope)]
-        if let agents { body[tr("agents")] = .list(agents) }
+        if let agents { body["agents"] = .list(agents) }
         return body
     }
     private func place(_ agents: [String]?, _ state: MachineState?) -> String {

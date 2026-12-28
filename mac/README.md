@@ -26,7 +26,8 @@ qu'après l'étape « Vos dossiers ». Avec une signature locale, macOS peut rep
 Une version plus récente de Skill Advisor est annoncée en haut de Ma machine, dès que son `.dmg` est publié. « Télécharger » ouvre
 ce fichier dans le navigateur : macOS garde ainsi ses contrôles, et c'est vous qui remplacez l'application.
 
-L'apparence (clair, sombre, comme le Mac) se choisit dans Réglages ou en bas de la barre latérale.
+L'apparence (clair, sombre, comme le Mac) se choisit dans Réglages ou en bas de la barre latérale. La langue (français, anglais, comme le Mac)
+se choisit dans Réglages, dans le menu Présentation ou à la première étape de l'assistant.
 
 Il faut macOS 14, Xcode 26 ou plus récent, Node.js 22.20 ou plus récent, et `npm ci` à la racine.
 
