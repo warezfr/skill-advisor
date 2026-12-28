@@ -326,6 +326,37 @@ if (bare) {
   for (const g of goals) if (SA.reco.rank(g, fullAnswers(g)).some((r) => !SA.search.details[r.id])) fail(`reco/${g} proposes a skill without a detail sheet`);
 }
 
+// ---- skills hors de skills.sh : cherchables et choisissables, sans fausse installation ni note, et jamais dans le conseil
+{
+  const kept = SA.search, live = SA.live, advice = () => JSON.stringify(goals.map((g) => SA.reco.rank(g, fullAnswers(g)).map((r) => r.id)));
+  const before = advice();
+  SA.search = { ...kept, items: [...kept.items, ['acme/tools/zz-new', 'zz-new', 'acme/tools', 0, [0], 0, null, 1, 0]], more: { 'acme/tools/zz-new': ['A text about zebras <b>', 4200, '2026-10-02', 'MIT', 'orange', 'GitHub'] } };
+  set({ route: 'recherche', dbReady: true, search: { q: 'zebras', cat: '', min: 0, off: false, warn: 'tous', sort: 'note', shown: 30 } });
+  check('recherche/ailleurs', V.recherche);
+  const list = V.recherche.render(), sheet = SA.detail.html('acme/tools/zz-new');
+  bad('detail/ailleurs', sheet);
+  if (!/1 ont été trouvés ailleurs|1 were found elsewhere/.test(list)) fail('extra skill: the header must say how many come from outside skills.sh');
+  if (!/zz-new/.test(list) || !/étoiles du dépôt/.test(list)) fail('extra skill: not found by its description, or shown without its stars');
+  if (/skills\.sh\/acme\/tools/.test(list + sheet) || !/github\.com\/acme\/tools/.test(sheet)) fail('extra skill: must link to its repository, not to skills.sh');
+  if (/0 installations?/.test(list + sheet) || /<b>/.test(sheet.split('zebras')[1].slice(0, 6))) fail('extra skill: shown with 0 installs, or its text is not escaped');
+  if (!/data-cart-add="acme\/tools\/zz-new"/.test(sheet)) fail('extra skill: cannot be chosen');
+  if (advice() !== before) fail('extra skill: the advice changed');
+  // Annuaires : rien sans le moteur ; avec lui, le clic est annoncé, puis les résultats s'ajoutent sans doublon.
+  if (/data-sr-else/.test(list)) fail('elsewhere: offered without the local engine');
+  SA.live = { on: true };
+  if (!/data-sr-else/.test(V.recherche.render()) || !/SkillsMP et Skills Directory/.test(V.recherche.render())) fail('elsewhere: the button or the notice is missing');
+  const rows = [{ name: 'yy-other', source: 'x/y', about: 'Other', stars: null, license: null, from: 'SkillsMP' }, { name: 'ZZ-new', source: 'acme/tools', about: '', stars: 1, from: 'SkillsMP' }];
+  const ids = SA.reco.extend(rows);
+  if (ids.join() !== 'x/y/yy-other,acme/tools/zz-new' || SA.reco.extend(rows).join() !== ids.join() || SA.search.items.length !== kept.items.length + 2) fail('elsewhere: wrong merge ' + ids);
+  SA.state.elsewhere = { q: 'zebras', busy: false, ids: [...ids, 'gone/from/base'], dirs: [{ name: 'Skills Directory', ok: false, message: 'HTTP 500' }] };
+  check('recherche/annuaires', V.recherche);
+  const out = V.recherche.render();
+  if (!/yy-other/.test(out) || !/2 skills trouvés ailleurs/.test(out) || !/Skills Directory n’a pas répondu : HTTP 500/.test(out) || !/Non contrôlé/.test(out)) fail('elsewhere: results, silent site or missing check not shown');
+  if (!/Pas encore contrôlé/.test(SA.detail.html('x/y/yy-other'))) fail('elsewhere: the sheet must say it is not checked yet');
+  if (advice() !== before) fail('elsewhere: the advice changed');
+  SA.search = kept; SA.live = live; delete SA.state.elsewhere;
+}
+
 // ---- selection logic
 set({ route: 'recherche' });
 const free = top('site', 1)[0], owned = SA.state.mine.find((r) => r.real).id;

@@ -160,7 +160,9 @@
     var it = SA.item(id), k = SA.det(id), f = files()[id], row = SA.mineRow(id);
     var h = '<div class="dt"><p class="eye">' + T('Skill') + '</p><p class="dt-name mono">' + esc(it[1]) + '</p>' +
       '<p class="dt-src mono mut">' + esc(it[2]) + (it[5] ? ' · ' + T('source officielle') : '') + '</p>';
-    if (k) h += '<p class="dt-desc sub" lang="en">' + (k.d ? SA.au(k.d) : T('Pas de description fournie par l’auteur.')) + '</p>';
+    var m = k ? null : SA.reco.more(id);
+    if (m) h += '<p class="dt-desc sub">' + (m.d ? SA.au(m.d) : T('Pas de description fournie par l’auteur.')) + '</p>';
+    else if (k) h += '<p class="dt-desc sub" lang="en">' + (k.d ? SA.au(k.d) : T('Pas de description fournie par l’auteur.')) + '</p>';
     else h += '<p class="dt-desc sub">' + T('Ce skill figure au classement avec {0} installations. {1}', SA.nb(it[3]), it[6] == null ? T('Il n’est pas encore noté ni contrôlé : il le sera dès qu’il entrera dans une catégorie du catalogue.')
         : T('Sa note est de {0} sur 100. Le détail de la note, la description, le contrôle et les audits ne sont pas dans cette copie de la base : lisez sa fiche sur skills.sh avant de l’installer.', it[6])) + '</p>';
     if (why) h += '<p class="dt-why"><span class="dt-why-l">' + T('Pourquoi pour vous') + '</span><span>' + esc(why) + '</span></p>';
@@ -185,6 +187,14 @@
         : '<p class="sub">' + T('Aucun audit publié pour ce skill.') + '</p>') + '</section>';
       h += fileSection(id, k);
       h += ctxSection(f ? f.dl : null, k);
+    }
+    if (m) {
+      h += '<section class="dt-sec"><h3 class="h2">' + T('Pas encore noté') + '</h3><p class="sub">' + T('Trouvé sur {0}, hors de skills.sh : ni nombre d’installations, ni audit publié. Le conseil ne le propose donc pas.', esc(m.from)) + '</p>' +
+        '<p class="dt-note mut">' + [m.st == null ? '' : T('{0} étoiles sur le dépôt entier', SA.nb(m.st)), m.p ? T('dernier changement le {0}', SA.day(m.p)) : '', m.l ? T('licence {0}', esc(m.l)) : T('licence non précisée')].filter(Boolean).join(' · ') + '</p></section>' +
+        '<section class="dt-sec"><h3 class="h2">' + T('Notre contrôle') + '</h3><p class="sub">' + (m.v ? VERD[m.v] : T('Pas encore contrôlé. Le contrôle passe à l’installation, avant toute copie dans vos agents.')) + '</p>' +
+        (m.v ? '<p class="mut dt-note">' + T('Lecture du texte des fichiers : le contrôle signale des motifs, pas une intention. « Aucun motif connu » ne veut pas dire « sans risque ».') + '</p>' : '') + '</section>' +
+        '<p class="dt-foot"><a class="lnk" href="' + esc(sourceUrl(id)) + '" target="_blank" rel="noopener">' + T('Voir le dépôt sur GitHub') + '</a></p></div>';
+      return h;
     }
     h += '<p class="dt-foot"><a class="lnk" href="https://skills.sh/' + esc(id) + '" target="_blank" rel="noopener">' + T('Voir la fiche sur skills.sh') + '</a></p></div>';
     return h;

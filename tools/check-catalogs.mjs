@@ -2,10 +2,11 @@
 // Contrôle des catalogues avant publication sur la branche catalog-data : forme, taille minimale, étoiles présentes.
 // Un catalogue anormalement petit (source en panne, quota GitHub épuisé) arrête la publication : la version en ligne reste.
 // Usage : node tools/check-catalogs.mjs <mcp.json> <plugins.json>
+//         node tools/check-catalogs.mjs --more <more.json> [<more.json de la veille>]
 import fs from 'node:fs';
 import { validSearch } from '../app/lib/catalog.mjs';
 
-export const MIN = { mcpServers: 500, mcpWithStars: 300, plugins: 300 };
+export const MIN = { mcpServers: 500, mcpWithStars: 300, plugins: 300, more: 1000 };
 
 // Rend la liste des problèmes (vide si tout va bien).
 export function check(mcp, plugins) {
@@ -19,6 +20,18 @@ export function check(mcp, plugins) {
   }
   if (!plugins || plugins.kind !== 'plugin' || !Array.isArray(plugins.plugins)) bad.push('plugins.json : forme inattendue');
   else if (plugins.plugins.length < MIN.plugins) bad.push('plugins.json : ' + plugins.plugins.length + ' plugins, moins de ' + MIN.plugins);
+  return bad;
+}
+
+// Suite de la bibliothèque (tools/skill-sources.mjs) : chaque ligne renvoie à un dépôt lu et porte un contrôle sans motif à risque.
+// Une source en panne se voit au nombre : nettement moins de skills que la veille, le fichier est refusé.
+export const KEPT = 0.7;
+export function checkMore(more, last) {
+  if (!more || more.kind !== 'more' || !Array.isArray(more.repos) || !Array.isArray(more.items)) return ['more.json : forme inattendue'];
+  const bad = [];
+  if (more.items.length < MIN.more) bad.push('more.json : ' + more.items.length + ' skills, moins de ' + MIN.more);
+  if (last && Array.isArray(last.items) && more.items.length < last.items.length * KEPT) bad.push('more.json : ' + more.items.length + ' skills, contre ' + last.items.length + ' la veille');
+  if (more.items.some((r) => !Array.isArray(more.repos[r[1]]) || ![0, 1, 2].includes(r[4]) || typeof r[2] !== 'string')) bad.push('more.json : ligne sans dépôt, sans contrôle ou sans description');
   return bad;
 }
 
@@ -38,7 +51,7 @@ export function checkDaily(skills, news, seen, bundled, gone) {
 
 if (process.argv[1] && process.argv[1].endsWith('check-catalogs.mjs')) {
   const read = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
-  const bad = check(read(process.argv[2]), read(process.argv[3]));
+  const bad = process.argv[2] === '--more' ? checkMore(read(process.argv[3]), read(process.argv[4])) : check(read(process.argv[2]), read(process.argv[3]));
   if (bad.length) { console.error('Catalogues refusés :\n- ' + bad.join('\n- ')); process.exit(1); }
   console.error('Catalogues valables.');
 }

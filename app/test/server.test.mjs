@@ -70,6 +70,7 @@ function fakeLib() {
     },
     async catalog() { log.push(['catalog']); return { skills: {}, source: 'bundled' }; },
     async searchData() { log.push(['searchData']); return { source: 'bundled', generatedAt: '2026-11-12T17:23:56.759Z', search: null }; },
+    async searchElsewhere(a) { log.push(['searchElsewhere', a]); return { results: [], directories: [] }; },
     getProject() { return st.project; },
     async setProject(a) {
       log.push(['setProject', a]);
@@ -648,6 +649,12 @@ test('GET /api/state et /api/catalog', async () => {
   let r = await api('GET', '/api/state');
   assert.equal(r.status, 200);
   assert.equal(r.json.mode, 'live');
+  // Annuaires : un texte, et rien d'autre, est transmis ; vide, trop long ou en GET, rien ne part.
+  r = await api('POST', '/api/search/elsewhere', { body: { q: 'helm', autre: 1 } });
+  assert.equal(r.status, 200);
+  assert.deepEqual(lib.log.filter((x) => x[0] === 'searchElsewhere'), [['searchElsewhere', { q: 'helm' }]]);
+  for (const q of ['', '  ', 'x'.repeat(201), 'a\u0000b', 12]) assert.equal((await api('POST', '/api/search/elsewhere', { body: { q } })).status, 400);
+  assert.equal(lib.log.filter((x) => x[0] === 'searchElsewhere').length, 1);
   r = await api('GET', '/api/catalog');
   assert.equal(r.status, 200);
   assert.equal(r.json.source, 'bundled');

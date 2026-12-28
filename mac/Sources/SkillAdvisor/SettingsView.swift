@@ -42,6 +42,8 @@ struct SettingsView: View {
                 }
                 .card()
             } detail: {
+                // Une version à installer passe en tête : son bouton se voit sans descendre.
+                if model.release?.offer != nil { ReleaseCard() }
                 VStack(alignment: .leading, spacing: 10) {
                     Heading(tr("Apparence"))
                     Picker(tr("Apparence"), selection: $model.look) { ForEach(Look.allCases) { Text($0.title).tag($0) } }.pickerStyle(.radioGroup).labelsHidden().font(.body(14.5)).foregroundStyle(Color.ink)
@@ -59,7 +61,7 @@ struct SettingsView: View {
                     Button(tr("Actualiser"), systemImage: "arrow.clockwise") { model.refresh() }.buttonStyle(Pill(quiet: true, wide: true)).disabled(model.busy != nil)
                 }
                 .card(18)
-                ReleaseCard()
+                if model.release?.offer == nil { ReleaseCard() }
             }
         }
     }

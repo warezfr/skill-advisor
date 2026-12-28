@@ -280,6 +280,8 @@ const ROUTES = [
   ['GET', '/api/state', R, (b, lib) => lib.state()],
   ['GET', '/api/catalog', F, (b, lib) => lib.catalog()],
   ['GET', '/api/search-data', F, (b, lib) => lib.searchData()],
+  // Recherche dans deux annuaires publics, sur un clic : les mots cherchés partent vers eux.
+  ['POST', '/api/search/elsewhere', F, (b, lib) => lib.searchElsewhere({ q: text(b, 'q', 200) })],
   // Base du jour : état sans réseau, mise à jour (force : maintenant), nouveautés, réglages.
   ['GET', '/api/base', F, (b, lib) => lib.baseStatus()],
   ['POST', '/api/base/refresh', F, (b, lib) => lib.refreshBase({ force: flag(b, 'force') })],
@@ -802,6 +804,7 @@ export const WIRING = {
   state: ['inventory', 'getState', 'all'],
   catalog: ['catalog', 'getCatalog', 'home'],
   searchData: ['catalog', 'getSearchData', 'home'],
+  searchElsewhere: ['more', 'searchElsewhere', 'home'],
   baseStatus: ['base', 'baseStatus', 'home'],
   refreshBase: ['base', 'refreshBase', 'home'],
   setBase: ['base', 'setBase', 'home'],

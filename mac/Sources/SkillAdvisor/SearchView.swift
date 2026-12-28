@@ -14,7 +14,7 @@ struct SearchView: View {
 
     var body: some View {
         @Bindable var plan = model.planner
-        Page(title: tr("Recherche"), detail: model.book.map { tr("\($0.searchable.grouped) skills cherchables, \($0.rated.grouped) notés et contrôlés") } ?? tr("Chargement de la base…")) {} content: {
+        Page(title: tr("Recherche"), detail: model.book.map { $0.outside == 0 ? tr("\($0.searchable.grouped) skills cherchables, \($0.rated.grouped) notés et contrôlés") : tr("\($0.searchable.grouped) skills cherchables, dont \($0.outside.grouped) trouvés hors de skills.sh, \($0.rated.grouped) notés et contrôlés") } ?? tr("Chargement de la base…")) {} content: {
             HStack(spacing: 8) {
                 SearchField(prompt: tr("Nom, auteur ou sujet"), text: $plan.search.text, fill: .soft).frame(minWidth: 200)
                 menu(plan.search.category.isEmpty ? tr("Toutes les catégories") : model.book?.categories.first { $0.id == plan.search.category }?.label ?? "") {
@@ -45,6 +45,7 @@ struct SearchView: View {
                             Small(page.total == 0 ? tr("Aucun skill ne correspond. Retirez un filtre ou essayez un autre mot.") : page.total.of("skill", "skills") + (plan.search.official ? tr(" de source officielle") : "")).padding(.horizontal, 12).padding(.vertical, 6)
                             ForEach(page.rows) { PickLine(pick: $0, open: $open) }
                             if page.rows.count < page.total { Button(tr("Afficher plus")) { limit += 30 }.buttonStyle(Pill(quiet: true)).padding(12) }
+                            ElsewhereBox(text: plan.search.text.trimmingCharacters(in: .whitespacesAndNewlines), open: $open)
                         } else { ProgressView().frame(maxWidth: .infinity, minHeight: 200) }
                     }
                     .card(10)
@@ -77,5 +78,49 @@ struct SearchView: View {
                 .overlay { Capsule().strokeBorder(Color.line, lineWidth: 1.5) }.contentShape(.capsule)
         }
         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+    }
+}
+
+/// Recherche dans deux annuaires publics, sur un clic : les mots cherchés partent vers eux, et c'est dit avant.
+private struct ElsewhereBox: View {
+    @Environment(AppModel.self) private var model
+    var text: String
+    @Binding var open: String?
+    @State private var answer: (text: String, picks: [Pick], silent: [Elsewhere.Directory])?
+    @State private var problem: String?
+    @State private var busy = false
+
+    var body: some View {
+        if text.count >= 2 {
+            VStack(alignment: .leading, spacing: 9) {
+                Heading(tr("Chercher ailleurs"))
+                if busy { Working(text: tr("Recherche dans les annuaires…")) } else if let answer, answer.text == text {
+                    Small(answer.picks.count.of("skill trouvé ailleurs", "skills trouvés ailleurs") + tr(". Ni notés ni contrôlés d’avance : le contrôle passe à l’installation, avant toute copie dans vos agents."))
+                    ForEach(answer.silent) { Small(tr("\($0.name) n’a pas répondu : \($0.message ?? "").")) }
+                    ForEach(answer.picks) { PickLine(pick: $0, open: $open) }
+                    if !answer.silent.isEmpty { Button(tr("Réessayer")) { ask() }.buttonStyle(Pill(quiet: true)) }
+                } else {
+                    Small(problem ?? tr("SkillsMP et Skills Directory recensent bien plus de skills, sans tri. Le clic envoie à ces deux sites les mots de votre recherche, rien d’autre."))
+                    Button(tr("Chercher « \(text) » dans ces annuaires"), systemImage: "magnifyingglass") { ask() }.buttonStyle(Pill(quiet: true)).disabled(model.client == nil)
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .onChange(of: text) { problem = nil }
+        }
+    }
+
+    private func ask() {
+        guard !busy, let client = model.client, let advisor = model.advisor else { return }
+        let asked = text
+        busy = true
+        problem = nil
+        Task {
+            defer { busy = false }
+            do {
+                let found = try await client.elsewhere(asked)
+                answer = (asked, try await advisor.extend(found.results), found.directories.filter { !$0.ok })
+            } catch { problem = (error as? EngineError)?.message ?? tr("Les annuaires n’ont pas répondu. Réessayez.") }
+        }
     }
 }

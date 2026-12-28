@@ -23,8 +23,10 @@ function line(name, value, source) {
 // { daily, news, checkedAt, catalogs: [{ name, source: 'online'|'bundled', generatedAt, count, rated? }] }, sans réseau.
 export async function baseStatus(opts = {}) {
   const home = homeOf(opts);
-  const [settings, copies, ...cached] = await Promise.all([readSettings({ home }), bundled(), ...['skills', 'plugins', 'mcp'].map((n) => cachedCatalog(n, { home }))]);
+  const [settings, copies, more, ...cached] = await Promise.all([readSettings({ home }), bundled(), cachedCatalog('more', { home }), ...['skills', 'plugins', 'mcp'].map((n) => cachedCatalog(n, { home }))]);
   const catalogs = ['skills', 'plugins', 'mcp'].map((n, i) => (cached[i] ? line(n, cached[i].value, 'online') : line(n, copies[n], 'bundled')));
+  // Skills hors de skills.sh : cherchables, non notés.
+  if (more) catalogs[0].count += more.value.items.length;
   const at = cached.filter(Boolean).map((c) => c.at);
   return { daily: settings.daily !== false, news: settings.news || 'mine', checkedAt: at.length ? new Date(Math.max(...at)).toISOString() : null, catalogs };
 }
@@ -32,7 +34,9 @@ export async function baseStatus(opts = {}) {
 // force : télécharge maintenant, même si l'interrupteur est éteint. Sinon : seulement ce qui date.
 // failed : catalogues qui n'ont pas pu être lus en ligne ; leur dernière copie reste alors utilisée. ok : aucun échec.
 export async function refreshBase(opts = {}) {
-  const names = ['skills', 'plugins', 'mcp', 'news'], got = await Promise.all(names.map((n) => freshCatalog(n, opts)));
+  const names = ['skills', 'plugins', 'mcp', 'news'];
+  // La suite de la bibliothèque complète la base : son absence n'est pas un échec.
+  const [got] = await Promise.all([Promise.all(names.map((n) => freshCatalog(n, opts))), freshCatalog('more', opts)]);
   const failed = opts.force ? names.filter((n, i) => !got[i] || got[i].source !== 'online') : [];
   return { ok: !failed.length, failed, ...(await baseStatus(opts)) };
 }

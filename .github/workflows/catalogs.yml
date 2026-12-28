@@ -1,5 +1,5 @@
 # Base du jour : skills, serveurs MCP et plugins, avec leurs nouveautés. Reconstruite chaque jour depuis les sources publiques
-# (registre officiel MCP, places de marché ouvertes, GitHub, npm, Docker, OSV), puis publiée sur la branche
+# (registre officiel MCP, places de marché ouvertes, ClawHub, GitHub, npm, Docker, OSV), puis publiée sur la branche
 # orpheline « catalog-data » en un seul commit remplacé à chaque fois : l'historique de main ne grossit pas
 # et la CI (qui ne vise que main et les PR) ne tourne pas. L'application lit cette branche, sinon sa copie fournie.
 name: Catalogues
@@ -49,6 +49,20 @@ jobs:
         env:
           CATALOG_URL: ${{ vars.CATALOG_URL }}
         run: node tools/daily-base.mjs --out out --previous "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/catalog-data" --skills "$CATALOG_URL"
+      # Skills hors de skills.sh. Seuls les dépôts qui ont changé sont relus ; tout l'est le dimanche.
+      # En panne ou anormalement petit : la version de la veille reste, et le reste de la base sort quand même.
+      - name: Suite de la bibliothèque
+        timeout-minutes: 75
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LAST: https://raw.githubusercontent.com/${{ github.repository }}/catalog-data/more.json
+        run: |
+          curl -fsSL "$LAST" -o out/more.json || rm -f out/more.json
+          if [ "$(date -u +%u)" = 7 ] || [ ! -f out/more.json ]; then last=(); else last=(--previous out/more.json); fi
+          node tools/skill-sources.mjs --out .cache/more.json "${last[@]}"
+          node tools/check-catalogs.mjs --more .cache/more.json out/more.json
+          mv .cache/more.json out/more.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: catalogues
@@ -78,5 +92,6 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add mcp.json plugins.json skills.json news.json seen.json mcp-catalog-data.js plugin-catalog-data.js README.md
+          if [ -f more.json ]; then git add more.json; fi
           git commit -q -m "Catalogues du $(date -u +%Y-%m-%d)"
           git push --force -q "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" catalog-data:catalog-data

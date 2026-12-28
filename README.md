@@ -101,6 +101,8 @@ The same engine and the same screens, in a native window.
 > [!IMPORTANT]
 > The application is not notarised by Apple, so macOS blocks it the first time. Open it once, then go to System Settings, Privacy & Security, and choose "Open Anyway". If you prefer, build it from the sources: see [mac/README.md](mac/README.md) (in French).
 
+After that, the application tells you about each new version. It updates itself once you confirm: it downloads the file, checks its fingerprint, closes and opens again. Up to 1.4.0, you still have to replace the application by hand.
+
 At first launch, a six-step setup looks at your tools, your folders and your agents. It installs nothing, and it reads a folder protected by macOS only after your click.
 
 | First launch | My machine |
@@ -189,7 +191,7 @@ Skill Advisor knows 78 agents and finds the ones installed on your machine. Choo
 
 ### 9. Search, in light or dark
 
-"Search" looks among 1,674 skills, with filters by project type, installs and warnings. The screen shows the date and the source of the base: "Database of 2026-12-24 · bundled copy" means the copy shipped with the application, used when the base of the day cannot be read. The moon button switches to the dark theme.
+"Search" looks among 1,674 skills from skills.sh, and many more from GitHub and ClawHub with the base of the day, with filters by project type, installs and warnings. The screen shows the date and the source of the base: "Database of 2026-12-24 · bundled copy" means the copy shipped with the application, used when the base of the day cannot be read. The moon button switches to the dark theme.
 
 | Search | Dark theme |
 |---|---|
@@ -204,7 +206,7 @@ By default, Skill Advisor installs for all your projects. To install for one pro
 - The application listens on `127.0.0.1` only. Other machines cannot reach it.
 - At each start it prints a one-time address. The address works once, within 10 minutes. The browser tab that opened it keeps the session, and a reload of that tab still works. Another tab shows "Session expired": stop the application with Ctrl+C and run `npm start` again. Do not share that address.
 - No tracking cookie: one cookie on your machine keeps your language, another your theme, and nothing else. Your settings stay in `~/.skill-advisor`, readable by you only on macOS and Linux.
-- Nothing about you is sent anywhere. The application goes online only to download the skills you install and check their updates, from their source (GitHub for almost every skill), to read the public base of the day on GitHub, at most once every 20 hours, and to ask GitHub for the number of the latest version of Skill Advisor, at most once an hour. The page loads its fonts from Google Fonts. The telemetry of the `skills` tool is off.
+- Nothing about you is sent anywhere. The application goes online only to download the skills you install and check their updates, from their source (GitHub for almost every skill), to read the public base of the day on GitHub, at most once every 20 hours, and to ask GitHub for the number of the latest version of Skill Advisor, at most once an hour. Two more things happen only when you click: "Search elsewhere" sends the words of your search to SkillsMP and Skills Directory, and "Update" downloads the new Mac application from GitHub. The page loads its fonts from Google Fonts. The telemetry of the `skills` tool is off.
 
 ## The security check
 
@@ -232,6 +234,7 @@ The 11 rules look for: download-and-run commands, hidden code, prompt injection,
 
 - 601 rated skills in 16 project types feed the advice. Each has a score, an install count, the stars of its repository and its warnings. A warning never removes a skill from the list: it is shown, and you decide.
 - The search covers 1,674 of the 92,899 skills listed by skills.sh: the most installed ones, plus the ones picked for the scenarios.
+- With the base of the day, the search also covers about 23,000 skills found on GitHub and ClawHub, outside skills.sh. Copies are removed, and a skill with a risky pattern is left out. These skills are not rated, so the advice does not suggest them.
 - The application ships with a copy dated 24 December 2026. When it is online, it reads the base of the day: skills, plugins and MCP servers are collected again every day.
 - Read it here: [catalog/CATALOGUE.md](catalog/CATALOGUE.md) (in French). Raw data: [catalog/catalog.json](catalog/catalog.json).
 

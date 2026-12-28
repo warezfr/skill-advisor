@@ -36,6 +36,16 @@ enum Rehearsal {
                 case "verify": await model.verify(value)
                 case "basecheck": model.updateBase(force: true)
                 case "release": if value == "later" { model.postponeRelease() } else { model.checkRelease(now: true) }
+                // Mise à jour : « update:<version>|<.dmg servi sur cette machine> » l'annonce, puis « updateask », « updatego ».
+                case "update":
+                    let u = value.split(separator: "|").map(String.init)
+                    guard u.count == 2, let url = URL(string: u[1]), url.host() == "127.0.0.1" else { print("adresse refusée"); continue }
+                    update = url
+                    model.release = try? JSONDecoder().decode(Release.self, from: Data(#"{"current":"\#(model.state.version ?? "")","latest":"\#(u[0])","available":true,"later":false,"url":"","ok":true}"#.utf8))
+                case "updateask": model.askUpdate()
+                case "updatego": model.startUpdate()
+                case "updatecancel": model.cancelUpdate()
+                case "updateend": await model.updateTask?.value; print("mise à jour :", model.updateFailed, model.releaseNote ?? "-")
                 case "open": if let row = model.state.mine.first(where: { $0.name == value }) { model.show(row) }
                 case "updates": model.checkUpdates()
                 case "undo":
@@ -54,6 +64,12 @@ enum Rehearsal {
                 case "lang": model.tongue = Speech(rawValue: value) ?? .system
                 case "theme": model.look = Look(rawValue: value) ?? .light
                 case "find": model.planner.query = value
+                case "search":
+                    // Même appel que l'écran, chronométré : la base peut compter des dizaines de milliers de skills.
+                    model.planner.search.text = value
+                    let clock = ContinuousClock(), start = clock.now, found = try? await model.advisor?.search(model.planner.search, limit: 30)
+                    print("recherche \(value) : \(found?.total ?? -1) en \(clock.now - start)")
+                case "report": model.planner.openReport = value
                 case "scenario": if let s = model.book?.scenarios.first(where: { $0.id == value }) { model.start(s) }
                 case "goal": if let g = model.book?.goals.first(where: { $0.id == value }) { model.start(g) }
                 case "step": model.planner.step = .init(rawValue: Int(value) ?? 0) ?? .goal
@@ -88,6 +104,9 @@ enum Rehearsal {
             }
         }
     }
+
+    /// Fichier de remplacement pour l'essai de mise à jour, servi par cette machine seulement.
+    static var update: URL?
 
     private static var window: NSWindow? { NSApp.windows.first { $0.identifier?.rawValue.contains("main") == true } ?? NSApp.windows.first { $0.contentView != nil && $0.isVisible && $0.styleMask.contains(.titled) } }
 

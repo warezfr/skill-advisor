@@ -241,7 +241,7 @@ Una skill con un patrón de riesgo solo se aplica si usted marca "Apply despite 
 
 ## Paso 9 · Buscar en la base
 
-"Search" (Búsqueda) busca entre 1674 de las 92 899 skills que enumera skills.sh, con filtros por tipo de proyecto, instalaciones y avisos. La barra de título muestra la fecha y la fuente de la base: "Database of 2026-12-24 · bundled copy" indica la copia incluida con Skill Advisor. "Add" (Añadir) pone una skill en su selección, lista para el paso 5.4.
+"Search" (Búsqueda) busca entre 1674 de las 92 899 skills que enumera skills.sh, y entre unas 23 000 más de GitHub y ClawHub con la base del día, con filtros por tipo de proyecto, instalaciones y avisos. La barra de título muestra la fecha y la fuente de la base: "Database of 2026-12-24 · bundled copy" indica la copia incluida con Skill Advisor. "Add" (Añadir) pone una skill en su selección, lista para el paso 5.4.
 
 ![Búsqueda](../assets/screenshots/10-recherche.png)
 

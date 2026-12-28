@@ -280,7 +280,7 @@ const STUB = `
     mine: [{ id: 'local/notes', name: 'notes', src: 'copie manuelle', st: 'ng', on: true, ag: { claude: 'ok' }, chars: 120, warn: 0 }],
     backups: []
   };
-  SA.reco = { item: function (id) { var l = (SA.search || {}).items || []; for (var i = 0; i < l.length; i++) if (l[i][0] === id) return l[i]; return null; } };
+  SA.reco = { item: function (id) { var l = (SA.search || {}).items || []; for (var i = 0; i < l.length; i++) if (l[i][0] === id) return l[i]; return null; }, more: function () { return null; } };
 `;
 
 /* ---------- faux serveur ---------- */

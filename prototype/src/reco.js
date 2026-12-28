@@ -562,6 +562,31 @@
     /* Vrai quand le scénario choisi ne compte plus : ses réponses déterminantes ont été changées. */
     dropped: dropped,
     item: function (id) { build(); return idx[id] || null; },
+    /* Skill trouvé hors de skills.sh, sans note : { d, st, p, l, v, from }, sinon null. v est null tant que rien n'a été contrôlé. */
+    more: function (id) {
+      var m = (db().more || {})[id];
+      return m ? { d: m[0], st: m[1], p: m[2], l: m[3], v: m[4], from: m[5] } : null;
+    },
+    /* Résultats d'un annuaire ajoutés à la base en mémoire, pour les lire et les choisir comme les autres. Rend leurs identifiants. */
+    extend: function (rows) {
+      build();
+      var d = db(), low = {}, items = d.items.slice(), more = {}, k;
+      for (k in d.more || {}) more[k] = d.more[k];
+      items.forEach(function (it) { low[it[0].toLowerCase()] = it[0]; });
+      var ids = (rows || []).map(function (r) {
+        var id = r.source + '/' + r.name, was = low[id.toLowerCase()];
+        if (was) return was;
+        low[id.toLowerCase()] = id;
+        items.push([id, r.name, r.source, 0, [], 0, null, null, 0]);
+        more[id] = [r.about || '', r.stars == null ? null : r.stars, null, r.license || null, null, r.from];
+        return id;
+      });
+      var next = {};
+      for (k in d) next[k] = d[k];
+      next.items = items; next.more = more;
+      SA.search = next;
+      return ids;
+    },
 
     /* Serveurs MCP conseillés : catalogue MCP (SA.mcpCatalog, ou le catalogue complet passé en list), classés par
        catégories de l'objectif et des réponses, puis par mots-clés des réponses, puis par note. → [{ e, rel, why }] */

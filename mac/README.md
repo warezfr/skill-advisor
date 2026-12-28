@@ -23,8 +23,12 @@ donné : seule une lecture le révèle, et elle fait apparaître la demande du s
 un clic sur « Vérifier l'accès », et l'état de la machine, qui suit les liens jusqu'aux disques, n'est lu la première fois
 qu'après l'étape « Vos dossiers ». Avec une signature locale, macOS peut reposer ses questions après une mise à jour.
 
-Une version plus récente de Skill Advisor est annoncée en haut de Ma machine, dès que son `.dmg` est publié. « Télécharger » ouvre
-ce fichier dans le navigateur : macOS garde ainsi ses contrôles, et c'est vous qui remplacez l'application.
+Une version plus récente de Skill Advisor est annoncée en haut de Ma machine, dès que son `.dmg` est publié. « Mettre à jour »
+montre ce qui va se passer et attend votre accord. L'application télécharge alors le `.dmg` depuis GitHub, compare son empreinte à
+celle publiée à côté, vérifie que c'est bien Skill Advisor à la version annoncée, puis se ferme, se remplace et se rouvre. Un contrôle
+raté ne remplace rien ; si macOS refuse d'ouvrir la nouvelle version, l'ancienne revient. L'application n'est pas signée par Apple :
+macOS peut redemander l'accès aux dossiers après une mise à jour. Ouverte depuis l'image disque, ou depuis un dossier que votre compte
+ne peut pas modifier, elle propose le fichier à télécharger dans le navigateur (`mac/Sources/SkillAdvisorKit/Updater.swift`).
 
 L'apparence (clair, sombre, comme le Mac) se choisit dans Réglages ou en bas de la barre latérale. La langue (français, anglais, comme le Mac)
 se choisit dans Réglages, dans le menu Présentation ou à la première étape de l'assistant.
