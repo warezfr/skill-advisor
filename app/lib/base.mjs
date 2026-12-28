@@ -5,6 +5,7 @@ import { bundledSearch } from './catalog.mjs';
 import { cachedCatalog, freshCatalog } from './catalog-data.mjs';
 import { readSettings, saveBase } from './settings.mjs';
 import { fail, homeOf } from './util.mjs';
+import { T } from './lang.mjs';
 
 const NEWS = ['mine', 'all', 'none'];
 const FILES = { plugins: fileURLToPath(new URL('../../catalog/plugins.json', import.meta.url)), mcp: fileURLToPath(new URL('../../catalog/mcp.json', import.meta.url)), news: fileURLToPath(new URL('../../catalog/news.json', import.meta.url)) };
@@ -47,8 +48,8 @@ export async function getNews(opts = {}) {
 
 export async function setBase(opts = {}) {
   const { daily, news } = opts, home = homeOf(opts);
-  if (daily !== undefined && typeof daily !== 'boolean') throw fail('BAD_INPUT', 'Le champ daily vaut true ou false.');
-  if (news !== undefined && !NEWS.includes(news)) throw fail('BAD_INPUT', 'Le champ news vaut mine, all ou none.');
+  if (daily !== undefined && typeof daily !== 'boolean') throw fail('BAD_INPUT', T('Le champ daily vaut true ou false.'));
+  if (news !== undefined && !NEWS.includes(news)) throw fail('BAD_INPUT', T('Le champ news vaut mine, all ou none.'));
   await saveBase(home, { ...(daily === undefined ? {} : { daily }), ...(news === undefined ? {} : { news }) });
   return baseStatus({ home });
 }

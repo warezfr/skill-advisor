@@ -1,3 +1,4 @@
+import SkillAdvisorKit
 import SwiftUI
 
 /// Mouvement de la mascotte : un ressort par grandeur, avancé à chaque image. Hors de l'observation SwiftUI,
@@ -99,7 +100,7 @@ struct MascotView: View {
             if !Task.isCancelled { resting = true }
         }
         .accessibilityElement()
-        .accessibilityLabel("Mascotte, \(mood.spoken)")
+        .accessibilityLabel(tr("Mascotte, \(mood.spoken)"))
         .accessibilityAddTraits(.isImage)
     }
 

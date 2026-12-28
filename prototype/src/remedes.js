@@ -4,28 +4,28 @@
    buttons : deux actions au plus ; more : le reste, derrière « Autres actions » ; see : le lien « Voir », toujours visible. */
 (function () {
   window.SA = window.SA || {};
-  var SA = window.SA;
+  var SA = window.SA, T = SA.t;
 
   var A = {
-    off: 'Désactiver', un: 'Désinstaller', ok: 'Relu, je le garde', keep: 'Garder ma version',
-    relink: 'Réparer le lien', unlink: 'Retirer le lien', align: 'Aligner sur la version commune', keepcopy: 'Garder cette copie',
-    rmdup: 'Retirer la copie manuelle', updall: 'Tout mettre à jour'
+    off: T('Désactiver'), un: T('Désinstaller'), ok: T('Relu, je le garde'), keep: T('Garder ma version'),
+    relink: T('Réparer le lien'), unlink: T('Retirer le lien'), align: T('Aligner sur la version commune'), keepcopy: T('Garder cette copie'),
+    rmdup: T('Retirer la copie manuelle'), updall: T('Tout mettre à jour')
   };
-  var PROJET = 'Skill de projet : gérez-le depuis le dossier du projet.';
-  var PLUGIN = 'Skill de plugin : gérez-le depuis l’écran Plugins.';
-  var FOREIGN = 'Ce lien n’a pas été posé par Skill Advisor.';
-  var DENIED = 'Donnez l’accès dans les réglages du système, puis actualisez.';
-  var TWIN = 'Deux skills portent ce nom de dossier : gérez-les depuis Mes skills.';
+  var PROJET = T('Skill de projet : gérez-le depuis le dossier du projet.');
+  var PLUGIN = T('Skill de plugin : gérez-le depuis l’écran Plugins.');
+  var FOREIGN = T('Ce lien n’a pas été posé par Skill Advisor.');
+  var DENIED = T('Donnez l’accès dans les réglages du système, puis actualisez.');
+  var TWIN = T('Deux skills portent ce nom de dossier : gérez-les depuis Mes skills.');
 
   function see(p) {
     var r = p.row || {};
-    if (r.ambiguous) return { label: 'Voir', attr: r.real ? 'data-detail' : 'data-local', value: r.id };
-    if (p.type === 'risk') return { label: 'Voir le contrôle', attr: r.real ? 'data-warnpop' : 'data-local', value: r.id };
-    if (p.type === 'upd') return { label: 'Voir ce qui change', attr: 'data-hm-diff', value: r.id };
-    if (p.type === 'ko' || p.type === 'div' || p.type === 'nc' || p.type === 'denied') return { label: 'Voir la grille', attr: 'data-hm-v', value: 'grille' };
-    if (p.type === 'dup') return { label: 'Voir', attr: 'data-local', value: r.id };
-    if (p.type === 'updates') return { label: 'Voir les mises à jour', attr: 'data-hm-f', value: 'maj' };
-    return { label: 'Voir le coût en contexte', attr: 'data-hm-s', value: 'ctx' };
+    if (r.ambiguous) return { label: T('Voir'), attr: r.real ? 'data-detail' : 'data-local', value: r.id };
+    if (p.type === 'risk') return { label: T('Voir le contrôle'), attr: r.real ? 'data-warnpop' : 'data-local', value: r.id };
+    if (p.type === 'upd') return { label: T('Voir ce qui change'), attr: 'data-hm-diff', value: r.id };
+    if (p.type === 'ko' || p.type === 'div' || p.type === 'nc' || p.type === 'denied') return { label: T('Voir la grille'), attr: 'data-hm-v', value: 'grille' };
+    if (p.type === 'dup') return { label: T('Voir'), attr: 'data-local', value: r.id };
+    if (p.type === 'updates') return { label: T('Voir les mises à jour'), attr: 'data-hm-f', value: 'maj' };
+    return { label: T('Voir le coût en contexte'), attr: 'data-hm-s', value: 'ctx' };
   }
   /* Actions dans l'ordre de la table : la première est la principale. */
   function list(p) {

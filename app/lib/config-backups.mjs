@@ -19,6 +19,7 @@ import { PLUGIN_AGENTS, REF_RE, pluginSources, pluginState, repoOf } from './plu
 import { ID_RE, findBin, run } from './plugins-cli.mjs';
 import { addCustomAgent, hideAgent, readSettings, setTargets } from './settings.mjs';
 import { AGENT_RE, backupsDir, childEnv, disabledDir, fail, fsMessage, homeOf, lstatOrNull, readJson, rmOpts, safeJoin, scanOf, sharedDir, within, writeJsonAtomic } from './util.mjs';
+import { T } from './lang.mjs';
 
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const CTRL = /[\u0000-\u001f\u007f]/;
@@ -37,7 +38,7 @@ const builtin = (agent, market) => !!(market && BUILTIN[agent] && BUILTIN[agent]
 function text(v, max, what, lines) {
   if (v === undefined || v === null || v === '') return '';
   const bad = lines ? /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/ : CTRL;
-  if (typeof v !== 'string' || v.length > max || bad.test(v)) throw fail('BAD_INPUT', what + ' : ' + max + ' caractères au plus, sans caractère spécial.');
+  if (typeof v !== 'string' || v.length > max || bad.test(v)) throw fail('BAD_INPUT', T('{0} : {1} caractères au plus, sans caractère spécial.', what, max));
   return v.trim();
 }
 
@@ -95,13 +96,13 @@ export async function pluginRecipe(home) {
         let how = 'manual', repo = null, ref = null, why = '';
         if (agent === 'claude-code' || agent === 'codex') {
           repo = !builtin(agent, market) && market ? src[agent][market] || null : null;
-          if (builtin(agent, market) || repo) how = 'auto'; else why = 'Source de la place de marché ' + (market || '?') + ' inconnue.';
+          if (builtin(agent, market) || repo) how = 'auto'; else why = T('Source de la place de marché {0} inconnue.', market || '?');
         } else if (agent === 'gemini-cli') {
           const g = src['gemini-cli'][e.pluginId];
-          if (g) { how = 'auto'; repo = g.repo; ref = g.ref; } else why = 'Extension installée depuis un dossier local ou une source inconnue.';
+          if (g) { how = 'auto'; repo = g.repo; ref = g.ref; } else why = T('Extension installée depuis un dossier local ou une source inconnue.');
         } else if (agent === 'github-copilot') {
-          if (builtin(agent, market)) how = 'auto'; else why = market ? 'Place de marché ' + market + ' inconnue de Copilot CLI.' : 'Installation directe : source inconnue.';
-        } else why = PLUGIN_AGENTS[agent] + ' n’a pas de commande d’installation.';
+          if (builtin(agent, market)) how = 'auto'; else why = market ? T('Place de marché {0} inconnue de Copilot CLI.', market) : T('Installation directe : source inconnue.');
+        } else why = T('{0} n’a pas de commande d’installation.', PLUGIN_AGENTS[agent]);
         const clean = cleanPlugin({ ...base, how, repo, ref, why });
         if (clean) items.push(clean);
       }
@@ -135,10 +136,10 @@ const settingsSummary = (d) => ({ custom: d.custom.length, hidden: d.hidden.leng
 // opts = { label, note, secrets, parts? }. Rend { backup, failed: [{ part, name, message }] }.
 export async function createConfigBackup(opts = {}) {
   const home = homeOf(opts);
-  const label = text(opts.label, 80, 'Nom de la sauvegarde', false);
-  const note = text(opts.note, 500, 'Note', true);
+  const label = text(opts.label, 80, T('Nom de la sauvegarde'), false);
+  const note = text(opts.note, 500, T('Note'), true);
   const want = Array.isArray(opts.parts) && opts.parts.length ? PARTS.filter((p) => opts.parts.includes(p)) : PARTS;
-  if (!want.length) throw fail('BAD_INPUT', 'Choisissez au moins une partie à sauvegarder.');
+  if (!want.length) throw fail('BAD_INPUT', T('Choisissez au moins une partie à sauvegarder.'));
   const secrets = !!opts.secrets;
   const map = await agentMap({ home });
   const { id, dir } = await reserveDir(home, 'configuration');
@@ -159,12 +160,12 @@ export async function createConfigBackup(opts = {}) {
       if (items.length) {
         const lost = [];
         try {
-          await writeBackup(home, { origin: 'manual', label: 'Skills', items }, { dir: path.join(dir, 'skills'), id, failed: lost });
+          await writeBackup(home, { origin: 'manual', label: T('Skills'), items }, { dir: path.join(dir, 'skills'), id, failed: lost });
           kept = items.filter((i) => !lost.some((x) => x.name === i.name));
         } catch (e) {
           // Trop de skills pour une sauvegarde : les autres parties restent ; l'utilisateur le voit.
           if (e.code !== 'BACKUP_FAILED') throw e;
-          failed.push({ part: 'skills', name: 'skills', message: e.message + ' Les skills ne sont pas dans cette sauvegarde.' });
+          failed.push({ part: 'skills', name: 'skills', message: T('{0} Les skills ne sont pas dans cette sauvegarde.', e.message) });
           kept = null;
         }
         for (const x of lost) failed.push({ part: 'skills', ...x });
@@ -177,11 +178,11 @@ export async function createConfigBackup(opts = {}) {
       for (const s of st.servers.filter((x) => x.scope === 'global')) {
         const places = await rawPlaces(home, null, s.name, 'global', st);
         if (places && places.length) items.push({ name: s.name, scope: 'global', places });
-        else failed.push({ part: 'mcp', name: s.name, message: 'Réglages de ce serveur illisibles.' });
+        else failed.push({ part: 'mcp', name: s.name, message: T('Réglages de ce serveur illisibles.') });
       }
       let vars = [], agents = [];
       if (items.length) {
-        const b = await writeMcpBackup({ home, items, secrets, origin: 'manual', label: 'Serveurs MCP' }, { dir: path.join(dir, 'mcp'), id });
+        const b = await writeMcpBackup({ home, items, secrets, origin: 'manual', label: T('Serveurs MCP') }, { dir: path.join(dir, 'mcp'), id });
         vars = [...new Set(b.items.flatMap((i) => i.vars))];
         agents = [...new Set(b.items.flatMap((i) => i.agents))];
       }
@@ -192,7 +193,7 @@ export async function createConfigBackup(opts = {}) {
       await writeJsonAtomic(path.join(dir, 'plugins.json'), { version: 1, items });
       parts.plugins = pluginSummary(items);
     }
-    if (!Object.keys(parts).length) throw fail('BACKUP_FAILED', failed.length ? failed[0].message : 'Rien à sauvegarder.');
+    if (!Object.keys(parts).length) throw fail('BACKUP_FAILED', failed.length ? failed[0].message : T('Rien à sauvegarder.'));
     const meta = { version: 2, kind: CONFIG_KIND, id, label: '', note, origin: 'manual', at: new Date().toISOString(), size: await sizeOf(dir), parts };
     meta.label = label || configLabel(meta.at);
     await writeJsonAtomic(path.join(dir, 'meta.json'), meta);
@@ -200,7 +201,7 @@ export async function createConfigBackup(opts = {}) {
   } catch (e) {
     await fs.rm(dir, rmOpts()).catch(() => {});
     if (e.code === 'BACKUP_FAILED' || e.code === 'BAD_INPUT') throw e;
-    throw fail('BACKUP_FAILED', 'La sauvegarde de la configuration a échoué : ' + (e.code ? e.message : fsMessage(e) + '.'));
+    throw fail('BACKUP_FAILED', T('La sauvegarde de la configuration a échoué : {0}', e.code ? e.message : fsMessage(e) + '.'));
   }
 }
 
@@ -210,9 +211,9 @@ export async function loadConfigBackup(home, id) {
   checkId(id);
   const dir = safeJoin(backupsDir(home), id);
   const raw = await readJson(path.join(dir, 'meta.json'), null);
-  if (!raw) throw fail('NOT_FOUND', 'Sauvegarde introuvable.');
+  if (!raw) throw fail('NOT_FOUND', T('Sauvegarde introuvable.'));
   const meta = normalizeConfigMeta(raw, id);
-  if (!meta) throw fail('BAD_NAME', 'Sauvegarde incohérente.');
+  if (!meta) throw fail('BAD_NAME', T('Sauvegarde incohérente.'));
   return { dir, meta };
 }
 
@@ -247,12 +248,12 @@ async function restoreSettings(home, dir, conflict) {
     if (idMap[c.id]) { report.same.push(c.name); continue; }
     const want = usePath(home, c.dir);
     const real = await realOf(want);
-    if (!real) { report.skipped.push({ name: c.name, reason: 'Dossier absent sur cette machine : ' + want + '.' }); continue; }
+    if (!real) { report.skipped.push({ name: c.name, reason: T('Dossier absent sur cette machine : {0}.', want) }); continue; }
     try {
       const a = await addCustomAgent({ home, name: c.name, dir: real });
       idMap[c.id] = a.id;
       report.added.push(a.name);
-    } catch (e) { report.skipped.push({ name: c.name, reason: e.code ? e.message : 'Ajout impossible.' }); }
+    } catch (e) { report.skipped.push({ name: c.name, reason: e.code ? e.message : T('Ajout impossible.') }); }
   }
   const mapId = (id) => (CUSTOM_RE.test(id) ? idMap[id] || null : id);
   const now = await readSettings({ home });
@@ -283,34 +284,34 @@ async function restoreSkills(home, dir, id, idMap, opts) {
   const one = (it) => restoreSkillsAt(home, sk, { ...meta, items: [it] }, { force, onlyDetected: true, map });
   for (const raw of meta.items) {
     const it = remapSkill(raw, idMap);
-    if (!it.places.length) { out.skipped.push({ name: it.name, reason: 'Les agents qui avaient ce skill ne sont pas sur cette machine.' }); continue; }
+    if (!it.places.length) { out.skipped.push({ name: it.name, reason: T('Les agents qui avaient ce skill ne sont pas sur cette machine.') }); continue; }
     try { out.notes.push(...((await one(it)).notes || [])); out.restored.push(it.name); } catch (e) {
       if (e.code === 'ROUGE') out.held.push(it.name);
       else if (e.code === 'EXISTS') conflicts.push(it);
       else if (e.code === 'NOT_FOUND') out.skipped.push({ name: it.name, reason: e.message });
-      else out.failed.push({ name: it.name, message: e.code ? e.message : 'Restauration impossible.' });
+      else out.failed.push({ name: it.name, message: e.code ? e.message : T('Restauration impossible.') });
     }
   }
   if (!conflicts.length) return out;
   if (opts.conflict !== 'replace') {
-    for (const it of conflicts) out.skipped.push({ name: it.name, reason: 'Déjà installé sur cette machine.' });
+    for (const it of conflicts) out.skipped.push({ name: it.name, reason: T('Déjà installé sur cette machine.') });
     return out;
   }
   // Remplacement : une seule sauvegarde des skills présents, puis désinstallation et restauration de chacun.
   const names = conflicts.map((i) => i.name);
   try {
-    const b = await createManualBackup({ home, names, origin: 'replace', label: 'Avant restauration de la configuration' });
+    const b = await createManualBackup({ home, names, origin: 'replace', label: T('Avant restauration de la configuration') });
     out.backups.push(b.backup);
     // Un skill sans copie de la version présente n'est pas touché.
     const saved = new Set(b.backup.items.map((i) => i.name.normalize('NFC')));
     for (let i = conflicts.length - 1; i >= 0; i--) {
       const name = conflicts[i].name;
       if (saved.has(name.normalize('NFC'))) continue;
-      out.failed.push({ name, message: 'Sauvegarde de la version présente impossible : rien n’a été remplacé. ' + (b.failed.find((x) => x.name.normalize('NFC') === name.normalize('NFC'))?.message || '') });
+      out.failed.push({ name, message: T('Sauvegarde de la version présente impossible : rien n’a été remplacé. {0}', b.failed.find((x) => x.name.normalize('NFC') === name.normalize('NFC'))?.message || '') });
       conflicts.splice(i, 1);
     }
   } catch (e) {
-    for (const n of names) out.failed.push({ name: n, message: 'Sauvegarde de la version présente impossible : rien n’a été remplacé.' + (e.code ? ' ' + e.message : '') });
+    for (const n of names) out.failed.push({ name: n, message: T('Sauvegarde de la version présente impossible : rien n’a été remplacé.{0}', e.code ? ' ' + e.message : '') });
     return out;
   }
   const { remove } = await import('./actions.mjs');
@@ -322,7 +323,7 @@ async function restoreSkills(home, dir, id, idMap, opts) {
       out.restored.push(it.name);
     } catch (e) {
       if (e.code === 'ROUGE') out.held.push(it.name);
-      else out.failed.push({ name: it.name, message: e.code ? e.message : 'Remplacement impossible.' });
+      else out.failed.push({ name: it.name, message: e.code ? e.message : T('Remplacement impossible.') });
     }
   }
   return out;
@@ -344,7 +345,7 @@ async function listPlugins(home, dir, opts) {
   const out = [];
   for (const [i, it] of items.entries()) {
     out.push({ index: i, agent: it ? it.agent : null, pluginId: it ? it.pluginId : null, name: it ? it.name : null, market: it ? it.market : null,
-      repo: it ? it.repo : null, on: it ? it.on : null, hooks: it ? it.hooks : [], why: it ? it.why : 'Entrée invalide dans la sauvegarde.',
+      repo: it ? it.repo : null, on: it ? it.on : null, hooks: it ? it.hooks : [], why: it ? it.why : T('Entrée invalide dans la sauvegarde.'),
       status: await pluginStatus(it, st, env, findImpl) });
   }
   return out;
@@ -360,11 +361,11 @@ export async function restoreConfigBackup(opts = {}) {
   const want = PARTS.filter((p) => asked.includes(p) && meta.parts[p]);
   const out = { settings: null, skills: null, mcp: null, plugins: null, backups: [], warnings: [] };
   // Chaque partie à part : un échec est noté dans son bilan, les autres parties continuent.
-  const why = (e) => (e && e.code ? e.message : 'Erreur inattendue : ' + fsMessage(e) + '.');
+  const why = (e) => (e && e.code ? e.message : T('Erreur inattendue : {0}.', fsMessage(e)));
   let idMap = {};
   if (want.includes('settings')) {
     try { const s = await restoreSettings(home, dir, conflict); out.settings = s.report; idMap = s.idMap; }
-    catch (e) { out.settings = { added: [], same: [], skipped: [{ name: 'Réglages', reason: why(e) }], hidden: 0, targets: 0 }; }
+    catch (e) { out.settings = { added: [], same: [], skipped: [{ name: T('Réglages'), reason: why(e) }], hidden: 0, targets: 0 }; }
   } else {
     // Réglages non restaurés : un agent ajouté à la main n'est repris que s'il existe déjà ici, sur le même dossier.
     idMap = await sameCustom(home, cleanSettings(await readJson(path.join(dir, 'settings.json'), null))).catch(() => ({}));
@@ -384,10 +385,10 @@ export async function restoreConfigBackup(opts = {}) {
       out.mcp = await restoreMcpItems(home, items, m, { conflict, onlyDetected: true, oneBackup: true });
       out.backups.push(...out.mcp.backups);
       out.warnings.push(...out.mcp.warnings);
-    } catch (e) { out.mcp = { applied: [], skipped: [], failed: [{ name: 'Serveurs MCP', agent: null, message: why(e) }], backups: [], warnings: [] }; }
+    } catch (e) { out.mcp = { applied: [], skipped: [], failed: [{ name: T('Serveurs MCP'), agent: null, message: why(e) }], backups: [], warnings: [] }; }
   }
   if (want.includes('plugins')) {
-    try { out.plugins = await listPlugins(home, dir, opts); } catch (e) { out.plugins = []; out.warnings.push('Plugins : ' + why(e)); }
+    try { out.plugins = await listPlugins(home, dir, opts); } catch (e) { out.plugins = []; out.warnings.push(T('Plugins : {0}', why(e))); }
   }
   return out;
 }
@@ -481,33 +482,33 @@ export function reinstallPlan(it, known = []) {
     return { bin: 'codex', steps };
   }
   if (it.agent === 'gemini-cli') {
-    if (!it.repo) throw fail('UNSUPPORTED', 'Source de l’extension inconnue.');
+    if (!it.repo) throw fail('UNSUPPORTED', T('Source de l’extension inconnue.'));
     steps.push({ args: ['extensions', 'install', 'https://github.com/' + it.repo, ...(it.ref ? ['--ref', it.ref] : []), '--consent'] });
     if (it.on === false) steps.push({ args: ['extensions', 'disable', it.pluginId, '--scope', 'user'] });
     return { bin: 'gemini', steps };
   }
   if (it.agent === 'github-copilot' && builtin(it.agent, it.market)) return { bin: 'copilot', steps: [{ args: ['plugin', 'install', it.pluginId] }] };
-  throw fail('UNSUPPORTED', PLUGIN_AGENTS[it.agent] + ' ne sait pas réinstaller ce plugin.');
+  throw fail('UNSUPPORTED', T('{0} ne sait pas réinstaller ce plugin.', PLUGIN_AGENTS[it.agent]));
 }
 
 // Réinstalle un plugin de la recette (index), par le CLI de son agent. Rend { status, message, done: [commandes] }.
 // La place de marché citée n'est ajoutée que si son nom manque ; son nom est vérifié après l'ajout.
 export async function restoreConfigPlugin(opts = {}) {
   const home = homeOf(opts);
-  if ((opts.env || process.env).SA_PLUGIN_CLI === 'off') throw fail('UNSUPPORTED', 'Les commandes des agents sont coupées (SA_PLUGIN_CLI=off).');
+  if ((opts.env || process.env).SA_PLUGIN_CLI === 'off') throw fail('UNSUPPORTED', T('Les commandes des agents sont coupées (SA_PLUGIN_CLI=off).'));
   const { dir } = await loadConfigBackup(home, opts.id);
   const items = await readPlugins(dir);
-  if (!Number.isSafeInteger(opts.index) || opts.index < 0 || opts.index >= items.length) throw fail('NOT_FOUND', 'Plugin absent de la sauvegarde.');
+  if (!Number.isSafeInteger(opts.index) || opts.index < 0 || opts.index >= items.length) throw fail('NOT_FOUND', T('Plugin absent de la sauvegarde.'));
   const it = items[opts.index];
-  if (!it) throw fail('BAD_NAME', 'Entrée de plugin invalide dans la sauvegarde : rien n’a été lancé.');
+  if (!it) throw fail('BAD_NAME', T('Entrée de plugin invalide dans la sauvegarde : rien n’a été lancé.'));
   const env = childEnv(home);
   const findImpl = opts.findBin || findBin;
   const status = await pluginStatus(it, await pluginState({ home }), env, findImpl);
-  if (status === 'installed') return { status: 'skipped', message: 'Déjà installé.', done: [] };
-  if (status === 'manual') return { status: 'manual', message: it.why || 'À réinstaller à la main.', done: [] };
+  if (status === 'installed') return { status: 'skipped', message: T('Déjà installé.'), done: [] };
+  if (status === 'manual') return { status: 'manual', message: it.why || T('À réinstaller à la main.'), done: [] };
   const plan = reinstallPlan(it, await marketNames(home, it.agent));
   const bin = findImpl(plan.bin, env);
-  if (!bin) throw fail('UNSUPPORTED', 'Commande « ' + plan.bin + ' » introuvable : installez ' + PLUGIN_AGENTS[it.agent] + ' d’abord.');
+  if (!bin) throw fail('UNSUPPORTED', T('Commande « {0} » introuvable : installez {1} d’abord.', plan.bin, PLUGIN_AGENTS[it.agent]));
   const done = [];
   const before = await marketNames(home, it.agent);
   for (const step of plan.steps) {
@@ -515,7 +516,7 @@ export async function restoreConfigPlugin(opts = {}) {
     if (r.code !== 0) {
       console.error('[plugins] ' + plan.bin + ' ' + step.args.join(' ') + ' : ' + r.out.slice(-2000));
       const line = r.out.split('\n').map((l) => l.trim()).filter(Boolean).pop() || 'code ' + r.code;
-      throw fail('CLI_FAILED', PLUGIN_AGENTS[it.agent] + ' a refusé : ' + line.slice(0, 200), { done });
+      throw fail('CLI_FAILED', T('{0} a refusé : {1}', PLUGIN_AGENTS[it.agent], line.slice(0, 200)), { done });
     }
     done.push(plan.bin + ' ' + step.args.join(' '));
     const after = step.market ? await marketNames(home, it.agent) : null;
@@ -524,10 +525,10 @@ export async function restoreConfigPlugin(opts = {}) {
       for (const n of after.filter((x) => !before.includes(x) && MARKET_RE.test(x))) {
         await run(bin, ['plugin', 'marketplace', 'remove', n], { cwd: home, env, timeoutMs: 120000 }).catch(() => null);
       }
-      throw fail('CLI_FAILED', 'La place de marché ajoutée ne s’appelle pas « ' + step.market + ' » : installation arrêtée.', { done });
+      throw fail('CLI_FAILED', T('La place de marché ajoutée ne s’appelle pas « {0} » : installation arrêtée.', step.market), { done });
     }
   }
-  const message = it.agent === 'codex' && it.on === false ? 'Ce plugin était désactivé : désactivez-le dans Codex.' : '';
+  const message = it.agent === 'codex' && it.on === false ? T('Ce plugin était désactivé : désactivez-le dans Codex.') : '';
   return { status: 'installed', message, done };
 }
 
@@ -536,13 +537,13 @@ export async function restoreConfigPlugin(opts = {}) {
 // Chaque partie est vérifiée à nouveau ; seuls les fichiers cités sont gardés ; le résumé est recalculé.
 export async function importConfigFrom(home, root, m) {
   const bad = (msg) => fail('BAD_ARCHIVE', msg);
-  if (!normalizeConfigMeta({ ...m, id: 'x' }, 'x')) throw bad('Archive refusée : manifeste de configuration invalide.');
+  if (!normalizeConfigMeta({ ...m, id: 'x' }, 'x')) throw bad(T('Archive refusée : manifeste de configuration invalide.'));
   const { checkSkillsMeta, stageSkills } = await import('./archive.mjs');
   const readSmall = async (f) => {
     const st = await fs.lstat(f).catch(() => null);
     if (!st) return undefined;
-    if (!st.isFile() || st.size > 4 * 1024 * 1024) throw bad('Archive refusée : ' + path.basename(f) + ' trop gros ou invalide.');
-    try { return JSON.parse(await fs.readFile(f, 'utf8')); } catch { throw bad('Archive refusée : ' + path.basename(f) + ' illisible.'); }
+    if (!st.isFile() || st.size > 4 * 1024 * 1024) throw bad(T('Archive refusée : {0} trop gros ou invalide.', path.basename(f)));
+    try { return JSON.parse(await fs.readFile(f, 'utf8')); } catch { throw bad(T('Archive refusée : {0} illisible.', path.basename(f))); }
   };
   const { id, dir } = await reserveDir(home, 'configuration');
   const parts = {}, warnings = [];
@@ -551,7 +552,7 @@ export async function importConfigFrom(home, root, m) {
     if (settings !== undefined) {
       const data = cleanSettings(settings);
       await writeJsonAtomic(path.join(dir, 'settings.json'), data);
-      for (const c of data.custom) warnings.push('L’agent ajouté à la main ' + c.name + ' utilise le dossier ' + c.dir + '.');
+      for (const c of data.custom) warnings.push(T('L’agent ajouté à la main {0} utilise le dossier {1}.', c.name, c.dir));
       parts.settings = settingsSummary(data);
     }
     const sm = await readSmall(path.join(root, 'skills', 'meta.json'));
@@ -560,16 +561,16 @@ export async function importConfigFrom(home, root, m) {
       await fs.mkdir(path.join(dir, 'skills'));
       const r = await stageSkills(path.join(root, 'skills'), man, path.join(dir, 'skills'));
       warnings.push(...r.warnings);
-      await writeJsonAtomic(path.join(dir, 'skills', 'meta.json'), { version: 2, id, label: 'Skills', note: '', origin: 'import', at: new Date().toISOString(), size: await sizeOf(path.join(dir, 'skills')), items: r.items });
+      await writeJsonAtomic(path.join(dir, 'skills', 'meta.json'), { version: 2, id, label: T('Skills'), note: '', origin: 'import', at: new Date().toISOString(), size: await sizeOf(path.join(dir, 'skills')), items: r.items });
       parts.skills = { count: r.items.length, names: r.items.map((i) => i.name), agents: [...new Set(r.items.flatMap((i) => [...i.agents, ...i.places.map((p) => p.agent)]))] };
     }
     const mm = await readSmall(path.join(root, 'mcp', 'meta.json'));
     if (mm !== undefined) {
-      if (!isObj(mm)) throw bad('Archive refusée : mcp/meta.json invalide.');
+      if (!isObj(mm)) throw bad(T('Archive refusée : mcp/meta.json invalide.'));
       const r = await checkMcpImport(path.join(root, 'mcp'), mm);
       warnings.push(...r.warnings);
       await fs.mkdir(path.join(dir, 'mcp'));
-      await writeMcpPart(path.join(dir, 'mcp'), id, r.items, { label: 'Serveurs MCP' });
+      await writeMcpPart(path.join(dir, 'mcp'), id, r.items, { label: T('Serveurs MCP') });
       parts.mcp = { count: r.items.length, secrets: r.items.some((i) => i.secrets === 'kept') ? 'kept' : 'vars', vars: [...new Set(r.items.flatMap((i) => i.vars))],
         agents: [...new Set(r.items.flatMap((i) => i.places.map((p) => p.agent)))] };
     }
@@ -577,15 +578,15 @@ export async function importConfigFrom(home, root, m) {
     if (pl !== undefined) {
       const list = isObj(pl) && Array.isArray(pl.items) ? pl.items.slice(0, 500) : [];
       const items = list.map(cleanPlugin).filter(Boolean);
-      if (list.length > items.length) warnings.push((list.length - items.length) + ' plugin(s) de l’archive ignoré(s) : entrée invalide.');
+      if (list.length > items.length) warnings.push(T('{0} plugin(s) de l’archive ignoré(s) : entrée invalide.', list.length - items.length));
       for (const i of items) {
-        if (i.how === 'auto' && i.repo) warnings.push('Le plugin ' + i.name + ' (' + PLUGIN_AGENTS[i.agent] + ') sera réinstallé depuis github.com/' + i.repo + '. Vérifiez que vous faites confiance à cette source.');
-        if (i.hooks.length) warnings.push('Le plugin ' + i.name + ' a des hooks (' + i.hooks.join(', ') + ') : ils lancent des commandes sans que vous les appeliez.');
+        if (i.how === 'auto' && i.repo) warnings.push(T('Le plugin {0} ({1}) sera réinstallé depuis github.com/{2}. Vérifiez que vous faites confiance à cette source.', i.name, PLUGIN_AGENTS[i.agent], i.repo));
+        if (i.hooks.length) warnings.push(T('Le plugin {0} a des hooks ({1}) : ils lancent des commandes sans que vous les appeliez.', i.name, i.hooks.join(', ')));
       }
       await writeJsonAtomic(path.join(dir, 'plugins.json'), { version: 1, items });
       parts.plugins = pluginSummary(items);
     }
-    if (!Object.keys(parts).length) throw bad('Archive refusée : aucune partie de configuration.');
+    if (!Object.keys(parts).length) throw bad(T('Archive refusée : aucune partie de configuration.'));
     const label = typeof m.label === 'string' && m.label.trim() && !CTRL.test(m.label) ? m.label.trim().slice(0, 80) : '';
     const note = typeof m.note === 'string' ? m.note.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').slice(0, 500) : '';
     const meta = { version: 2, kind: CONFIG_KIND, id, label, note, origin: 'import', at: new Date().toISOString(), size: await sizeOf(dir), parts };

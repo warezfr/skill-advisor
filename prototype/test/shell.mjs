@@ -380,7 +380,7 @@ function makeWin(o = {}) {
   if (o.live) win.SA_LIVE = o.live;
   const ctx = vm.createContext(win);
   vm.runInContext(STUB, ctx, { filename: 'stub-data.js' });
-  for (const f of (o.live ? ['live.js', 'core.js'] : ['core.js']).concat(o.extra || [])) vm.runInContext(read(f), ctx, { filename: f });
+  for (const f of ['i18n.js', 'en.js'].concat(o.live ? ['live.js', 'core.js'] : ['core.js']).concat(o.extra || [])) vm.runInContext(read(f), ctx, { filename: f });
   const SA = win.SA;
   const model = Object.assign({ rows: ['a', 'b', 'c'], on: {}, q: '', msg: '', locked: false, mountFocus: '', actions: null, SA: () => SA }, o.model || {});
   const view = testView(model);

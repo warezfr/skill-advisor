@@ -146,7 +146,7 @@ struct ScoreTile: View {
         Text(score.map(String.init) ?? "–").font(.title(size * 0.42)).monospacedDigit().foregroundStyle(Color.ink)
             .frame(width: size, height: size)
             .background(Color.picked, in: .rect(cornerRadius: size * 0.3, style: .continuous))
-            .accessibilityLabel(score.map { "Note \($0) sur 100" } ?? "Sans note")
+            .accessibilityLabel(score.map { tr("Note \($0) sur 100") } ?? tr("Sans note"))
     }
 }
 
@@ -169,7 +169,7 @@ struct SearchField: View {
         .background(fill, in: .capsule)
         .overlay { if focused { Capsule().strokeBorder(Color.accent, lineWidth: 2) } }
         // ⌘F, comme partout sur Mac.
-        .background { Button("Chercher") { focused = true }.keyboardShortcut("f").opacity(0).accessibilityHidden(true) }
+        .background { Button(tr("Chercher")) { focused = true }.keyboardShortcut("f").opacity(0).accessibilityHidden(true) }
     }
 }
 
@@ -347,7 +347,7 @@ struct ScoreBars: View {
         VStack(alignment: .leading, spacing: 9) {
             ForEach(score.parts, id: \.name) { part in
                 VStack(spacing: 4) {
-                    HStack { Text(part.name).font(.body(13)); Spacer(); Text("\(part.value) sur \(part.max)").font(.title(13)).monospacedDigit() }.foregroundStyle(Color.ink)
+                    HStack { Text(part.name).font(.body(13)); Spacer(); Text(tr("\(part.value) sur \(part.max)")).font(.title(13)).monospacedDigit() }.foregroundStyle(Color.ink)
                     Capsule().fill(Color.soft).frame(height: 6).overlay(alignment: .leading) {
                         GeometryReader { g in Capsule().fill(Color(hex: 0x2F7DE0)).frame(width: g.size.width * Double(part.value) / Double(max(part.max, 1))) }
                     }
@@ -374,7 +374,7 @@ struct ConfirmBox: View {
             if let keep { Toggle(keep.label, isOn: keep.value).toggleStyle(.checkbox).font(.body(14)).foregroundStyle(Color.ink) }
             Flow(spacing: 8) {
                 Button(verb, action: confirm).buttonStyle(Pill(danger: destructive))
-                Button("Annuler", action: cancel).buttonStyle(Pill(quiet: true)).keyboardShortcut(.cancelAction)
+                Button(tr("Annuler"), action: cancel).buttonStyle(Pill(quiet: true)).keyboardShortcut(.cancelAction)
             }
         }
         .padding(14)
@@ -399,7 +399,7 @@ struct NoticeView: View {
             if let undo = notice.undo {
                 Button(undo.label) { model.perform(undo.gesture) }.buttonStyle(Pill(quiet: true)).disabled(model.busy != nil)
             }
-            Button("Fermer", systemImage: "xmark") { model.notice = nil }
+            Button(tr("Fermer"), systemImage: "xmark") { model.notice = nil }
                 .labelStyle(.iconOnly).buttonStyle(.plain)
                 .font(.system(size: 12, weight: .bold)).foregroundStyle(Color.inkSoft)
                 .frame(width: 28, height: 28).contentShape(.circle)
@@ -421,7 +421,7 @@ struct FindingList: View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(findings.prefix(6).enumerated()), id: \.offset) { _, f in
                 VStack(alignment: .leading, spacing: 3) {
-                    Text([f.label ?? f.rule, f.file.map { file in f.line.map { "\(file), ligne \($0)" } ?? file }].compactMap { $0 }.joined(separator: " · "))
+                    Text([f.title, f.file.map { file in f.line.map { tr("\(file), ligne \($0)") } ?? file }].compactMap { $0 }.joined(separator: " · "))
                         .font(.title(13)).foregroundStyle(Color.ink).wraps()
                     if let excerpt = f.excerpt, !excerpt.isEmpty {
                         Text(verbatim: excerpt).font(.code()).foregroundStyle(Color.ink).lineLimit(3).textSelection(.enabled)
@@ -491,14 +491,14 @@ enum Panels {
     static func archive() -> URL? {
         let p = NSOpenPanel()
         p.canChooseDirectories = false
-        p.message = "Choisissez une sauvegarde exportée par Skill Advisor (.tgz)."
-        p.prompt = "Importer"
+        p.message = tr("Choisissez une sauvegarde exportée par Skill Advisor (.tgz).")
+        p.prompt = tr("Importer")
         return p.runModal() == .OK ? p.url : nil
     }
     static func save(_ name: String) -> URL? {
         let p = NSSavePanel()
         p.nameFieldStringValue = name
-        p.prompt = "Exporter"
+        p.prompt = tr("Exporter")
         return p.runModal() == .OK ? p.url : nil
     }
     /// Ouvre un fichier de réglages dans l'éditeur habituel, sinon le montre dans le Finder.
@@ -508,12 +508,11 @@ enum Panels {
 }
 
 enum Dates {
-    private static let fr = Locale(identifier: "fr_FR")
     static func day(_ iso: String?) -> String? {
         guard let iso, let d = (try? Date(iso, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true))) ?? (try? Date(iso, strategy: .iso8601)) ?? (try? Date(iso + "T00:00:00Z", strategy: .iso8601)) else { return nil }
         return day(d)
     }
-    static func day(_ d: Date) -> String { d.formatted(.dateTime.day().month(.wide).year().locale(fr)) }
+    static func day(_ d: Date) -> String { d.formatted(.dateTime.day().month(.wide).year().locale(Lang.current.locale)) }
 }
 
-extension Int { var grouped: String { formatted(.number.locale(Locale(identifier: "fr_FR"))) } }
+extension Int { var grouped: String { formatted(.number.locale(Lang.current.locale)) } }

@@ -525,4 +525,17 @@
 
   SA.data.osLabel = { mac: 'macOS', win: 'Windows', linux: 'Linux' };
 
+  /* Langue de l'interface. Le classement lit toujours les textes français (SA.data.fr) : il ne change pas avec la langue. */
+  SA.data.fr = SA.data.goals;
+  if (SA.lang === 'en') {
+    SA.data.fr = JSON.parse(JSON.stringify(SA.data.goals));
+    Object.keys(SA.data.goals).forEach(function (k) {
+      var g = SA.data.goals[k];
+      ['title', 'short', 'hint'].forEach(function (f) { if (g[f]) g[f] = SA.t(g[f]); });
+      g.qs.forEach(function (q) { q.q = SA.t(q.q); q.opts.forEach(function (o) { o[1] = SA.t(o[1]); }); });
+    });
+    SA.data.steps = SA.data.steps.map(function (s) { return SA.t(s); });
+    SA.data.weights.forEach(function (w) { w.label = SA.t(w.label); });
+    SA.data.goalGroups.forEach(function (g) { g.t = SA.t(g.t); });
+  }
 })();

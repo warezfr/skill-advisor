@@ -4,16 +4,16 @@
    Mode réel (SA.live.on) : chaque action passe par SA.live.call, qui remplace l'état, puis la vue se redessine. */
 (function () {
   'use strict';
-  var SA = window.SA = window.SA || {};
+  var SA = window.SA = window.SA || {}, T = SA.t;
   SA.views = SA.views || {};
 
   /* Ordre d'affichage des agents principaux (TOP_AGENTS du contrat). */
   var TOP = [
-    ['claude-code', 'Claude Code'], ['cursor', 'Cursor'], ['codex', 'Codex'], ['github-copilot', 'GitHub Copilot'],
-    ['gemini-cli', 'Gemini CLI'], ['windsurf', 'Windsurf'], ['cline', 'Cline'], ['roo', 'Roo Code'], ['kiro-cli', 'Kiro CLI'],
-    ['zed', 'Zed'], ['opencode', 'OpenCode'], ['goose', 'Goose'], ['amp', 'Amp'], ['antigravity', 'Antigravity'],
-    ['continue', 'Continue'], ['junie', 'Junie'], ['trae', 'Trae'], ['warp', 'Warp'], ['kilo', 'Kilo Code'],
-    ['qwen-code', 'Qwen Code'], ['augment', 'Augment'], ['openhands', 'OpenHands'], ['devin', 'Devin for Terminal'], ['replit', 'Replit']
+    ['claude-code', T('Claude Code')], ['cursor', T('Cursor')], ['codex', T('Codex')], ['github-copilot', 'GitHub Copilot'],
+    ['gemini-cli', T('Gemini CLI')], ['windsurf', T('Windsurf')], ['cline', T('Cline')], ['roo', T('Roo Code')], ['kiro-cli', T('Kiro CLI')],
+    ['zed', T('Zed')], ['opencode', 'OpenCode'], ['goose', T('Goose')], ['amp', T('Amp')], ['antigravity', T('Antigravity')],
+    ['continue', T('Continue')], ['junie', T('Junie')], ['trae', T('Trae')], ['warp', T('Warp')], ['kilo', T('Kilo Code')],
+    ['qwen-code', T('Qwen Code')], ['augment', T('Augment')], ['openhands', 'OpenHands'], ['devin', T('Devin for Terminal')], ['replit', T('Replit')]
   ];
   var RANK = {};
   TOP.forEach(function (t, i) { RANK[t[0]] = i; });
@@ -21,9 +21,9 @@
   var ALIAS = { claude: 'claude-code', gemini: 'gemini-cli', copilot: 'github-copilot' };
   var ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
-  var OSES = [['mac', 'macOS'], ['win', 'Windows'], ['linux', 'Linux']];
-  var FILTERS = [['tous', 'Tous'], ['detectes', 'Détectés'], ['cibles', 'Ciblés'], ['masques', 'Masqués']];
-  var BADGE = { ok: ['ok', 'Installé'], tr: ['tr', 'Traces seulement'], no: ['no', 'Non détecté'] };
+  var OSES = [['mac', 'macOS'], ['win', T('Windows')], ['linux', T('Linux')]];
+  var FILTERS = [['tous', T('Tous')], ['detectes', T('Détectés')], ['cibles', T('Ciblés')], ['masques', T('Masqués')]];
+  var BADGE = { ok: ['ok', T('Installé')], tr: ['tr', T('Traces seulement')], no: ['no', T('Non détecté')] };
   var STEP = 130;
   var LEAD = 420;
   var scan = { token: 0, timers: [] };
@@ -71,7 +71,7 @@
   function mcpOf(id) {
     var m = (SA.data || {}).mcp || {};
     return (m.servers || []).filter(function (s) { return s.ag && s.ag[id]; })
-      .map(function (s) { return s.scope === 'project' ? s.name + ' (projet)' : s.name; })
+      .map(function (s) { return s.scope === 'project' ? T('{0} (projet)', s.name) : s.name; })
       .sort(function (x, y) { return x.localeCompare(y, 'fr', { sensitivity: 'base' }); });
   }
   /* Plugins de l'agent (hors autres projets), lus dans SA.data.plugins. */
@@ -100,10 +100,10 @@
     };
   }
   /* Dossier partagé lu par les agents universels (~/.agents/skills). */
-  function sharedPath() { return '~' + sep() + '.agents' + sep() + 'skills'; }
+  function sharedPath() { return T('~{0}.agents{1}skills', sep(), sep()); }
   /* Mode réel : agents universels détectés, c'est-à-dire les lecteurs du dossier partagé. Ils forment une seule cible. */
   function readers() { return live() ? all().filter(function (a) { return a.universal && a.detected; }) : []; }
-  function namesList(l) { return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1]; }
+  function namesList(l) { return SA.and(l); }
   function nameOf(id) { var a = find(id); return a ? a.name : id; }
   function byName(a, b) { return a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }); }
 
@@ -176,43 +176,41 @@
       var d = l.filter(function (a) { return a.detected; }).length;
       var c = l.filter(function (a) { return a.target; }).length;
       var h = l.filter(function (a) { return a.hidden; }).length;
-      return SA.pl(d, 'agent détecté', 'agents détectés') + ' sur ' + l.length + ' · ' + SA.pl(c, 'cible', 'cibles') + ' · ' + SA.pl(h, 'masqué', 'masqués');
+      return T('{0} sur {1} · {2} · {3}', SA.pl(d, T('agent détecté'), T('agents détectés')), l.length, SA.pl(c, T('cible'), T('cibles')), SA.pl(h, T('masqué'), T('masqués')));
     }
     var n = { ok: 0, tr: 0, no: 0 };
     l.forEach(function (a) { var k = a.custom ? 'ok' : a.st; n[k] = (n[k] || 0) + 1; });
-    t = n.ok + (n.ok > 1 ? ' installés' : ' installé') +
-      ' · ' + n.tr + ' avec traces' +
-      ' · ' + n.no + (n.no > 1 ? ' non détectés' : ' non détecté');
-    if (SA.state.os === 'win') t += ' · 1 instance WSL';
+    t = T('{0} · {1} avec traces · {2}', n.ok + (SA.many(n.ok) ? ' ' + T('installés') : ' ' + T('installé')), n.tr, n.no) + (SA.many(n.no) ? ' ' + T('non détectés') : ' ' + T('non détecté'));
+    if (SA.state.os === 'win') t += ' · ' + T('1 instance WSL');
     return t;
   }
 
   function sigText(a) {
-    if (a.custom) return 'ajouté à la main';
-    if (live()) return !a.detected ? 'aucun signal' : a.universal ? 'lit le dossier partagé' : '';
-    if (!a.sig || !a.sig.length) return 'aucun signal';
+    if (a.custom) return T('ajouté à la main');
+    if (live()) return !a.detected ? T('aucun signal') : a.universal ? T('lit le dossier partagé') : '';
+    if (!a.sig || !a.sig.length) return T('aucun signal');
     var os = SA.state.os;
     return a.sig.map(function (k) {
-      if (k === 'cmd') return 'commande ' + a.cmd;
-      if (k === 'cfg') return 'dossier de configuration';
-      if (k === 'app') return os === 'win' ? 'programme installé' : os === 'linux' ? 'paquet installé' : 'application';
-      if (k === 'ext') return 'extension VS Code';
+      if (k === 'cmd') return T('commande {0}', a.cmd);
+      if (k === 'cfg') return T('dossier de configuration');
+      if (k === 'app') return os === 'win' ? T('programme installé') : os === 'linux' ? T('paquet installé') : T('application');
+      if (k === 'ext') return T('extension VS Code');
       return k;
     }).join(' · ');
   }
   function countText(a) {
-    var sk = a.count == null ? 'nombre de skills inconnu' : a.count ? SA.pl(a.count, 'skill', 'skills') : 'aucun skill';
+    var sk = a.count == null ? T('nombre de skills inconnu') : a.count ? SA.pl(a.count, T('skill'), T('skills')) : T('aucun skill');
     var n = (a.mcp || []).length, k = (a.plugins || []).length;
-    return sk + (n ? ' · ' + SA.pl(n, 'serveur MCP', 'serveurs MCP') : '') + (k ? ' · ' + SA.pl(k, 'plugin', 'plugins') : '');
+    return sk + (n ? ' · ' + SA.pl(n, T('serveur MCP'), T('serveurs MCP')) : '') + (k ? ' · ' + SA.pl(k, T('plugin'), T('plugins')) : '');
   }
   /* Liste en lecture seule des serveurs MCP de l'agent, dans son menu d'actions. */
   function mcpHTML(a) {
     var line = function (t, l) { return l.length ? '<p class="ag-mcp"><span class="ag-mcp-t">' + t + '</span> ' + l.map(function (n) { return '<span class="mono">' + SA.esc(n) + '</span>'; }).join(', ') + '</p>' : ''; };
-    return line('Serveurs MCP', a.mcp || []) + line('Plugins', a.plugins || []);
+    return line(T('Serveurs MCP'), a.mcp || []) + line(T('Plugins'), a.plugins || []);
   }
   function badge(a) {
-    if (a.custom) return ['no', 'Ajouté à la main'];
-    if (live()) return a.detected ? ['ok', 'Détecté'] : ['no', 'Non détecté'];
+    if (a.custom) return ['no', T('Ajouté à la main')];
+    if (live()) return a.detected ? ['ok', T('Détecté')] : ['no', T('Non détecté')];
     return BADGE[a.st] || BADGE.no;
   }
 
@@ -227,12 +225,12 @@
 
   function menuHTML(a) {
     var id = SA.esc(a.id), name = SA.esc(a.name);
-    return '<div class="ag-menu" id="ag-m-' + id + '" role="group" aria-label="Actions pour ' + name + '">' +
+    return '<div class="ag-menu" id="ag-m-' + id + '" role="group" aria-label="' + T('Actions pour {0}', name) + '">' +
       (a.hidden
-        ? '<button type="button" class="btn quiet" data-ag-show="' + id + '" data-fk="show:' + id + '">Afficher</button>'
-        : '<button type="button" class="btn quiet" data-ag-hide="' + id + '" data-fk="hide:' + id + '">Masquer</button>') +
-      '<button type="button" class="btn quiet" data-ag-empty="' + id + '" data-fk="empty:' + id + '"' + (a.count ? '' : ' disabled') + '>Retirer tous ses skills</button>' +
-      (a.custom ? '<button type="button" class="btn quiet" data-ag-remove="' + id + '" data-fk="remove:' + id + '">Retirer l’agent</button>' : '') +
+        ? '<button type="button" class="btn quiet" data-ag-show="' + id + '" data-fk="show:' + id + '">' + T('Afficher') + '</button>'
+        : '<button type="button" class="btn quiet" data-ag-hide="' + id + '" data-fk="hide:' + id + '">' + T('Masquer') + '</button>') +
+      '<button type="button" class="btn quiet" data-ag-empty="' + id + '" data-fk="empty:' + id + '"' + (a.count ? '' : ' disabled') + '>' + T('Retirer tous ses skills') + '</button>' +
+      (a.custom ? '<button type="button" class="btn quiet" data-ag-remove="' + id + '" data-fk="remove:' + id + '">' + T('Retirer l’agent') + '</button>' : '') +
       mcpHTML(a) +
     '</div>';
   }
@@ -240,7 +238,7 @@
   /* Case du produit dans un label : un clic sur le texte coche aussi. */
   function backupBox(id, on) {
     return '<label class="ckl"><button type="button" class="cb" role="checkbox" aria-checked="' + !!on + '" data-ag-backup data-fk="backup:' + id + '">' +
-      SA.icon('check') + '</button><span>Garder une sauvegarde</span></label>';
+      SA.icon('check') + '</button><span>' + T('Garder une sauvegarde') + '</span></label>';
   }
   function confirmHTML(a, c) {
     var id = SA.esc(a.id), name = SA.esc(a.name);
@@ -250,26 +248,26 @@
       /* Lecteurs envoyés par le serveur ; un identifiant que l'écran ne connaît pas n'est pas affiché tel quel. */
       var rd = (c.readers || []).filter(function (x) { return x !== a.id && !!find(x); }).map(nameOf);
       return head +
-        '<p class="ag-cf-t cfm-t" id="ag-cf-t-' + id + '">' + name + ' lit ses skills dans le dossier partagé <span class="mono">' + SA.esc(sharedPath()) + '</span>' +
-          (rd.length ? ', lu aussi par ' + SA.esc(namesList(rd)) : '') + '.</p>' +
-        '<p class="ag-cf-w cfm-w">Skill Advisor peut désinstaller ces skills du dossier partagé. Les liens vers ce dossier partent aussi. Les copies propres des autres agents sont gardées.</p>' +
+        '<p class="ag-cf-t cfm-t" id="ag-cf-t-' + id + '">' + T('{0} lit ses skills dans le dossier partagé', name) + ' <span class="mono">' + SA.esc(sharedPath()) + '</span>' +
+          (rd.length ? T(', lu aussi par {0}', SA.esc(namesList(rd))) : '') + '.</p>' +
+        '<p class="ag-cf-w cfm-w">' + T('Skill Advisor peut désinstaller ces skills du dossier partagé. Les liens vers ce dossier partent aussi. Les copies propres des autres agents sont gardées.') + '</p>' +
         backupBox(id, c.backup !== false) +
-        '<p class="ag-cf-a cfm-a"><button type="button" class="btn danger" data-ag-ok data-fk="ok:' + id + '">Retirer du dossier partagé pour tous ces agents</button>' +
-        '<button type="button" class="btn quiet" data-ag-no data-fk="no:' + id + '">Annuler</button></p></div>';
+        '<p class="ag-cf-a cfm-a"><button type="button" class="btn danger" data-ag-ok data-fk="ok:' + id + '">' + T('Retirer du dossier partagé pour tous ces agents') + '</button>' +
+        '<button type="button" class="btn quiet" data-ag-no data-fk="no:' + id + '">' + T('Annuler') + '</button></p></div>';
     }
     if (c.kind === 'empty') {
       return head +
-        '<p class="ag-cf-t cfm-t" id="ag-cf-t-' + id + '">' + (a.count === 1 ? 'Retirer le skill de ' + name + ' ? L’agent ne le lira plus.'
-          : 'Retirer ' + (a.count ? 'les ' + a.count + ' skills' : 'les skills') + ' de ' + name + ' ? L’agent ne les lira plus.') + '</p>' +
-        (a.universal ? '<p class="ag-cf-w cfm-w">' + name + ' lit le dossier partagé <span class="mono">' + SA.esc(sharedPath()) + '</span>. Si d’autres agents le lisent, Skill Advisor vous le dit avant de retirer quoi que ce soit.</p>' : '') +
+        '<p class="ag-cf-t cfm-t" id="ag-cf-t-' + id + '">' + (a.count === 1 ? T('Retirer le skill de {0} ? L’agent ne le lira plus.', name)
+          : T('Retirer {0} de {1} ? L’agent ne les lira plus.', a.count ? T('les {0} skills', a.count) : T('les skills'), name)) + '</p>' +
+        (a.universal ? '<p class="ag-cf-w cfm-w">' + T('{0} lit le dossier partagé', name) + ' <span class="mono">' + SA.esc(sharedPath()) + '</span>' + T('. Si d’autres agents le lisent, Skill Advisor vous le dit avant de retirer quoi que ce soit.') + '</p>' : '') +
         backupBox(id, c.backup !== false) +
-        '<p class="ag-cf-a cfm-a"><button type="button" class="btn danger" data-ag-ok data-fk="ok:' + id + '">Retirer les skills</button>' +
-        '<button type="button" class="btn quiet" data-ag-no data-fk="no:' + id + '">Annuler</button></p></div>';
+        '<p class="ag-cf-a cfm-a"><button type="button" class="btn danger" data-ag-ok data-fk="ok:' + id + '">' + T('Retirer les skills') + '</button>' +
+        '<button type="button" class="btn quiet" data-ag-no data-fk="no:' + id + '">' + T('Annuler') + '</button></p></div>';
     }
     return head +
-      '<p class="ag-cf-t cfm-t" id="ag-cf-t-' + id + '">Retirer ' + name + ' de la liste ? Skill Advisor n’installera plus rien dans son dossier.</p>' +
-      '<p class="ag-cf-a cfm-a"><button type="button" class="btn danger" data-ag-ok data-fk="ok:' + id + '">Retirer l’agent</button>' +
-      '<button type="button" class="btn quiet" data-ag-no data-fk="no:' + id + '">Annuler</button></p></div>';
+      '<p class="ag-cf-t cfm-t" id="ag-cf-t-' + id + '">' + T('Retirer {0} de la liste ? Skill Advisor n’installera plus rien dans son dossier.', name) + '</p>' +
+      '<p class="ag-cf-a cfm-a"><button type="button" class="btn danger" data-ag-ok data-fk="ok:' + id + '">' + T('Retirer l’agent') + '</button>' +
+      '<button type="button" class="btn quiet" data-ag-no data-fk="no:' + id + '">' + T('Annuler') + '</button></p></div>';
   }
 
   function rowHTML(a, pending) {
@@ -277,17 +275,17 @@
     var b = badge(a), skl = pending ? ' skl' : '';
     var can = a.detected || a.custom;
     var open = ag.menu === a.id, c = ag.confirm && ag.confirm.id === a.id ? ag.confirm : null;
-    var p = a.dir ? shortPath(a.dir) : live() && a.universal ? sharedPath() : 'Aucun dossier';
+    var p = a.dir ? shortPath(a.dir) : live() && a.universal ? sharedPath() : T('Aucun dossier');
     var sig = sigText(a);
     /* Lecteur du dossier partagé : il reçoit les installations par la ligne « Dossier partagé », jamais seul. */
     var sw = live() && a.universal
       ? '<span class="ag-sw-na mut" aria-hidden="true">·</span>'
-      : '<button type="button" class="sw" role="switch" aria-checked="' + (can && a.target) + '" aria-label="Recevoir les installations : ' + name + '" data-fk="sw:' + id + '"' + (can ? '' : ' disabled') + '></button>';
+      : '<button type="button" class="sw" role="switch" aria-checked="' + (can && a.target) + '" aria-label="' + T('Recevoir les installations : {0}', name) + '" data-fk="sw:' + id + '"' + (can ? '' : ' disabled') + '></button>';
     return '<li class="ag-row ag-' + (a.custom ? 'ok' : a.st) + (a.hidden ? ' is-hidden' : '') + '" data-id="' + id + '" data-st>' + sw +
       '<p class="ag-l1"><span class="ag-n">' + name + '</span>' + (sig ? '<span class="ag-sig">' + SA.esc(sig) + '</span>' : '') + '</p>' +
       '<span class="bdg ' + b[0] + skl + '">' + b[1] + '</span>' +
       '<p class="ag-path' + (a.dir ? '' : ' mut') + skl + '"><span class="mono">' + SA.esc(p) + '</span><span class="ag-cnt">' + SA.esc(countText(a)) + '</span></p>' +
-      '<button type="button" class="btn quiet ag-more" data-ag-menu="' + id + '" data-fk="menu:' + id + '" aria-expanded="' + open + '"' + (open ? ' aria-controls="ag-m-' + id + '"' : '') + ' aria-label="Actions pour ' + name + '">Actions</button>' +
+      '<button type="button" class="btn quiet ag-more" data-ag-menu="' + id + '" data-fk="menu:' + id + '" aria-expanded="' + open + '"' + (open ? ' aria-controls="ag-m-' + id + '"' : '') + ' aria-label="' + T('Actions pour {0}', name) + '">' + T('Actions') + '</button>' +
       (open || c ? '<div class="ag-pane">' + (c ? confirmHTML(a, c) : menuHTML(a)) + '</div>' : '') +
     '</li>';
   }
@@ -295,10 +293,10 @@
   function wslHTML(pending) {
     var skl = pending ? ' skl' : '';
     return '<li class="ag-row ag-wsl" data-id="wsl" data-st>' +
-      '<button type="button" class="sw" role="switch" aria-checked="false" aria-label="Recevoir les installations : Claude Code, instance WSL Ubuntu" disabled></button>' +
-      '<p class="ag-l1"><span class="ag-n">Claude Code · WSL Ubuntu</span><span class="ag-sig">Lancez Skill Advisor dans WSL pour y écrire.</span></p>' +
-      '<span class="bdg wsl' + skl + '">Instance WSL</span>' +
-      '<p class="ag-path' + skl + '"><span class="mono">/home/alex/.claude/skills</span></p>' +
+      '<button type="button" class="sw" role="switch" aria-checked="false" aria-label="' + T('Recevoir les installations : Claude Code, instance WSL Ubuntu') + '" disabled></button>' +
+      '<p class="ag-l1"><span class="ag-n">' + T('Claude Code · WSL Ubuntu') + '</span><span class="ag-sig">' + T('Lancez Skill Advisor dans WSL pour y écrire.') + '</span></p>' +
+      '<span class="bdg wsl' + skl + '">' + T('Instance WSL') + '</span>' +
+      '<p class="ag-path' + skl + '"><span class="mono">' + T('/home/alex/.claude/skills') + '</span></p>' +
     '</li>';
   }
 
@@ -312,47 +310,47 @@
     var f = st().f, q = st().q.trim().toLowerCase();
     if (f === 'masques' || (f === 'cibles' && !sharedOn())) return false;
     if (!q) return true;
-    return 'dossier partagé'.indexOf(q) > -1 || 'shared'.indexOf(q) > -1 || rd.some(function (a) { return a.name.toLowerCase().indexOf(q) > -1 || a.id.indexOf(q) > -1; });
+    return T('dossier partagé').indexOf(q) > -1 || 'shared'.indexOf(q) > -1 || rd.some(function (a) { return a.name.toLowerCase().indexOf(q) > -1 || a.id.indexOf(q) > -1; });
   }
   function sharedHTML() {
     var rd = readers();
     if (!rd.length || !sharedKeep(rd)) return '';
     var n = rd.reduce(function (m, a) { return Math.max(m, a.count || 0); }, 0);
-    return '<ul class="ledger ag-list ag-shared" aria-label="Dossier partagé"><li class="ag-row ag-ok" data-id="shared" data-st>' +
-      '<button type="button" class="sw" role="switch" aria-checked="' + sharedOn() + '" aria-label="Recevoir les installations : dossier partagé" data-ag-shared data-fk="sw:shared"></button>' +
-      '<p class="ag-l1"><span class="ag-n">Dossier partagé</span><span class="ag-sig">lu par ' + SA.esc(namesList(rd.map(function (a) { return a.name; }))) + '</span></p>' +
-      '<span class="bdg ok">' + SA.pl(rd.length, 'lecteur', 'lecteurs') + '</span>' +
-      '<p class="ag-path"><span class="mono">' + SA.esc(sharedPath()) + '</span><span class="ag-cnt">' + SA.esc(n ? SA.pl(n, 'skill', 'skills') : 'aucun skill') + '</span></p>' +
+    return '<ul class="ledger ag-list ag-shared" aria-label="' + T('Dossier partagé') + '"><li class="ag-row ag-ok" data-id="shared" data-st>' +
+      '<button type="button" class="sw" role="switch" aria-checked="' + sharedOn() + '" aria-label="' + T('Recevoir les installations : dossier partagé') + '" data-ag-shared data-fk="sw:shared"></button>' +
+      '<p class="ag-l1"><span class="ag-n">' + T('Dossier partagé') + '</span><span class="ag-sig">' + T('lu par {0}', SA.esc(namesList(rd.map(function (a) { return a.name; })))) + '</span></p>' +
+      '<span class="bdg ok">' + SA.pl(rd.length, T('lecteur'), T('lecteurs')) + '</span>' +
+      '<p class="ag-path"><span class="mono">' + SA.esc(sharedPath()) + '</span><span class="ag-cnt">' + SA.esc(n ? SA.pl(n, T('skill'), T('skills')) : T('aucun skill')) + '</span></p>' +
     '</li></ul>';
   }
   /* Libellé visible au-dessus de la colonne des interrupteurs. */
-  function colHead() { return '<p class="ag-colh" aria-hidden="true">Recevoir les installations</p>'; }
+  function colHead() { return '<p class="ag-colh" aria-hidden="true">' + T('Recevoir les installations') + '</p>'; }
 
   function listHTML() {
     var pending = !scanned(), l = list(), f = filtering(), ag = st(), out = '';
     var top = l.top.filter(keep), others = l.others.filter(keep), custom = l.custom.filter(keep);
     var shared = sharedHTML();
     if (!top.length && !others.length && !custom.length && !shared) {
-      return '<p class="sub ag-empty" data-st>Aucun agent ne correspond. Modifiez la recherche ou le filtre.</p>';
+      return '<p class="sub ag-empty" data-st>' + T('Aucun agent ne correspond. Modifiez la recherche ou le filtre.') + '</p>';
     }
     out += colHead() + shared;
     if (top.length || (!live() && SA.state.os === 'win' && !f)) {
-      out += '<ul class="ledger ag-list" aria-label="Agents principaux">' + rows(top, pending) +
+      out += '<ul class="ledger ag-list" aria-label="' + T('Agents principaux') + '">' + rows(top, pending) +
         (!live() && SA.state.os === 'win' && !f ? wslHTML(pending) : '') + '</ul>';
     }
     if (others.length) {
       var open = f || !!ag.open;
       out += '<section class="ag-grp" aria-labelledby="ag-grp-o">' +
         (f
-          ? '<h2 class="ag-grp-h" id="ag-grp-o">Autres agents (' + others.length + ')</h2>'
+          ? '<h2 class="ag-grp-h" id="ag-grp-o">' + T('Autres agents ({0})', others.length) + '</h2>'
           : '<h2 class="ag-grp-h" id="ag-grp-o"><button type="button" class="ag-grp-b" data-ag-others data-fk="others" aria-expanded="' + open + '"' + (open ? ' aria-controls="ag-grp-l"' : '') + '>' +
-            SA.icon('chevron') + '<span>Autres agents (' + others.length + ')</span></button></h2>') +
-        (open ? '<ul class="ledger ag-list" id="ag-grp-l" aria-label="Autres agents">' + rows(others, pending) + '</ul>' : '') +
+            SA.icon('chevron') + '<span>' + T('Autres agents ({0})', others.length) + '</span></button></h2>') +
+        (open ? '<ul class="ledger ag-list" id="ag-grp-l" aria-label="' + T('Autres agents') + '">' + rows(others, pending) + '</ul>' : '') +
       '</section>';
     }
     if (custom.length) {
-      out += '<section class="ag-grp" aria-labelledby="ag-grp-c"><h2 class="ag-grp-h" id="ag-grp-c">Ajoutés à la main (' + custom.length + ')</h2>' +
-        '<ul class="ledger ag-list" aria-label="Agents ajoutés à la main">' + rows(custom, pending) + '</ul></section>';
+      out += '<section class="ag-grp" aria-labelledby="ag-grp-c"><h2 class="ag-grp-h" id="ag-grp-c">' + T('Ajoutés à la main ({0})', custom.length) + '</h2>' +
+        '<ul class="ledger ag-list" aria-label="' + T('Agents ajoutés à la main') + '">' + rows(custom, pending) + '</ul></section>';
     }
     return out;
   }
@@ -360,35 +358,35 @@
   function noneHTML() {
     if (all().some(function (a) { return a.detected && !a.custom; })) return '';
     if (live()) {
-      return '<div class="note note-warn" data-st><p class="note-t">Aucun agent trouvé sur cette machine</p>' +
-        '<p class="sub">Si un agent est installé dans un dossier inhabituel, ajoutez-le à la main ci-dessous.</p></div>';
+      return '<div class="note note-warn" data-st><p class="note-t">' + T('Aucun agent trouvé sur cette machine') + '</p>' +
+        '<p class="sub">' + T('Si un agent est installé dans un dossier inhabituel, ajoutez-le à la main ci-dessous.') + '</p></div>';
     }
-    return '<div class="note note-warn" data-st><p class="note-t">Aucun agent trouvé sur cette machine</p>' +
-      '<p class="sub">Aucun des quatre signaux n’a répondu. Si un agent est installé dans un dossier inhabituel, ajoutez-le à la main ci-dessous. Sinon, installez un agent puis relancez la recherche.</p>' +
-      '<p class="note-a"><button type="button" class="btn" data-ag-rescan>Relancer la recherche</button></p></div>';
+    return '<div class="note note-warn" data-st><p class="note-t">' + T('Aucun agent trouvé sur cette machine') + '</p>' +
+      '<p class="sub">' + T('Aucun des quatre signaux n’a répondu. Si un agent est installé dans un dossier inhabituel, ajoutez-le à la main ci-dessous. Sinon, installez un agent puis relancez la recherche.') + '</p>' +
+      '<p class="note-a"><button type="button" class="btn" data-ag-rescan>' + T('Relancer la recherche') + '</button></p></div>';
   }
 
   function example() {
     var h = home(), s = sep();
-    if (!h) return curOs() === 'win' ? 'C:\\outils\\mon-agent\\skills' : '/opt/mon-agent/skills';
-    return h + s + '.mon-agent' + s + 'skills';
+    if (!h) return curOs() === 'win' ? T('C:\\outils\\mon-agent\\skills') : '/opt/mon-agent/skills';
+    return T('{0}.mon-agent{1}skills', h + s, s);
   }
 
   function formHTML() {
     var s = SA.state, ag = st();
     if (!s.agNew) {
-      return '<p class="sub">Indiquez son nom et le dossier où il lit ses skills : il recevra les installations comme les autres.</p>' +
-        '<p class="ag-new-a"><button type="button" class="btn" data-ag-new data-fk="new">Ajouter un agent</button></p>';
+      return '<p class="sub">' + T('Indiquez son nom et le dossier où il lit ses skills : il recevra les installations comme les autres.') + '</p>' +
+        '<p class="ag-new-a"><button type="button" class="btn" data-ag-new data-fk="new">' + T('Ajouter un agent') + '</button></p>';
     }
     /* Le message d'erreur se place sous le champ fautif. */
     var errP = '<p class="ag-new-err" id="ag-new-err" role="alert">' + SA.esc(ag.err || '') + '</p>';
-    return '<div class="ag-form"><label class="ag-fl" for="ag-new-n">Nom de l’agent</label>' +
-      '<input id="ag-new-n" class="fld" type="text" autocomplete="off" maxlength="60" placeholder="Mon agent" data-fk="n" value="' + SA.esc(ag.nv || '') + '"' + (ag.err && ag.errAt === 'n' ? ' aria-invalid="true" aria-describedby="ag-new-err"' : '') + '>' +
+    return '<div class="ag-form"><label class="ag-fl" for="ag-new-n">' + T('Nom de l’agent') + '</label>' +
+      '<input id="ag-new-n" class="fld" type="text" autocomplete="off" maxlength="60" placeholder="' + T('Mon agent') + '" data-fk="n" value="' + SA.esc(ag.nv || '') + '"' + (ag.err && ag.errAt === 'n' ? ' aria-invalid="true" aria-describedby="ag-new-err"' : '') + '>' +
       (ag.errAt === 'n' ? errP : '') +
-      '<label class="ag-fl" for="ag-new-p">Dossier où il lit ses skills, en chemin complet</label>' +
+      '<label class="ag-fl" for="ag-new-p">' + T('Dossier où il lit ses skills, en chemin complet') + '</label>' +
       '<input id="ag-new-p" class="fld mono" type="text" autocomplete="off" spellcheck="false" placeholder="' + SA.esc(example()) + '" data-fk="p" value="' + SA.esc(ag.dv || '') + '"' + (ag.err && ag.errAt === 'p' ? ' aria-invalid="true" aria-describedby="ag-new-err"' : '') + '>' +
       (ag.errAt === 'n' ? '' : errP) +
-      '<p class="ag-new-a"><button type="button" class="btn primary" data-ag-add data-fk="add"' + (ag.busy ? ' disabled' : '') + '>Ajouter cet agent</button><button type="button" class="btn quiet" data-ag-cancel>Annuler</button></p></div>';
+      '<p class="ag-new-a"><button type="button" class="btn primary" data-ag-add data-fk="add"' + (ag.busy ? ' disabled' : '') + '>' + T('Ajouter cet agent') + '</button><button type="button" class="btn quiet" data-ag-cancel>' + T('Annuler') + '</button></p></div>';
   }
 
   /* ------------------------------------------------------------ actions */
@@ -411,7 +409,7 @@
     o = o || {};
     var ag = st();
     if (ag.busy) return Promise.resolve(false);
-    if (!SA.live || typeof SA.live.call !== 'function') return refuse('Le serveur local ne répond pas. Rechargez la page.', o.focus);
+    if (!SA.live || typeof SA.live.call !== 'function') return refuse(T('Le serveur local ne répond pas. Rechargez la page.'), o.focus);
     ag.busy = true;
     ag.fail = '';
     ag.msg = '';
@@ -425,7 +423,7 @@
       refresh(o.focus);
       return res || true;
     }, function (e) {
-      var a = st(), m = (e && e.message) || 'L’action a échoué. Réessayez.';
+      var a = st(), m = (e && e.message) || T('L’action a échoué. Réessayez.');
       a.busy = false;
       if (o.ko) o.ko(m, e); else a.fail = m;
       refresh(o.koFocus || o.focus);
@@ -441,7 +439,7 @@
     return Promise.resolve(false);
   }
   function okId(id) { return ID_RE.test(String(id)); }
-  var BAD_ID = 'Identifiant d’agent non valide.';
+  var BAD_ID = T('Identifiant d’agent non valide.');
   function done(msg, focus) {
     var ag = st();
     ag.fail = '';
@@ -456,7 +454,7 @@
   function sendTargets(id, on, o) {
     var ids = all().filter(function (x) { return x.target && x.id !== id; }).map(function (x) { return x.id; });
     if (on) ids.push(id);
-    if (!ids.length) return refuse('Gardez au moins un agent qui reçoit les installations.', o.focus);
+    if (!ids.length) return refuse(T('Gardez au moins un agent qui reçoit les installations.'), o.focus);
     if (!ids.every(okId)) return refuse(BAD_ID, o.focus);
     return run('POST', '/api/agents/targets', { ids: ids }, { focus: o.focus, ok: function () { st().msg = o.msg; }, ko: o.ko });
   }
@@ -468,8 +466,8 @@
     on = !!on;
     var keep = all().filter(function (x) { return x.target && ids.indexOf(x.id) < 0; }).map(function (x) { return x.id; });
     var next = on ? keep.concat(ids) : keep;
-    var msg = on ? 'Le dossier partagé recevra les installations.' : 'Le dossier partagé ne recevra plus les installations.';
-    if (!next.length) return refuse('Gardez au moins un agent qui reçoit les installations.', 'sw:shared');
+    var msg = on ? T('Le dossier partagé recevra les installations.') : T('Le dossier partagé ne recevra plus les installations.');
+    if (!next.length) return refuse(T('Gardez au moins un agent qui reçoit les installations.'), 'sw:shared');
     if (!next.every(okId)) return refuse(BAD_ID, 'sw:shared');
     return run('POST', '/api/agents/targets', { ids: next }, { focus: 'sw:shared', ok: function () { st().msg = msg; } });
   }
@@ -479,7 +477,7 @@
     if (!a || !(a.detected || a.custom)) return Promise.resolve(false);
     if (live() && a.universal) return targetShared(on);
     on = !!on;
-    var msg = a.name + (on ? ' recevra les installations.' : ' ne recevra plus les installations.');
+    var msg = a.name + (on ? ' ' + T('recevra les installations.') : ' ' + T('ne recevra plus les installations.'));
     if (live()) return sendTargets(id, on, { focus: 'sw:' + id, msg: msg });
     SA.state.agents = SA.state.agents || {};
     SA.state.agents[id] = on;
@@ -490,7 +488,7 @@
     var a = find(id), ag = st();
     if (!a) return Promise.resolve(false);
     ag.menu = null;
-    var msg = hide ? a.name + ' est masqué. Le filtre Masqués le montre.' : a.name + ' est de nouveau affiché.';
+    var msg = hide ? T('{0} est masqué. Le filtre Masqués le montre.', a.name) : T('{0} est de nouveau affiché.', a.name);
     if (live()) {
       if (!okId(id)) return refuse(BAD_ID, 'menu:' + id);
       return run('POST', '/api/agents/' + (hide ? 'hide' : 'show'), { id: id }, {
@@ -541,7 +539,7 @@
   }
 
   function removedText(n, name) {
-    return (n ? SA.pl(n, 'skill retiré', 'skills retirés') : 'Aucun skill retiré') + ' de ' + name + '.';
+    return T('{0} de {1}.', n ? SA.pl(n, T('skill retiré'), T('skills retirés')) : T('Aucun skill retiré'), name);
   }
 
   function confirm() {
@@ -558,7 +556,7 @@
           focus: 'menu:' + a.id,
           ok: function (res) {
             var n = (res.removed || []).length;
-            st().msg = removedText(n, a.name) + (n && backup ? ' Une sauvegarde est gardée.' : '');
+            st().msg = removedText(n, a.name) + (n && backup ? ' ' + T('Une sauvegarde est gardée.') : '');
             st().fail = failText(res.failed);
           },
           /* Refus SHARED : la question nomme les lecteurs du dossier et propose de le vider pour tous. */
@@ -575,7 +573,7 @@
         });
       }
       var n = emptyDemo(a, backup);
-      return done(removedText(n, a.name) + (n && backup ? ' Une sauvegarde est gardée.' : ''), 'menu:' + a.id);
+      return done(removedText(n, a.name) + (n && backup ? ' ' + T('Une sauvegarde est gardée.') : ''), 'menu:' + a.id);
     }
     if (c.kind === 'shared') return emptyShared(a, c.backup !== false);
     if (c.kind === 'remove') {
@@ -583,14 +581,14 @@
       if (live()) {
         if (!okId(a.id)) return refuse(BAD_ID, 'menu:' + a.id);
         return run('DELETE', '/api/agents/custom/' + encodeURIComponent(a.id), undefined, {
-          focus: 'q', ok: function () { st().msg = a.name + ' est retiré de la liste.'; }
+          focus: 'q', ok: function () { st().msg = T('{0} est retiré de la liste.', a.name); }
         });
       }
       var s = SA.state;
       s.custom = (s.custom || []).filter(function (x) { return x.id !== a.id; });
       if (s.agents) delete s.agents[a.id];
       delete ag.hidden[a.id];
-      return done(a.name + ' est retiré de la liste.', 'q');
+      return done(T('{0} est retiré de la liste.', a.name), 'q');
     }
     refresh();
     return Promise.resolve(false);
@@ -599,7 +597,7 @@
   /* Échecs nommés, avec la raison donnée par le serveur. */
   function failText(list) {
     return (Array.isArray(list) ? list : []).filter(function (f) { return f && typeof f === 'object'; })
-      .map(function (f) { return (f.name ? f.name + ' : ' : '') + (f.message || 'échec.'); }).join(' ');
+      .map(function (f) { return (f.name ? f.name + T(' : ') : '') + (f.message || T('échec.')); }).join(' ');
   }
   /* Skills du dossier partagé, d'après Mes skills : noms de dossier des lignes globales que ce lecteur voit. */
   function sharedSkills(id) {
@@ -613,13 +611,13 @@
   }
   function emptyShared(a, backup) {
     var names = sharedSkills(a.id);
-    if (!names.length) return refuse('Skill Advisor ne trouve aucun skill de ' + a.name + ' dans Mes skills. Actualisez la page.', 'menu:' + a.id);
+    if (!names.length) return refuse(T('Skill Advisor ne trouve aucun skill de {0} dans Mes skills. Actualisez la page.', a.name), 'menu:' + a.id);
     /* agents: ['shared'] : le moteur ne retire que le dossier partagé et les liens qui y mènent ; les copies propres restent. */
     return run('POST', '/api/skills/remove', { names: names, agents: ['shared'], backup: backup }, {
       focus: 'menu:' + a.id,
       ok: function (res) {
         var n = (res.removed || []).length;
-        st().msg = (n ? SA.pl(n, 'skill retiré', 'skills retirés') : 'Aucun skill retiré') + ' du dossier partagé.' + (n && backup ? ' Une sauvegarde est gardée.' : '');
+        st().msg = T('{0} du dossier partagé.{1}', n ? SA.pl(n, T('skill retiré'), T('skills retirés')) : T('Aucun skill retiré'), n && backup ? ' ' + T('Une sauvegarde est gardée.') : '');
         st().fail = failText(res.failed);
       }
     });
@@ -631,15 +629,15 @@
   }
   /* Retourne le message d'erreur et le champ concerné, ou null. */
   function validate(name, dir) {
-    if (!name) return ['Indiquez le nom de l’agent.', 'n'];
-    if (name.length > 60) return ['Le nom doit faire 60 caractères au plus.', 'n'];
-    if (/[\u0000-\u001f\u007f<>]/.test(name)) return ['Le nom contient un caractère non permis.', 'n'];
+    if (!name) return [T('Indiquez le nom de l’agent.'), 'n'];
+    if (name.length > 60) return [T('Le nom doit faire 60 caractères au plus.'), 'n'];
+    if (/[\u0000-\u001f\u007f<>]/.test(name)) return [T('Le nom contient un caractère non permis.'), 'n'];
     var low = name.toLowerCase();
-    if (all().some(function (a) { return a.name.toLowerCase() === low; })) return ['Un agent porte déjà ce nom. Choisissez-en un autre.', 'n'];
-    if (!dir) return ['Indiquez le dossier où l’agent lit ses skills.', 'p'];
-    if (/[\u0000-\u001f\u007f]/.test(dir)) return ['Le dossier contient un caractère non permis.', 'p'];
-    if (!absolute(dir)) return ['Indiquez un chemin complet, par exemple ' + example() + '.', 'p'];
-    if (dir.split(/[\\/]+/).indexOf('..') > -1) return ['Le chemin ne doit pas contenir « .. ».', 'p'];
+    if (all().some(function (a) { return a.name.toLowerCase() === low; })) return [T('Un agent porte déjà ce nom. Choisissez-en un autre.'), 'n'];
+    if (!dir) return [T('Indiquez le dossier où l’agent lit ses skills.'), 'p'];
+    if (/[\u0000-\u001f\u007f]/.test(dir)) return [T('Le dossier contient un caractère non permis.'), 'p'];
+    if (!absolute(dir)) return [T('Indiquez un chemin complet, par exemple {0}.', example()), 'p'];
+    if (dir.split(/[\\/]+/).indexOf('..') > -1) return [T('Le chemin ne doit pas contenir « .. ».'), 'p'];
     return null;
   }
 
@@ -662,7 +660,7 @@
     }
     ag.err = '';
     ag.errAt = '';
-    var msg = name + ' est ajouté. Il recevra les installations.';
+    var msg = T('{0} est ajouté. Il recevra les installations.', name);
     function closeForm() {
       var a = st();
       SA.state.agNew = false;
@@ -679,7 +677,7 @@
         if (!a || a.target) return res;
         return sendTargets(id, true, {
           focus: 'new', msg: msg,
-          ko: function (m) { st().fail = name + ' est ajouté, mais ne reçoit pas encore les installations. ' + m; }
+          ko: function (m) { st().fail = T('{0} est ajouté, mais ne reçoit pas encore les installations. {1}', name, m); }
         }).then(function () { return res; });
       });
     }
@@ -733,7 +731,7 @@
   function setStatus(root) {
     var status = root.querySelector('.ag-status');
     if (!status) return;
-    status.textContent = scanned() ? summary() : 'Recherche des agents…';
+    status.textContent = scanned() ? summary() : T('Recherche des agents…');
     status.classList.toggle('is-busy', !scanned());
   }
 
@@ -748,7 +746,7 @@
       setStatus(root);
       return;
     }
-    if (status) { status.textContent = 'Recherche des agents…'; status.classList.add('is-busy'); }
+    if (status) { status.textContent = T('Recherche des agents…'); status.classList.add('is-busy'); }
     function finish() {
       SA.state.scanned[os] = true;
       setStatus(root);
@@ -832,45 +830,45 @@
       var projet = s.scope === 'projet';
       var pending = !scanned();
       return '<div class="ag-mgr">' +
-        '<p class="eye" data-st>Agents</p>' +
-        SA.h1(lv ? 'Agents de cette machine' : 'Agents trouvés sur cette machine') +
+        '<p class="eye" data-st>' + T('Agents') + '</p>' +
+        SA.h1(lv ? T('Agents de cette machine') : T('Agents trouvés sur cette machine')) +
         '<p class="lede" data-st>' + (lv
-          ? 'Skill Advisor connaît ' + SA.pl(all().length, 'agent', 'agents') + '. Activez « Recevoir les installations » pour ceux qui doivent recevoir les skills.'
-          : 'Quatre signaux sont examinés : dossier de configuration, commande, application installée, extension d’éditeur. Activez « Recevoir les installations » pour les agents qui doivent recevoir les skills.') + '</p>' +
+          ? T('Skill Advisor connaît {0}. Activez « Recevoir les installations » pour ceux qui doivent recevoir les skills.', SA.pl(all().length, T('agent'), T('agents')))
+          : T('Quatre signaux sont examinés : dossier de configuration, commande, application installée, extension d’éditeur. Activez « Recevoir les installations » pour les agents qui doivent recevoir les skills.')) + '</p>' +
         noneHTML() +
         '<div class="ag-tools" data-st>' +
           (lv
-            ? '<p class="ag-sys"><span class="ag-lbl">Système</span><span class="mono">' + SA.esc(osLabel()) + '</span></p>'
-            : '<span class="ag-lbl" aria-hidden="true">Aperçu du système</span><div class="ag-os">' + segHTML('Aperçu du système', OSES, s.os, 'data-os') + '</div>') +
+            ? '<p class="ag-sys"><span class="ag-lbl">' + T('Système') + '</span><span class="mono">' + SA.esc(osLabel()) + '</span></p>'
+            : '<span class="ag-lbl" aria-hidden="true">' + T('Aperçu du système') + '</span><div class="ag-os">' + segHTML(T('Aperçu du système'), OSES, s.os, 'data-os') + '</div>') +
         '</div>' +
         '<div class="ag-find" data-st>' +
-          '<label class="vh" for="ag-q">Chercher un agent par nom ou identifiant</label>' +
-          '<input id="ag-q" class="fld ag-q" type="search" autocomplete="off" spellcheck="false" placeholder="Chercher un agent" data-fk="q" value="' + SA.esc(ag.q) + '">' +
-          '<div class="ag-f">' + segHTML('Filtrer les agents', FILTERS.map(function (f) { return [f[0], f[1] + ' <span class="ag-fn">' + fcount(f[0]) + '</span>']; }), ag.f, 'data-ag-f') + '</div>' +
+          '<label class="vh" for="ag-q">' + T('Chercher un agent par nom ou identifiant') + '</label>' +
+          '<input id="ag-q" class="fld ag-q" type="search" autocomplete="off" spellcheck="false" placeholder="' + T('Chercher un agent') + '" data-fk="q" value="' + SA.esc(ag.q) + '">' +
+          '<div class="ag-f">' + segHTML(T('Filtrer les agents'), FILTERS.map(function (f) { return [f[0], f[1] + ' <span class="ag-fn">' + fcount(f[0]) + '</span>']; }), ag.f, 'data-ag-f') + '</div>' +
         '</div>' +
-        '<p class="ag-status mono' + (pending ? ' is-busy' : '') + '" role="status" data-st>' + (pending ? 'Recherche des agents…' : SA.esc(summary())) + '</p>' +
+        '<p class="ag-status mono' + (pending ? ' is-busy' : '') + '" role="status" data-st>' + (pending ? T('Recherche des agents…') : SA.esc(summary())) + '</p>' +
         '<p class="ag-msg" role="status">' + SA.esc(ag.msg || '') + '</p>' +
         '<p class="ag-alert" role="alert">' + SA.esc(ag.fail || '') + '</p>' +
         '<div class="ag-region">' + listHTML() + '</div>' +
         '<dl class="ag-legend" data-st>' + (lv
-          ? '<div><dt>Détecté</dt><dd>L’agent est présent sur cette machine.</dd></div>' +
-            '<div><dt>Non détecté</dt><dd>Aucun signal trouvé, rien ne sera écrit pour cet agent.</dd></div>' +
-            '<div><dt>Masqué</dt><dd>L’agent ne figure plus dans la liste. Le filtre Masqués le montre.</dd></div>'
-          : '<div><dt>Installé</dt><dd>L’agent est présent et son dossier de skills peut recevoir des fichiers.</dd></div>' +
-            '<div><dt>Traces seulement</dt><dd>Un dossier de configuration subsiste, mais l’agent ne semble plus installé.</dd></div>' +
-            '<div><dt>Non détecté</dt><dd>Aucun signal trouvé, rien ne sera écrit pour cet agent.</dd></div>') +
+          ? '<div><dt>' + T('Détecté') + '</dt><dd>' + T('L’agent est présent sur cette machine.') + '</dd></div>' +
+            '<div><dt>' + T('Non détecté') + '</dt><dd>' + T('Aucun signal trouvé, rien ne sera écrit pour cet agent.') + '</dd></div>' +
+            '<div><dt>' + T('Masqué') + '</dt><dd>' + T('L’agent ne figure plus dans la liste. Le filtre Masqués le montre.') + '</dd></div>'
+          : '<div><dt>' + T('Installé') + '</dt><dd>' + T('L’agent est présent et son dossier de skills peut recevoir des fichiers.') + '</dd></div>' +
+            '<div><dt>' + T('Traces seulement') + '</dt><dd>' + T('Un dossier de configuration subsiste, mais l’agent ne semble plus installé.') + '</dd></div>' +
+            '<div><dt>' + T('Non détecté') + '</dt><dd>' + T('Aucun signal trouvé, rien ne sera écrit pour cet agent.') + '</dd></div>') +
         '</dl>' +
         '<section class="ag-new" data-st aria-labelledby="ag-new-t">' +
-          '<h2 class="h2" id="ag-new-t">Un agent manque ?</h2>' + formHTML() +
+          '<h2 class="h2" id="ag-new-t">' + T('Un agent manque ?') + '</h2>' + formHTML() +
         '</section>' +
         '<section class="ag-scope" aria-labelledby="ag-scope-t" data-st>' +
-          '<h2 class="h2" id="ag-scope-t">Portée de l’installation</h2>' +
-          '<div class="ag-scope-seg">' + segHTML('Portée de l’installation', [['global', 'Tous les projets'], ['projet', 'Ce projet seulement']], s.scope, 'data-scope') + '</div>' +
+          '<h2 class="h2" id="ag-scope-t">' + T('Portée de l’installation') + '</h2>' +
+          '<div class="ag-scope-seg">' + segHTML(T('Portée de l’installation'), [['global', T('Tous les projets')], ['projet', T('Ce projet seulement')]], s.scope, 'data-scope') + '</div>' +
           '<div class="fold ag-proj-fold' + (projet ? ' open' : '') + '">' +
             '<div class="fold-in"' + (projet ? '' : ' inert') + '>' +
               /* Mode réel : le dossier gardé par le serveur, ou le champ pour le choisir (même champ qu'à l'installation). */
               (lv && SA.projectField ? SA.projectField('ag')
-                : '<p class="ag-proj"><span class="ag-proj-l">Projet</span><span class="ag-proj-p mono">' + SA.esc(SA.projRoot()) + '</span></p>') +
+                : '<p class="ag-proj"><span class="ag-proj-l">' + T('Projet') + '</span><span class="ag-proj-p mono">' + SA.esc(SA.projRoot()) + '</span></p>') +
             '</div>' +
           '</div>' +
         '</section>' +
@@ -943,7 +941,7 @@
     actions: function () {
       var n = SA.cart.count();
       if (!n) return [];
-      return [{ label: 'Installer ' + SA.pl(n, 'skill', 'skills'), kind: 'primary', kbd: '↵', disabled: SA.agentsOn().length === 0, on: function () { SA.go(4, 1); } }];
+      return [{ label: T('Installer {0}', SA.pl(n, T('skill'), T('skills'))), kind: 'primary', kbd: '↵', disabled: SA.agentsOn().length === 0, on: function () { SA.go(4, 1); } }];
     },
     keys: function () { return false; },
     /* Actions sans DOM, pour les essais et pour les autres écrans. */

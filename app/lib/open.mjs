@@ -5,11 +5,12 @@
 // Aucun fichier : un navigateur en snap (Firefox sous Ubuntu, Chromium) ne lit pas les dossiers cachés du dossier
 // personnel, et un fichier .html peut ouvrir un éditeur sur un poste de développeur.
 import { spawn } from 'node:child_process';
+import { N, T } from './lang.mjs';
 
 // Seule adresse admise : la page de lancement du serveur, avec sa clé.
 const ADDRESS = /^http:\/\/127\.0\.0\.1:\d{1,5}\/start\?k=[0-9a-f]{16}$/;
 
-export const MANUAL = 'Le navigateur ne s’est pas ouvert. Ouvrez l’adresse ci-dessus dans votre navigateur.';
+export const MANUAL = N('Le navigateur ne s’est pas ouvert. Ouvrez l’adresse ci-dessus dans votre navigateur.');
 
 // Un écran est-il là ? Linux sans DISPLAY ni WAYLAND_DISPLAY (SSH, serveur) : non.
 export function hasScreen(platform = process.platform, env = process.env) {
@@ -21,10 +22,10 @@ export function hasScreen(platform = process.platform, env = process.env) {
 export function headlessHelp(url) {
   const port = new URL(url).port;
   return [
-    'Aucun écran détecté : le navigateur ne s’ouvre pas tout seul.',
-    'Sur cette machine, ouvrez l’adresse ci-dessus dans un navigateur.',
-    'Depuis un autre poste, lancez d’abord : ssh -L ' + port + ':127.0.0.1:' + port + ' <cette machine>',
-    'Ouvrez ensuite la même adresse sur cet autre poste.'
+    T('Aucun écran détecté : le navigateur ne s’ouvre pas tout seul.'),
+    T('Sur cette machine, ouvrez l’adresse ci-dessus dans un navigateur.'),
+    T('Depuis un autre poste, lancez d’abord : ssh -L {0}:127.0.0.1:{1}', port, port) + ' <cette machine>',
+    T('Ouvrez ensuite la même adresse sur cet autre poste.')
   ].join('\n');
 }
 
@@ -43,10 +44,10 @@ function launch(cmd, args) {
 // Ouvre la page de lancement dans le navigateur par défaut. Rend { opened }.
 // run(cmd, args) lance la commande ; warn(texte) écrit une aide sur la sortie d'erreur.
 export async function openAddress({ url, platform = process.platform, env = process.env, run = launch, warn = () => {} } = {}) {
-  if (typeof url !== 'string' || !ADDRESS.test(url)) { warn(MANUAL); return { opened: false }; }
+  if (typeof url !== 'string' || !ADDRESS.test(url)) { warn(T(MANUAL)); return { opened: false }; }
   if (!hasScreen(platform, env)) { warn(headlessHelp(url)); return { opened: false }; }
   let told = false;
-  const fail = () => { if (!told) { told = true; warn(MANUAL); } };
+  const fail = () => { if (!told) { told = true; warn(T(MANUAL)); } };
   const [cmd, args] = openerCommand(url, platform);
   try {
     const p = run(cmd, args);

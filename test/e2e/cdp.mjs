@@ -55,10 +55,11 @@ export function findChrome() {
 }
 
 // Lance le navigateur sans fenêtre. profile et downloads : dossiers jetables sous os.tmpdir().
-export async function launch({ chrome, profile, downloads, width = 1440, height = 900 }) {
+// lang : langue du navigateur, que la page suit. Les essais lisent le français ; les machines de CI sont en anglais.
+export async function launch({ chrome, profile, downloads, width = 1440, height = 900, lang = 'fr-FR' }) {
   fs.mkdirSync(profile, { recursive: true });
   const args = ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profile,
-    '--window-size=' + width + ',' + height, '--no-first-run', '--no-default-browser-check', '--disable-sync',
+    '--window-size=' + width + ',' + height, '--accept-lang=' + lang, '--no-first-run', '--no-default-browser-check', '--disable-sync',
     '--disable-background-networking', '--disable-component-update', '--disable-default-apps', '--disable-extensions',
     '--mute-audio', '--password-store=basic', '--use-mock-keychain', '--hide-scrollbars', 'about:blank'];
   // Les machines Linux d'intégration continue refusent le bac à sable de Chrome.

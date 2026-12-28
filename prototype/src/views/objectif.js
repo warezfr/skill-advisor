@@ -1,7 +1,7 @@
 /* Skill Advisor · view objectif (step 1) · owner B */
 (function () {
   'use strict';
-  var SA = window.SA = window.SA || {};
+  var SA = window.SA = window.SA || {}, T = SA.t;
   SA.views = SA.views || {};
 
   // Les 17 objectifs en une seule grille de cases identiques, rangées sous les titres de SA.data.goalGroups.
@@ -20,7 +20,7 @@
     var rest = all.filter(function (id) { return !seen[id]; });
     if (rest.length) {
       if (out.length) out[out.length - 1].ids = out[out.length - 1].ids.concat(rest);
-      else out.push({ t: 'Objectifs', ids: rest });
+      else out.push({ t: T('Objectifs'), ids: rest });
     }
     return out;
   }
@@ -36,7 +36,7 @@
       '<button type="button" class="ob-cell" data-goal="' + SA.esc(id) + '"' + (cur ? ' aria-current="true"' : '') + (KEYS[i] ? ' aria-keyshortcuts="' + KEYS[i] + '"' : '') + '>' +
         '<span class="ob-ci mono">' + num(i) + '</span>' +
         (KEYS[i] ? '<span class="kbd ob-ck" aria-hidden="true">' + KEYS[i] + '</span>' : '') +
-        '<span class="ob-ct">' + SA.esc(g.title) + (cur ? '<span class="tag ob-tag">Choisi</span>' : '') + '</span>' +
+        '<span class="ob-ct">' + SA.esc(g.title) + (cur ? '<span class="tag ob-tag">' + T('Choisi') + '</span>' : '') + '</span>' +
         '<span class="ob-ch">' + SA.esc(g.hint) + '</span>' +
       '</button>' +
     '</li>';
@@ -48,7 +48,7 @@
   function query() { return String(SA.state.scq || ''); }
   /* Moins de deux skills retenus dans la base chargée : le dire avant de choisir. */
   function few(sc) { return sc.picks.filter(function (id) { return !!SA.det(id); }).length < 2; }
-  function fewTag(sc) { return few(sc) ? '<span class="tag sc-few">Peu de skills pour ce sujet</span>' : ''; }
+  function fewTag(sc) { return few(sc) ? '<span class="tag sc-few">' + T('Peu de skills pour ce sujet') + '</span>' : ''; }
   function famTitle(id) {
     var f = SA.scenarios.families.filter(function (x) { return x.id === id; })[0];
     return f ? f.t : '';
@@ -63,17 +63,15 @@
     return '<li class="sc-opt" role="option" id="sc-o-' + i + '" aria-selected="' + (i === at) + '" ' +
       (sc ? 'data-scen="' : 'data-sgoal="') + SA.esc(r.id) + '">' +
       (sc ? body(sc.t, sc.hint, '<span class="sc-side">' + fewTag(sc) + '<span class="mono mut">' + SA.esc(famTitle(sc.fam)) + '</span></span>')
-        : body(g.title, g.hint, '<span class="sc-side"><span class="tag">Objectif</span></span>')) +
+        : body(g.title, g.hint, '<span class="sc-side"><span class="tag">' + T('Objectif') + '</span></span>')) +
       '</li>';
   }
 
   /* Sans résultat : ce qui va s'afficher à la place, et la bibliothèque seulement si elle a quelque chose. */
   function noneHTML(q, near) {
     var n = SA.views.recherche.count(q);
-    return '<p class="sc-none-t">Aucun scénario pour “' + SA.esc(q) + '”. ' +
-      (near ? 'Voici les plus proches.' : 'Choisissez l’objectif le plus proche ci-dessous.') + '</p>' +
-      (n ? '<p><button type="button" class="btn" data-sc-lib>Voir ' + (n > 1 ? 'les ' + SA.nb(n) + ' skills' : SA.nb(n) + ' skill') +
-        ' pour “' + SA.esc(q) + '” dans la bibliothèque</button></p>' : '');
+    return '<p class="sc-none-t">' + T('Aucun scénario pour “{0}”. {1}', SA.esc(q), near ? T('Voici les plus proches.') : T('Choisissez l’objectif le plus proche ci-dessous.')) + '</p>' +
+      (n ? '<p><button type="button" class="btn" data-sc-lib>' + T('Voir {0} pour “{1}” dans la bibliothèque', SA.many(n) ? T('les {0} skills', SA.nb(n)) : T('{0} skill', SA.nb(n)), SA.esc(q)) + '</button></p>' : '');
   }
 
   /* Tout ce qui dépend du texte cherché. `shown` : les résultats, sinon les scénarios les plus proches. */
@@ -85,7 +83,7 @@
       on: !!shown.length,
       shown: shown.length,
       list: shown.map(option).join(''),
-      count: !q ? '' : found.length ? SA.nb(found.length) + (found.length > 1 ? ' résultats' : ' résultat') : 'Aucun résultat',
+      count: !q ? '' : found.length ? SA.nb(found.length) + (SA.many(found.length) ? ' ' + T('résultats') : ' ' + T('résultat')) : T('Aucun résultat'),
       none: q && !found.length ? noneHTML(q, shown.length) : ''
     };
   }
@@ -93,8 +91,8 @@
   /* Aucun agent sur la vraie machine (rien pendant le chargement, ni sur la vue d'exemple) : le dire d'emblée. */
   SA.noAgent = function () {
     if (!(SA.live && SA.live.on && SA.live.loaded) || SA.agents().some(function (a) { return a.st !== 'no'; })) return '';
-    return '<div class="note note-warn" data-st><p class="note-t">Aucun agent trouvé. Installez Claude Code, Cursor ou un autre, puis actualisez.</p>' +
-      '<p class="note-a"><button type="button" class="btn" data-go-route="agents">Ajouter un agent à la main</button></p></div>';
+    return '<div class="note note-warn" data-st><p class="note-t">' + T('Aucun agent trouvé. Installez Claude Code, Cursor ou un autre, puis actualisez.') + '</p>' +
+      '<p class="note-a"><button type="button" class="btn" data-go-route="agents">' + T('Ajouter un agent à la main') + '</button></p></div>';
   };
 
   function active(root) {
@@ -124,7 +122,7 @@
   }
 
   function families() {
-    return '<section class="sc-all" data-st aria-labelledby="sc-all-h"><h2 class="sc-h" id="sc-all-h">Tous les scénarios</h2>' +
+    return '<section class="sc-all" data-st aria-labelledby="sc-all-h"><h2 class="sc-h" id="sc-all-h">' + T('Tous les scénarios') + '</h2>' +
       '<ul class="ledger sc-fams">' + SA.scenarios.families.map(function (f) {
         var l = SA.scenarios.list.filter(function (s) { return s.fam === f.id; });
         return '<li><details class="sc-fam"><summary><span class="sc-chev">' + SA.icon('chevron') + '</span><span class="sc-fam-t">' + SA.esc(f.t) + '</span>' +
@@ -241,17 +239,17 @@
     order: order,
     render: function () {
       var i = 0, n = order().length, v = searchView();
-      return '<p class="eye" data-st>Étape 01 · Objectif</p>' +
-        SA.h1('Que voulez-vous construire ?') +
+      return '<p class="eye" data-st>' + T('Étape 01 · Objectif') + '</p>' +
+        SA.h1(T('Que voulez-vous construire ?')) +
         SA.noAgent() +
-        '<p class="lede" data-st>' + n + ' objectifs, ' + SA.scenarios.list.length + ' scénarios. Cherchez votre projet, ou choisissez l’objectif le plus proche : les skills les mieux notés suivent.</p>' +
-        '<div class="sr-qbox sc-box" data-st><label class="vh" for="sc-q">Chercher un scénario</label>' +
+        '<p class="lede" data-st>' + T('{0} objectifs, {1} scénarios. Cherchez votre projet, ou choisissez l’objectif le plus proche : les skills les mieux notés suivent.', n, SA.scenarios.list.length) + '</p>' +
+        '<div class="sr-qbox sc-box" data-st><label class="vh" for="sc-q">' + T('Chercher un scénario') + '</label>' +
           '<input id="sc-q" class="fld sr-q" type="search" role="combobox" aria-autocomplete="list" aria-controls="sc-list" aria-expanded="' + !!v.shown + '"' +
           (v.shown ? ' aria-activedescendant="sc-o-' + at + '"' : '') +
-          ' placeholder="Cherchez votre projet : landing page, app macOS, boutique…" autocomplete="off" spellcheck="false" value="' + SA.esc(query()) + '"></div>' +
+          ' placeholder="' + T('Cherchez votre projet : landing page, app macOS, boutique…') + '" autocomplete="off" spellcheck="false" value="' + SA.esc(query()) + '"></div>' +
         '<p class="sc-count mono mut" id="sc-count" aria-live="polite">' + v.count + '</p>' +
         '<div class="sc-none" id="sc-none"' + (v.none ? '' : ' hidden') + '>' + v.none + '</div>' +
-        '<ul class="ledger sc-list" id="sc-list" role="listbox" aria-label="Scénarios trouvés"' + (v.shown ? '' : ' hidden') + '>' + v.list + '</ul>' +
+        '<ul class="ledger sc-list" id="sc-list" role="listbox" aria-label="' + T('Scénarios trouvés') + '"' + (v.shown ? '' : ' hidden') + '>' + v.list + '</ul>' +
         '<div id="sc-browse"' + (v.on ? ' hidden' : '') + '>' +
         groups().map(function (g, gi) {
           return '<section class="ob-grp' + (gi === 0 ? ' ob-grp-top' : '') + '" aria-labelledby="ob-gh-' + gi + '" data-st>' +
@@ -261,8 +259,8 @@
         }).join('') +
         families() +
         '</div>' +
-        '<p class="ob-foot" data-st>Skill Advisor tourne sur votre machine. Rien n’est écrit sans votre confirmation.</p>' +
-        '<p class="ob-alt" data-st>Vous savez déjà ce que vous cherchez ? <button type="button" class="lnk" data-go-route="recherche">Ouvrir la recherche</button><span class="kbd" aria-hidden="true">/</span></p>';
+        '<p class="ob-foot" data-st>' + T('Skill Advisor tourne sur votre machine. Rien n’est écrit sans votre confirmation.') + '</p>' +
+        '<p class="ob-alt" data-st>' + T('Vous savez déjà ce que vous cherchez ?') + ' <button type="button" class="lnk" data-go-route="recherche">' + T('Ouvrir la recherche') + '</button><span class="kbd" aria-hidden="true">/</span></p>';
     },
     mount: function (root) {
       cur = root;

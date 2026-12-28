@@ -1,7 +1,7 @@
 /* Skill Advisor · view questions (step 2) · owner B */
 (function () {
   'use strict';
-  var SA = window.SA = window.SA || {};
+  var SA = window.SA = window.SA || {}, T = SA.t;
   SA.views = SA.views || {};
 
   var timer = 0;
@@ -65,7 +65,7 @@
         '<div class="fold-in"' + (open ? '' : ' inert') + '>' +
           '<div class="qs-pad">' +
             '<div class="qs-opts" role="group" aria-label="' + SA.esc(q.q) + '">' + opts + '</div>' +
-            (q.multi ? '<p class="qs-hint">Plusieurs réponses possibles.</p>' : '') +
+            (q.multi ? '<p class="qs-hint">' + T('Plusieurs réponses possibles.') + '</p>' : '') +
           '</div>' +
         '</div>' +
       '</div>' +
@@ -189,8 +189,8 @@
       var qi = firstOpen(list);
       var reach = reachOf(list);
       var sc = SA.scen && SA.scen();
-      return '<p class="eye" data-st>Étape 02 · ' + SA.esc(g.title) + (sc ? ' · Scénario : ' + SA.esc(sc.t) + (SA.reco.dropped(sc, SA.state.answers) ? ' · réponses modifiées' : '') : '') + '</p>' +
-        SA.h('Parlez-nous de votre projet') +
+      return '<p class="eye" data-st>' + T('Étape 02 · {0}', SA.esc(g.title)) + (sc ? ' ' + T('· Scénario : {0}', SA.esc(sc.t)) + (SA.reco.dropped(sc, SA.state.answers) ? ' ' + T('· réponses modifiées') : '') : '') + '</p>' +
+        SA.h(T('Parlez-nous de votre projet')) +
         '<ul class="ledger qs-list">' +
           list.map(function (q, i) { return item(q, i, status(i, list, qi, reach)); }).join('') +
         '</ul>';
@@ -215,8 +215,8 @@
     actions: function () {
       var ok = complete();
       return [
-        { label: 'Retour', kind: 'default', on: function () { SA.go(1, -1); } },
-        { label: 'Voir les recommandations', kind: 'primary', kbd: '↵', disabled: !ok, on: function () { if (complete()) { SA.state.recoShown = 0; SA.go(3, 1); } } }
+        { label: T('Retour'), kind: 'default', on: function () { SA.go(1, -1); } },
+        { label: T('Voir les recommandations'), kind: 'primary', kbd: '↵', disabled: !ok, on: function () { if (complete()) { SA.state.recoShown = 0; SA.go(3, 1); } } }
       ];
     },
     keys: function (e) {

@@ -33,7 +33,7 @@ enum Keep {
 final class Wizard {
     enum Step: Int, CaseIterable {
         case welcome, needs, places, agents, base, summary
-        var name: String { ["Bienvenue", "Le nécessaire", "Vos dossiers", "Vos agents", "La base", "Bilan"][rawValue] }
+        var name: String { [tr("Bienvenue"), tr("Le nécessaire"), tr("Vos dossiers"), tr("Vos agents"), tr("La base"), tr("Bilan")][rawValue] }
     }
     enum Node: Equatable { case looking, found(String), missing(String) }
     enum Git { case looking, found, missing, asked }
@@ -61,7 +61,7 @@ extension AppModel {
             do {
                 let url = try await NodeFinder.find(bundled: Bundle.main.resourceURL?.appending(path: "node/bin/node"))
                 wizard.node = .found((await NodeFinder.version(of: url) ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "v")))
-            } catch { wizard.node = .missing((error as? EngineError)?.message ?? "Node.js est introuvable.") }
+            } catch { wizard.node = .missing((error as? EngineError)?.message ?? tr("Node.js est introuvable.")) }
             wizard.git = await Self.hasGit() ? .found : wizard.git == .asked ? .asked : .missing
         }
     }
@@ -72,12 +72,12 @@ extension AppModel {
         switch wizard.step {
         case .needs:
             guard case .found = wizard.node else { if case .missing = wizard.node { lookAround() }; return }
-            pass("Je démarre le moteur…") { _ = try await self.connect() }
+            pass(tr("Je démarre le moteur…")) { _ = try await self.connect() }
         case .places:
             // Première lecture de la machine : jamais avant cette étape, car elle suit les liens jusqu'aux disques.
-            pass("Je regarde votre machine…") { try await self.readMachine() }
+            pass(tr("Je regarde votre machine…")) { try await self.readMachine() }
         case .agents:
-            pass("Je lis la base…") { self.base = try await self.read { try await $0.base() } }
+            pass(tr("Je lis la base…")) { self.base = try await self.read { try await $0.base() } }
         case .summary: finishWizard()
         case .welcome, .base: move(1)
         }
@@ -93,7 +93,7 @@ extension AppModel {
         guard let wizard else { return }
         wizard.working = text
         Task {
-            do { try await body(); move(1) } catch { wizard.trouble = (error as? EngineError)?.message ?? "Je n’ai pas pu continuer. Réessayez." }
+            do { try await body(); move(1) } catch { wizard.trouble = (error as? EngineError)?.message ?? tr("Je n’ai pas pu continuer. Réessayez.") }
             wizard.working = nil
         }
     }
@@ -148,7 +148,7 @@ extension AppModel {
     func moveToApplications() {
         guard let wizard else { return }
         #if DEBUG
-        wizard.spot = .failed("Version de développement : rien n’est copié dans Applications.")
+        wizard.spot = .failed(tr("Version de développement : rien n’est copié dans Applications."))
         #else
         wizard.spot = .moving
         let from = Bundle.main.bundleURL, to = Self.installed
@@ -157,7 +157,7 @@ extension AppModel {
                 try await Task.detached { try FileManager.default.copyItem(at: from, to: to) }.value
                 _ = try await NSWorkspace.shared.openApplication(at: to, configuration: { $0.createsNewApplicationInstance = true; return $0 }(NSWorkspace.OpenConfiguration()))
                 NSApp.terminate(nil)
-            } catch { wizard.spot = .failed("La copie a échoué. Faites glisser Skill Advisor dans Applications depuis le Finder.") }
+            } catch { wizard.spot = .failed(tr("La copie a échoué. Faites glisser Skill Advisor dans Applications depuis le Finder.")) }
         }
         #endif
     }
@@ -182,7 +182,7 @@ extension AppModel {
             if access == .ok { awaited.remove(path) }
             return access
         } catch {
-            notice = Notice(text: (error as? EngineError)?.message ?? "Je n’ai pas pu vérifier ce dossier.", failed: true)
+            notice = Notice(text: (error as? EngineError)?.message ?? tr("Je n’ai pas pu vérifier ce dossier."), failed: true)
             return nil
         }
     }
@@ -193,7 +193,7 @@ extension AppModel {
             switch await verify(path) {
             case .ok: if wizard == nil { refresh() }
             case .denied: openPrivacy(path)
-            case .absent: notice = Notice(text: "Ce dossier n’est pas là. Branchez le disque, puis réessayez.", failed: true)
+            case .absent: notice = Notice(text: tr("Ce dossier n’est pas là. Branchez le disque, puis réessayez."), failed: true)
             case nil: break
             }
         }
@@ -201,12 +201,12 @@ extension AppModel {
 
     func openPrivacy(_ path: String) {
         awaited.insert(path)
-        if wizard == nil { notice = Notice(text: "macOS garde un refus. Allumez Skill Advisor dans Fichiers et dossiers, puis revenez : je revérifie seul.", failed: true) }
+        if wizard == nil { notice = Notice(text: tr("macOS garde un refus. Allumez Skill Advisor dans Fichiers et dossiers, puis revenez : je revérifie seul."), failed: true) }
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders")!)
     }
 
     func addFolder() {
-        guard let path = Panels.folder("Choisir") else { return }
+        guard let path = Panels.folder(tr("Choisir")) else { return }
         Task { if await verify(Location.trimmed(path)) == .denied { openPrivacy(Location.trimmed(path)) } }
     }
 
@@ -258,7 +258,7 @@ extension AppModel {
     func setBase(daily: Bool? = nil, news: NewsChoice? = nil) {
         Task {
             do { base = try await read { try await $0.setBase(daily: daily, news: news) } } catch {
-                notice = Notice(text: (error as? EngineError)?.message ?? "Ce réglage n’a pas été enregistré.", failed: true)
+                notice = Notice(text: (error as? EngineError)?.message ?? tr("Ce réglage n’a pas été enregistré."), failed: true)
             }
         }
     }

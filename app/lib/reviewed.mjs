@@ -5,6 +5,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { agentMap } from './registry.mjs';
 import { AGENT_RE, checkAgentId, cachedReviewScan, checkFolder, disabledDir, fail, homeOf, isFolderName, lstatOrNull, renameRetry, reviewScan, saDir, safeJoin, sharedDir, statOrNull, writeJsonAtomic } from './util.mjs';
+import { N, T } from './lang.mjs';
 
 export const KINDS = ['risk', 'copy', 'update'];
 export const HASH_RE = /^[0-9a-f]{64}$/;
@@ -46,10 +47,10 @@ async function load(home) {
 
 // Empreinte d'un dossier de skill pour une marque. Lève une erreur claire quand le contenu ne peut pas en porter.
 async function markHash(dir) {
-  if (!(await statOrNull(path.join(dir, 'SKILL.md')))?.isFile()) throw fail('NOT_FOUND', 'Le contenu de ce skill ne peut pas être lu.');
+  if (!(await statOrNull(path.join(dir, 'SKILL.md')))?.isFile()) throw fail('NOT_FOUND', T('Le contenu de ce skill ne peut pas être lu.'));
   const r = await reviewScan(dir);
-  if (!r) throw fail('BAD_INPUT', 'Ce skill est trop gros ou illisible : il ne peut pas être marqué « relu ».');
-  if (r.outward) throw fail('BAD_INPUT', 'Ce skill contient un lien vers un autre dossier, dont le contenu peut changer à votre insu : il ne peut pas être marqué « relu ».');
+  if (!r) throw fail('BAD_INPUT', T('Ce skill est trop gros ou illisible : il ne peut pas être marqué « relu ».'));
+  if (r.outward) throw fail('BAD_INPUT', T('Ce skill contient un lien vers un autre dossier, dont le contenu peut changer à votre insu : il ne peut pas être marqué « relu ».'));
   return r.hash;
 }
 
@@ -72,8 +73,8 @@ export function copyHash(own, common) {
   return own && common ? crypto.createHash('sha256').update(own + '\0' + common).digest('hex') : null;
 }
 
-const CHANGED = 'Le contenu a changé depuis l’affichage. Relisez-le avant de le garder.';
-const AMBIGUOUS = 'Deux skills différents portent ce nom de dossier. Gérez-les depuis Mes skills.';
+const CHANGED = N('Le contenu a changé depuis l’affichage. Relisez-le avant de le garder.');
+const AMBIGUOUS = N('Deux skills différents portent ce nom de dossier. Gérez-les depuis Mes skills.');
 
 // Nom de dossier : nombre de lignes qui le portent.
 function namesOf(rows) {
@@ -104,11 +105,11 @@ async function stale(x, home, rows, dirs) {
 export async function setReviewed(opts = {}) {
   const home = homeOf(opts);
   const { kind, on } = opts;
-  if (!KINDS.includes(kind)) throw fail('BAD_INPUT', 'Le champ kind vaut risk, copy ou update.');
-  if (typeof on !== 'boolean') throw fail('BAD_INPUT', 'Le champ on doit valoir true ou false.');
+  if (!KINDS.includes(kind)) throw fail('BAD_INPUT', T('Le champ kind vaut risk, copy ou update.'));
+  if (typeof on !== 'boolean') throw fail('BAD_INPUT', T('Le champ on doit valoir true ou false.'));
   let name = checkFolder(opts.name);
   const agent = kind === 'copy' ? checkAgentId(opts.agent) : null;
-  if (on && !isHash(opts.hash)) throw fail('BAD_INPUT', 'Le champ hash doit être l’empreinte du contenu affiché.');
+  if (on && !isHash(opts.hash)) throw fail('BAD_INPUT', T('Le champ hash doit être l’empreinte du contenu affiché.'));
   // Import à la demande : inventory.mjs importe ce module.
   const { getState } = await import('./inventory.mjs');
   const state = await getState(opts);
@@ -118,8 +119,8 @@ export async function setReviewed(opts = {}) {
   const global = rows.filter((r) => r.scope === 'global');
   const row = global[0];
   if (!row) {
-    if (rows.length) throw fail('BAD_INPUT', 'Ce skill appartient à un projet. « Relu » vaut seulement pour vos skills personnels.');
-    throw fail('NOT_FOUND', 'Skill introuvable parmi vos skills personnels. Les skills d’un projet ou d’un plugin ne se marquent pas « relu ».');
+    if (rows.length) throw fail('BAD_INPUT', T('Ce skill appartient à un projet. « Relu » vaut seulement pour vos skills personnels.'));
+    throw fail('NOT_FOUND', T('Skill introuvable parmi vos skills personnels. Les skills d’un projet ou d’un plugin ne se marquent pas « relu ».'));
   }
   if (global.length > 1) throw fail('AMBIGUOUS', AMBIGUOUS);
   const personal = state.mine.filter((r) => r.scope === 'global');
@@ -132,14 +133,14 @@ export async function setReviewed(opts = {}) {
     else if (kind === 'risk') {
       const at = [...new Set((row.risks && row.risks.length ? row.risks : [row]).map((x) => x.path))];
       const read = [...new Set(await Promise.all(at.map(markHash)))];
-      if (read.length > 1) throw fail('BAD_INPUT', 'Plusieurs copies différentes de ce skill portent un motif à risque : relire l’une ne couvre pas les autres. Alignez-les ou désinstallez le skill.');
+      if (read.length > 1) throw fail('BAD_INPUT', T('Plusieurs copies différentes de ce skill portent un motif à risque : relire l’une ne couvre pas les autres. Alignez-les ou désinstallez le skill.'));
       entry.hash = read[0];
       if (entry.hash !== opts.hash) throw fail('CHANGED', CHANGED);
     } else {
       const own = dirs.has(agent) ? safeJoin(dirs.get(agent), name) : null;
       const common = safeJoin(sharedDir(home), name);
-      if (!own || !(await lstatOrNull(own)) || !(await lstatOrNull(common))) throw fail('NOT_FOUND', 'Cet agent n’a pas de copie à lui à comparer avec la copie commune de ce skill.');
-      if ((row.risks || []).some((x) => x.agent === agent) && !row.reviewed.risk) throw fail('BAD_INPUT', 'Cette copie porte un motif à risque. Lisez-la et marquez-la « relu », ou alignez-la, avant de la garder.');
+      if (!own || !(await lstatOrNull(own)) || !(await lstatOrNull(common))) throw fail('NOT_FOUND', T('Cet agent n’a pas de copie à lui à comparer avec la copie commune de ce skill.'));
+      if ((row.risks || []).some((x) => x.agent === agent) && !row.reviewed.risk) throw fail('BAD_INPUT', T('Cette copie porte un motif à risque. Lisez-la et marquez-la « relu », ou alignez-la, avant de la garder.'));
       entry.agent = agent;
       entry.hash = await markHash(own);
       entry.shared = await markHash(common);

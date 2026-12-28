@@ -6,6 +6,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { homeOf, readJson, saDir, writePrivate } from './util.mjs';
+import { T } from './lang.mjs';
 
 export const DATA_URL = 'https://raw.githubusercontent.com/warezfr/skill-advisor/catalog-data/';
 // 20 h, pas 24 : ouverte chaque matin à la même heure, l'application lit bien la base du jour.
@@ -31,7 +32,7 @@ export const cachedCatalog = (name, opts = {}) => readCache(homeOf(opts), name);
 
 async function download(url, fetchImpl, timeoutMs) {
   const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(new Error('délai dépassé')), timeoutMs);
+  const timer = setTimeout(() => ac.abort(new Error(T('délai dépassé'))), timeoutMs);
   try {
     const res = await fetchImpl(url, { signal: ac.signal, headers: { accept: 'application/json' } });
     if (!res.ok) throw new Error('HTTP ' + res.status);

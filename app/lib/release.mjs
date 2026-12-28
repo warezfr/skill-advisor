@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readSettings, saveBase } from './settings.mjs';
 import { fail, homeOf, readJson, saDir, writePrivate } from './util.mjs';
+import { T } from './lang.mjs';
 
 export const RELEASES = 'https://github.com/warezfr/skill-advisor/releases';
 export const RELEASE_TTL = 6 * 60 * 60 * 1000;
@@ -51,7 +52,7 @@ const head = (url, opts) => (opts.fetchImpl || fetch)(url, { method: 'HEAD', red
 async function online(opts) {
   const res = await head(RELEASES + '/latest', opts);
   const to = String(res.headers.get('location') || ''), version = to.startsWith(RELEASES + '/tag/v') ? to.slice((RELEASES + '/tag/v').length) : '';
-  if (!VERSION.test(version)) throw new Error('réponse inattendue, HTTP ' + res.status);
+  if (!VERSION.test(version)) throw new Error(T('réponse inattendue, HTTP {0}', res.status));
   // L'empreinte publiée avec le .dmg dit qu'il est là, sans compter comme un téléchargement du .dmg.
   const { status } = await head(dmgUrl(version) + '.sha256', opts);
   if (status !== 404 && !(status >= 200 && status < 400)) throw new Error('HTTP ' + status);
@@ -95,7 +96,7 @@ export async function getRelease(opts = {}) {
 
 // « Plus tard » : cette version n'est plus mise en avant ; la suivante le sera.
 export async function skipRelease(opts = {}) {
-  if (typeof opts.version !== 'string' || !VERSION.test(opts.version)) throw fail('BAD_INPUT', 'Le champ version doit être un numéro de version.');
+  if (typeof opts.version !== 'string' || !VERSION.test(opts.version)) throw fail('BAD_INPUT', T('Le champ version doit être un numéro de version.'));
   await saveBase(homeOf(opts), { skipRelease: opts.version });
   return { ok: true };
 }

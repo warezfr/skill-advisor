@@ -4,18 +4,18 @@
    l'état revient avec la réponse. Toute valeur venue de la machine est échappée avant d'entrer dans le HTML. */
 (function () {
   'use strict';
-  var SA = window.SA = window.SA || {};
+  var SA = window.SA = window.SA || {}, T = SA.t;
   SA.views = SA.views || {};
 
   var NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
   var AGENT = /^[a-z0-9][a-z0-9-]{0,63}$/;
   var MAX = 200 * 1024 * 1024;
   var FILE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,200}\.tar\.gz$/;
-  var LOCAL = 'Il demande l’application locale : lancez Skill Advisor sur votre machine avec ' + (SA.npmStart ? SA.npmStart() : 'npm start') + '. La machine d’exemple ne lit ni n’écrit aucun fichier.';
+  var LOCAL = T('Il demande l’application locale : lancez Skill Advisor sur votre machine avec {0}. La machine d’exemple ne lit ni n’écrit aucun fichier.', SA.npmStart ? SA.npmStart() : 'npm start');
   var REASON = {
-    identical: 'déjà identique',
-    exists: 'existe déjà, la version présente reste',
-    rouge: 'motif à risque, non forcé'
+    identical: T('déjà identique'),
+    exists: T('existe déjà, la version présente reste'),
+    rouge: T('motif à risque, non forcé')
   };
   var esc = function (s) { return SA.esc(s); };
   /* Table sans prototype : un nom de skill comme « constructor » n'y trouve rien d'hérité. */
@@ -41,12 +41,12 @@
     var d = iso ? new Date(iso) : null;
     if (!d || isNaN(d.getTime())) return '';
     var p = function (n) { return (n < 10 ? '0' : '') + n; };
-    return 'le ' + p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' à ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    return T('le {0}/{1}/{2} à {3}:{4}', p(d.getDate()), p(d.getMonth() + 1), d.getFullYear(), p(d.getHours()), p(d.getMinutes()));
   }
   /* Verdicts nommés comme partout : jamais le nom interne. */
   function verdictBdg(v) {
-    if (v === 'rouge') return '<span class="bdg bad">Motif à risque</span>';
-    if (v === 'orange') return '<span class="bdg tr">À regarder</span>';
+    if (v === 'rouge') return '<span class="bdg bad">' + T('Motif à risque') + '</span>';
+    if (v === 'orange') return '<span class="bdg tr">' + T('À regarder') + '</span>';
     return '';
   }
   /* Case à cocher du produit : un bouton role="checkbox" dans un label, le texte coche aussi. */
@@ -56,7 +56,7 @@
   }
   function errText(e) {
     if (e && e.code && e.message) return e.message;
-    return e && e.code ? 'Le serveur local n’a pas répondu.' : 'Réponse inattendue du serveur local. Rechargez la page pour voir l’état réel.';
+    return e && e.code ? T('Le serveur local n’a pas répondu.') : T('Réponse inattendue du serveur local. Rechargez la page pour voir l’état réel.');
   }
 
   /* ------------------------------------------------------------ outils partagés avec Mes skills (démo) */
@@ -80,7 +80,7 @@
     var d = new Date(), items = rows.map(function (r) {
       return { name: r.name, src: r.kind === 'manuel' ? null : r.src, agents: Object.keys(r.ag || {}), verdict: verdictOfRow(r) };
     });
-    label = cut(label, 80) || (rows.length === 1 ? rows[0].name : 'Sauvegarde de ' + rows.length + ' skills');
+    label = cut(label, 80) || (rows.length === 1 ? rows[0].name : T('Sauvegarde de {0} skills', rows.length));
     var id = stamp(d) + '-' + slug(label), n = 2, base = id;
     while (indexOf(id) > -1) id = base + '-' + n++;
     return {
@@ -93,7 +93,7 @@
   function rowFrom(item, ag) {
     var id = (item.src ? item.src : 'local') + '/' + item.name, base = id, n = 2;
     while (SA.mineRow(id)) id = base + '#' + n++;
-    var r = { id: id, name: item.name, src: item.src || 'copie manuelle', real: false, st: item.src ? 'ok' : 'ng', on: true, ag: ag,
+    var r = { id: id, name: item.name, src: item.src || T('copie manuelle'), real: false, st: item.src ? 'ok' : 'ng', on: true, ag: ag,
       chars: null, warn: item.verdict === 'rouge' ? 2 : item.verdict === 'orange' ? 1 : 0 };
     if (!item.src) r.kind = 'manuel';
     return r;
@@ -107,7 +107,7 @@
     var b = SA.normBackup(raw), mine = SA.state.mine;
     var clash = b.items.filter(function (i) { return mine.some(function (r) { return r.name === i.name; }); });
     if (clash.length) {
-      return { ok: false, text: clash.map(function (i) { return i.name; }).join(', ') + (clash.length > 1 ? ' existent' : ' existe') + ' déjà sur cette machine. Skill Advisor n’a rien restauré.' };
+      return { ok: false, text: T('{0} déjà sur cette machine. Skill Advisor n’a rien restauré.', clash.map(function (i) { return i.name; }).join(', ') + (SA.many(clash.length) ? ' ' + T('existent') : ' ' + T('existe'))) };
     }
     if (!Array.isArray(raw.items)) mine.push(copyRow(raw));
     else if (Array.isArray(raw.rows)) raw.rows.forEach(function (r) { mine.push(copyRow(r)); });
@@ -119,7 +119,7 @@
     });
     var k = raws().indexOf(raw);
     if (k > -1) raws().splice(k, 1);
-    return { ok: true, text: b.label + ' restaurée : ' + SA.pl(b.items.length, 'skill remis', 'skills remis') + ' à leur place.' };
+    return { ok: true, text: T('{0} restaurée : {1} à leur place.', b.label, SA.pl(b.items.length, T('skill remis'), T('skills remis'))) };
   }
   SA.backup = { fromRows: fromRows, restoreDemo: restoreDemo, cut: cut, forceNames: function (b, said) { return forceNames(b, said); }, say: function (m, e) { return say(m, e); } };
 
@@ -162,7 +162,7 @@
   var ASK = {};
   /* Sauvegarde de serveurs MCP (kind: "mcp") : mêmes gestes, routes /api/mcp/*, pas de contrôle de skill. */
   function isMcp(b) { return !!b && b.kind === 'mcp'; }
-  function unit(b, n) { return isMcp(b) ? SA.pl(n, 'serveur MCP', 'serveurs MCP') : SA.pl(n, 'skill', 'skills'); }
+  function unit(b, n) { return isMcp(b) ? SA.pl(n, T('serveur MCP'), T('serveurs MCP')) : SA.pl(n, T('skill'), T('skills')); }
   function varsOf(b) {
     var out = [];
     (b.items || []).forEach(function (i) { if (i.secrets === 'vars') (i.vars || []).forEach(function (v) { if (out.indexOf(v) < 0) out.push(v); }); });
@@ -176,14 +176,12 @@
     var said = force ? st().rgNames : null;
     st().del = null; st().rg = null; st().rgNames = null;
     if (isMcp(b)) {
-      if (!live()) return say(b.label + ' : ' + unit(b, b.items.length) + ' remis dans les réglages de leurs agents (démonstration).');
-      return run('Restauration en cours…', function () { return SA.live.call('POST', '/api/mcp/restore', { id: b.id }); }, function (res) {
+      if (!live()) return say(T('{0} : {1} remis dans les réglages de leurs agents (démonstration).', b.label, unit(b, b.items.length)));
+      return run(T('Restauration en cours…'), function () { return SA.live.call('POST', '/api/mcp/restore', { id: b.id }); }, function (res) {
         var s = st(), f = Array.isArray(res.failed) ? res.failed : [];
         s.warns = (Array.isArray(res.warnings) ? res.warnings : []).filter(function (w) { return typeof w === 'string' && w; });
-        s.wt = 'À relire après la restauration';
-        s.msg = b.label + ' : ' + SA.pl(count(res, 'applied'), 'serveur remis', 'serveurs remis') + ', ' + SA.pl(count(res, 'skipped'), 'passé', 'passés') +
-          ' (déjà présent ou projet fermé), ' + SA.pl(f.length, 'échec', 'échecs') + '.' +
-          (f.length ? ' ' + f.map(function (x) { return (x.agent ? agentName(x.agent) + ' : ' : '') + (x.message || 'échec'); }).join(' ; ') + '.' : '');
+        s.wt = T('À relire après la restauration');
+        s.msg = T('{0} : {1}, {2} (déjà présent ou projet fermé), {3}.{4}', b.label, SA.pl(count(res, 'applied'), T('serveur remis'), T('serveurs remis')), SA.pl(count(res, 'skipped'), T('passé'), T('passés')), SA.pl(f.length, T('échec'), T('échecs')), f.length ? ' ' + f.map(function (x) { return (x.agent ? agentName(x.agent) + T(' : ') : '') + (x.message || T('échec')); }).join(T(' ; ')) + '.' : '');
       });
     }
     if (live()) {
@@ -191,7 +189,7 @@
       /* Faite avant un remplacement (« Aligner ») : la copie revient par-dessus le lien posé à sa place. */
       if (b.origin === 'replace') body.over = 'link';
       if (force) body.force = forceNames(b, said);
-      return run('Restauration en cours…', function () {
+      return run(T('Restauration en cours…'), function () {
         return SA.live.call('POST', '/api/backups/restore', body).catch(function (e) {
           /* Motif à risque : une question d'abord, puis un seul renvoi avec force. */
           if (!force && e && e.code === 'ROUGE') { st().rgNames = Array.isArray(e.names) ? e.names.filter(function (n) { return typeof n === 'string'; }) : null; return ASK; }
@@ -199,7 +197,7 @@
         });
       }, function (res) {
         if (res === ASK) { st().rg = b.id; return; }
-        st().msg = [b.label + ' restaurée : ' + SA.pl(b.items.length, 'skill remis', 'skills remis') + ' à leur place.'].concat((res && res.notes) || []).join(' ');
+        st().msg = [T('{0} restaurée : {1} à leur place.', b.label, SA.pl(b.items.length, T('skill remis'), T('skills remis')))].concat((res && res.notes) || []).join(' ');
       });
     }
     var r = restoreDemo(raws()[i]);
@@ -218,18 +216,18 @@
     var id = st().del, i = indexOf(id), b = find(id);
     st().del = null;
     if (i < 0) { repaint(); return Promise.resolve(false); }
-    if (live()) return run('Suppression en cours…', function () { return SA.live.call('POST', '/api/backups/delete', { id: b.id }); }, function () { st().msg = 'Sauvegarde supprimée : ' + b.label + '.'; });
+    if (live()) return run(T('Suppression en cours…'), function () { return SA.live.call('POST', '/api/backups/delete', { id: b.id }); }, function () { st().msg = T('Sauvegarde supprimée : {0}.', b.label); });
     raws().splice(i, 1);
-    return say('Sauvegarde supprimée : ' + b.label + '.');
+    return say(T('Sauvegarde supprimée : {0}.', b.label));
   }
 
   function exportB(id) {
     var b = find(id);
     if (!b) return Promise.resolve(false);
-    if (!live()) return say('L’export crée une archive sur votre disque. ' + LOCAL);
+    if (!live()) return say(T('L’export crée une archive sur votre disque. {0}', LOCAL));
     var U = window.URL;
-    if (!U || typeof U.createObjectURL !== 'function' || !document.createElement) return say('', 'Ce navigateur ne permet pas le téléchargement. Essayez avec un autre navigateur.');
-    return run('Préparation de l’archive…', function () {
+    if (!U || typeof U.createObjectURL !== 'function' || !document.createElement) return say('', T('Ce navigateur ne permet pas le téléchargement. Essayez avec un autre navigateur.'));
+    return run(T('Préparation de l’archive…'), function () {
       return SA.live.download('/api/backups/export?id=' + encodeURIComponent(b.id));
     }, function (r) {
       /* Nom proposé par le serveur gardé seulement s'il a la forme attendue. */
@@ -243,24 +241,22 @@
       a.click();
       document.body.removeChild(a);
       setTimeout(function () { U.revokeObjectURL(url); }, 4000);
-      st().msg = 'Archive téléchargée : ' + name + '. Importez-la sur une autre machine depuis cet écran.' +
-        (isMcp(b) || b.kind === 'config' ? ' Les valeurs reconnues comme secrètes des serveurs MCP y sont remplacées, sauf pour une sauvegarde que vous avez faite à la demande en choisissant de les inclure. Relisez l’archive avant de la partager.' : '');
+      st().msg = T('Archive téléchargée : {0}. Importez-la sur une autre machine depuis cet écran.{1}', name, isMcp(b) || b.kind === 'config' ? ' ' + T('Les valeurs reconnues comme secrètes des serveurs MCP y sont remplacées, sauf pour une sauvegarde que vous avez faite à la demande en choisissant de les inclure. Relisez l’archive avant de la partager.') : '');
     });
   }
 
   function importFile(file) {
     if (!file) return Promise.resolve(false);
-    if (!live()) return say('L’import lit une archive de votre disque. ' + LOCAL);
+    if (!live()) return say(T('L’import lit une archive de votre disque. {0}', LOCAL));
     var name = String(file.name || '');
-    if (!/\.(tar\.gz|tgz)$/i.test(name)) return say('', 'Choisissez une archive .tar.gz exportée par Skill Advisor.');
-    if (Number(file.size) > MAX) return say('', 'Cette archive dépasse 200 Mo : Skill Advisor ne peut pas l’importer.');
-    return run('Import en cours…', function () {
+    if (!/\.(tar\.gz|tgz)$/i.test(name)) return say('', T('Choisissez une archive .tar.gz exportée par Skill Advisor.'));
+    if (Number(file.size) > MAX) return say('', T('Cette archive dépasse 200 Mo : Skill Advisor ne peut pas l’importer.'));
+    return run(T('Import en cours…'), function () {
       return SA.live.upload('/api/backups/import', file, 'application/gzip');
     }, function (res) {
       var s = st(), b = res.backup ? SA.normBackup(res.backup) : null;
       s.warns = (Array.isArray(res.warnings) ? res.warnings : []).map(String);
-      s.msg = 'Sauvegarde importée' + (b ? ' : ' + b.label + ', ' + unit(b, b.items.length) : '') + '.' +
-        (isMcp(b) ? ' Relisez les commandes lancées avant de l’appliquer.' : ' Skill Advisor a contrôlé de nouveau chaque skill.');
+      s.msg = T('Sauvegarde importée{0}.{1}', b ? T(' : ') + b.label + ', ' + unit(b, b.items.length) : '', isMcp(b) ? ' ' + T('Relisez les commandes lancées avant de l’appliquer.') : ' ' + T('Skill Advisor a contrôlé de nouveau chaque skill.'));
     });
   }
 
@@ -272,7 +268,7 @@
   }
   function agentName(id) {
     var a = agentsAll().filter(function (x) { return x.id === id; })[0];
-    return a ? a.name + (a.universal ? ' (dossier partagé)' : '') : id;
+    return a ? a.name + (a.universal ? ' ' + T('(dossier partagé)') : '') : id;
   }
   /* Dossier partagé ~/.agents/skills : les agents universels le lisent. Ils forment une seule cible, jamais cochée un par un. */
   function universals() { return agentsAll().filter(function (x) { return x.universal && !x.custom; }); }
@@ -288,7 +284,7 @@
     paintShared();
   }
   function namesList(l) {
-    return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1];
+    return SA.and(l);
   }
   function ap() { return st().ap; }
 
@@ -306,7 +302,7 @@
     st().ap = { id: b.id, names: names, agents: ags, conflict: 'skip', force: bag(), q: '', result: null, warns: [], err: '', busy: false };
     st().del = null; st().rg = null;
     bindDoc();
-    SA.openDrawer(drawerHTML(), 'Appliquer à d’autres agents', 'sv-apply');
+    SA.openDrawer(drawerHTML(), T('Appliquer à d’autres agents'), 'sv-apply');
   }
   /* Zone sous le choix du conflit, mise à jour sans redessiner le tiroir (le focus reste). */
   function paintShared() {
@@ -320,7 +316,7 @@
 
   /* Avant d'appliquer : un agent connu choisi (pas ajouté à la main) fait passer le skill par ~/.agents/skills,
      donc chaque lecteur détecté de ce dossier le verra aussi. « Remplacer » remplace ce dossier pour tous. */
-  var SHARED = 'Le dossier partagé ~/.agents/skills sera remplacé : tous les agents qui le lisent recevront cette version.';
+  var SHARED = T('Le dossier partagé ~/.agents/skills sera remplacé : tous les agents qui le lisent recevront cette version.');
   function sharedHTML() {
     var a = ap();
     if (!a) return '';
@@ -328,8 +324,7 @@
     Object.keys(a.agents).forEach(function (k) { if (a.agents[k] === true) chosen[k] = true; });
     if (!all.some(function (x) { return chosen[x.id] === true && !x.custom; })) return '';
     var rd = readers().map(function (x) { return x.name; });
-    var via = rd.length ? '<p class="sv-via">Les skills passent par le dossier partagé <span class="mono">~/.agents/skills</span>. ' +
-      esc(namesList(rd)) + (rd.length > 1 ? ' les liront' : ' les lira') + ' aussi.</p>' : '';
+    var via = rd.length ? '<p class="sv-via">' + T('Les skills passent par le dossier partagé') + ' <span class="mono">' + '~/.agents/skills' + '</span>' + T('. {0}{1} aussi.', esc(namesList(rd)), SA.many(rd.length) ? ' ' + T('les liront') : ' ' + T('les lira')) + '</p>' : '';
     if (a.conflict !== 'replace') return via;
     /* Agents qui ont déjà un des skills choisis : leur lien pointe vers le dossier partagé. */
     /* Les éléments portent le nom du dossier : dernier segment de path, sinon le nom de la ligne. Lignes de projet ignorées. */
@@ -342,7 +337,7 @@
       return x.detected && !x.custom && (x.universal || chosen[x.id] === true || linked[x.id] === true);
     }).map(function (x) { return esc(x.name); });
     return via + '<p class="sv-shared">' + esc(SHARED) + '</p>' +
-      (names.length ? '<p class="mut sv-hint">Agents détectés concernés : ' + names.join(', ') + '.</p>' : '');
+      (names.length ? '<p class="mut sv-hint">' + T('Agents détectés concernés : {0}.', names.join(', ')) + '</p>' : '');
   }
   function setQuery(q) {
     var a = ap();
@@ -359,9 +354,9 @@
   function sharedBoxHTML() {
     if (!universals().length) return '';
     var rd = readers().map(function (x) { return x.name; });
-    return '<p class="sv-gh">Dossier partagé</p><ul class="sv-cks"><li>' +
-      box('data-sv-ap-shared', 'shared', sharedOn(), '<span>Dossier partagé <span class="mono">~/.agents/skills</span></span>') +
-      '<p class="mut sv-hint sv-rd">' + (rd.length ? 'Lu par ' + esc(namesList(rd)) + '.' : 'Aucun agent détecté ne lit ce dossier.') + '</p></li></ul>';
+    return '<p class="sv-gh">' + T('Dossier partagé') + '</p><ul class="sv-cks"><li>' +
+      box('data-sv-ap-shared', 'shared', sharedOn(), '<span>' + T('Dossier partagé') + ' <span class="mono">' + '~/.agents/skills' + '</span></span>') +
+      '<p class="mut sv-hint sv-rd">' + (rd.length ? T('Lu par {0}.', esc(namesList(rd))) : T('Aucun agent détecté ne lit ce dossier.')) + '</p></li></ul>';
   }
   function othersHTML() {
     var a = ap(), q = a.q.trim().toLowerCase();
@@ -370,77 +365,77 @@
     var shown = others.filter(function (x) {
       return a.agents[x.id] === true || (q && (x.name.toLowerCase().indexOf(q) > -1 || x.id.indexOf(q) > -1));
     });
-    var hint = q && !shown.length ? 'Aucun agent ne correspond.'
-      : !q ? SA.pl(others.length, 'autre agent connu', 'autres agents connus') + '. Cherchez-en un par son nom.' : '';
+    var hint = q && !shown.length ? T('Aucun agent ne correspond.')
+      : !q ? T('{0}. Cherchez-en un par son nom.', SA.pl(others.length, T('autre agent connu'), T('autres agents connus'))) : '';
     return (shown.length ? '<ul class="sv-cks">' + shown.map(agentBox).join('') + '</ul>' : '') + (hint ? '<p class="mut sv-hint">' + hint + '</p>' : '');
   }
   function formMcpHTML(b) {
     var a = ap(), all = agentsAll(), vars = varsOf(b);
     var det = all.filter(function (x) { return x.detected && !x.custom; });
-    return '<section class="dt-sec"><h3 class="h2">Serveurs à appliquer</h3><ul class="sv-cks">' + b.items.map(function (i) {
+    return '<section class="dt-sec"><h3 class="h2">' + T('Serveurs à appliquer') + '</h3><ul class="sv-cks">' + b.items.map(function (i) {
         return '<li>' + box('data-sv-ap-item', i.name, a.names[i.name] === true, '<span class="mono">' + esc(i.name) + '</span>') +
-          (i.scope === 'project' ? '<span class="bdg no">Projet</span>' : '') + '</li>';
+          (i.scope === 'project' ? '<span class="bdg no">' + T('Projet') + '</span>' : '') + '</li>';
       }).join('') + '</ul>' +
-      (vars.length ? '<p class="mut sv-hint">Valeurs secrètes remplacées par des variables : ' + esc(vars.join(', ')) + '. Chaque agent les reçoit dans sa propre forme.</p>' : '') +
+      (vars.length ? '<p class="mut sv-hint">' + T('Valeurs secrètes remplacées par des variables : {0}. Chaque agent les reçoit dans sa propre forme.', esc(vars.join(', '))) + '</p>' : '') +
       '</section>' +
-      '<section class="dt-sec"><h3 class="h2">Agents</h3>' +
-        (det.length ? '<p class="sv-gh">Détectés sur cette machine</p><ul class="sv-cks">' + det.map(agentBox).join('') + '</ul>' : '<p class="mut sv-hint">Aucun agent détecté.</p>') +
-        '<p class="sv-gh">Autres agents</p>' +
-        '<label class="vh" for="sv-ap-q">Chercher un autre agent</label>' +
-        '<input id="sv-ap-q" class="fld sv-q" type="search" autocomplete="off" spellcheck="false" placeholder="Chercher un agent" value="' + esc(a.q) + '">' +
+      '<section class="dt-sec"><h3 class="h2">' + T('Agents') + '</h3>' +
+        (det.length ? '<p class="sv-gh">' + T('Détectés sur cette machine') + '</p><ul class="sv-cks">' + det.map(agentBox).join('') + '</ul>' : '<p class="mut sv-hint">' + T('Aucun agent détecté.') + '</p>') +
+        '<p class="sv-gh">' + T('Autres agents') + '</p>' +
+        '<label class="vh" for="sv-ap-q">' + T('Chercher un autre agent') + '</label>' +
+        '<input id="sv-ap-q" class="fld sv-q" type="search" autocomplete="off" spellcheck="false" placeholder="' + T('Chercher un agent') + '" value="' + esc(a.q) + '">' +
         '<div id="sv-ap-others">' + othersHTML() + '</div>' +
       '</section>' +
-      '<section class="dt-sec"><h3 class="h2" id="sv-ap-cf-t">Si le serveur existe déjà</h3>' +
+      '<section class="dt-sec"><h3 class="h2" id="sv-ap-cf-t">' + T('Si le serveur existe déjà') + '</h3>' +
         '<div class="seg sv-seg" role="group" aria-labelledby="sv-ap-cf-t">' +
-          '<button type="button" data-sv-ap-conflict="skip" aria-pressed="' + (a.conflict === 'skip') + '">Passer</button>' +
-          '<button type="button" data-sv-ap-conflict="replace" aria-pressed="' + (a.conflict === 'replace') + '">Remplacer</button></div>' +
-        '<p class="mut sv-hint">Passer : le serveur présent reste. Remplacer : Skill Advisor sauvegarde d’abord le serveur présent.</p></section>' +
+          '<button type="button" data-sv-ap-conflict="skip" aria-pressed="' + (a.conflict === 'skip') + '">' + T('Passer') + '</button>' +
+          '<button type="button" data-sv-ap-conflict="replace" aria-pressed="' + (a.conflict === 'replace') + '">' + T('Remplacer') + '</button></div>' +
+        '<p class="mut sv-hint">' + T('Passer : le serveur présent reste. Remplacer : Skill Advisor sauvegarde d’abord le serveur présent.') + '</p></section>' +
       (a.err ? '<div class="note note-bad sv-ap-err" role="alert" id="sv-ap-err" tabindex="-1"><p class="sub">' + esc(a.err) + '</p></div>' : '') +
-      '<p class="dt-cta"><button type="button" class="btn primary" data-sv-ap-go' + (a.busy ? ' disabled' : '') + '>' + (a.busy ? 'Application en cours…' : 'Appliquer') + '</button>' +
-      '<button type="button" class="btn" data-sv-ap-cancel' + (a.busy ? ' disabled' : '') + '>Annuler</button></p>';
+      '<p class="dt-cta"><button type="button" class="btn primary" data-sv-ap-go' + (a.busy ? ' disabled' : '') + '>' + (a.busy ? T('Application en cours…') : T('Appliquer')) + '</button>' +
+      '<button type="button" class="btn" data-sv-ap-cancel' + (a.busy ? ' disabled' : '') + '>' + T('Annuler') + '</button></p>';
   }
   function formHTML(b) {
     if (isMcp(b)) return formMcpHTML(b);
     var a = ap(), all = agentsAll();
     var det = all.filter(function (x) { return x.detected && !x.custom && !x.universal; }), cus = all.filter(function (x) { return x.custom; });
-    return '<section class="dt-sec"><h3 class="h2">Skills à appliquer</h3><ul class="sv-cks">' + b.items.map(function (i) {
+    return '<section class="dt-sec"><h3 class="h2">' + T('Skills à appliquer') + '</h3><ul class="sv-cks">' + b.items.map(function (i) {
         return '<li>' + box('data-sv-ap-item', i.name, a.names[i.name] === true, '<span class="mono">' + esc(i.name) + '</span>') + verdictBdg(i.verdict) +
           (i.verdict === 'rouge'
-            ? box('data-sv-ap-force', i.name, a.force[i.name] === true, '<span>Appliquer malgré l’avertissement</span>', 'sv-force')
+            ? box('data-sv-ap-force', i.name, a.force[i.name] === true, '<span>' + T('Appliquer malgré l’avertissement') + '</span>', 'sv-force')
             : '') + '</li>';
       }).join('') + '</ul></section>' +
-      '<section class="dt-sec"><h3 class="h2">Agents</h3>' +
-        (det.length ? '<p class="sv-gh">Détectés sur cette machine</p><ul class="sv-cks">' + det.map(agentBox).join('') + '</ul>'
-          : universals().length ? '' : '<p class="mut sv-hint">Aucun agent détecté.</p>') +
+      '<section class="dt-sec"><h3 class="h2">' + T('Agents') + '</h3>' +
+        (det.length ? '<p class="sv-gh">' + T('Détectés sur cette machine') + '</p><ul class="sv-cks">' + det.map(agentBox).join('') + '</ul>'
+          : universals().length ? '' : '<p class="mut sv-hint">' + T('Aucun agent détecté.') + '</p>') +
         sharedBoxHTML() +
-        '<p class="sv-gh">Autres agents</p>' +
-        '<label class="vh" for="sv-ap-q">Chercher un autre agent</label>' +
-        '<input id="sv-ap-q" class="fld sv-q" type="search" autocomplete="off" spellcheck="false" placeholder="Chercher un agent" value="' + esc(a.q) + '">' +
+        '<p class="sv-gh">' + T('Autres agents') + '</p>' +
+        '<label class="vh" for="sv-ap-q">' + T('Chercher un autre agent') + '</label>' +
+        '<input id="sv-ap-q" class="fld sv-q" type="search" autocomplete="off" spellcheck="false" placeholder="' + T('Chercher un agent') + '" value="' + esc(a.q) + '">' +
         '<div id="sv-ap-others">' + othersHTML() + '</div>' +
-        (cus.length ? '<p class="sv-gh">Ajoutés à la main</p><ul class="sv-cks">' + cus.map(agentBox).join('') + '</ul>' : '') +
+        (cus.length ? '<p class="sv-gh">' + T('Ajoutés à la main') + '</p><ul class="sv-cks">' + cus.map(agentBox).join('') + '</ul>' : '') +
       '</section>' +
-      '<section class="dt-sec"><h3 class="h2" id="sv-ap-cf-t">Si le skill existe déjà</h3>' +
+      '<section class="dt-sec"><h3 class="h2" id="sv-ap-cf-t">' + T('Si le skill existe déjà') + '</h3>' +
         '<div class="seg sv-seg" role="group" aria-labelledby="sv-ap-cf-t">' +
-          '<button type="button" data-sv-ap-conflict="skip" aria-pressed="' + (a.conflict === 'skip') + '">Passer</button>' +
-          '<button type="button" data-sv-ap-conflict="replace" aria-pressed="' + (a.conflict === 'replace') + '">Remplacer</button></div>' +
-        '<p class="mut sv-hint">Passer : la version présente reste. Remplacer : Skill Advisor sauvegarde d’abord la version présente.</p>' +
+          '<button type="button" data-sv-ap-conflict="skip" aria-pressed="' + (a.conflict === 'skip') + '">' + T('Passer') + '</button>' +
+          '<button type="button" data-sv-ap-conflict="replace" aria-pressed="' + (a.conflict === 'replace') + '">' + T('Remplacer') + '</button></div>' +
+        '<p class="mut sv-hint">' + T('Passer : la version présente reste. Remplacer : Skill Advisor sauvegarde d’abord la version présente.') + '</p>' +
         '<div id="sv-ap-shared" aria-live="polite">' + sharedHTML() + '</div>' +
-        '<p class="mut sv-hint">Skill Advisor passe toujours un skill identique.</p></section>' +
+        '<p class="mut sv-hint">' + T('Skill Advisor passe toujours un skill identique.') + '</p></section>' +
       (a.err ? '<div class="note note-bad sv-ap-err" role="alert" id="sv-ap-err" tabindex="-1"><p class="sub">' + esc(a.err) + '</p></div>' : '') +
-      '<p class="dt-cta"><button type="button" class="btn primary" data-sv-ap-go' + (a.busy ? ' disabled' : '') + '>' + (a.busy ? 'Application en cours…' : 'Appliquer') + '</button>' +
-      '<button type="button" class="btn" data-sv-ap-cancel' + (a.busy ? ' disabled' : '') + '>Annuler</button></p>';
+      '<p class="dt-cta"><button type="button" class="btn primary" data-sv-ap-go' + (a.busy ? ' disabled' : '') + '>' + (a.busy ? T('Application en cours…') : T('Appliquer')) + '</button>' +
+      '<button type="button" class="btn" data-sv-ap-cancel' + (a.busy ? ' disabled' : '') + '>' + T('Annuler') + '</button></p>';
   }
   /* Lignes du bilan, dans l'ordre des skills : gardées aussi sur l'écran après la fermeture du tiroir. */
-  var MARK = { ok: '<span class="bdg ok">Appliqué</span>', no: '<span class="bdg no">Passé</span>', bad: '<span class="bdg bad">Échec</span>' };
+  var MARK = { ok: '<span class="bdg ok">' + T('Appliqué') + '</span>', no: '<span class="bdg no">' + T('Passé') + '</span>', bad: '<span class="bdg bad">' + T('Échec') + '</span>' };
   /* plain : bilan de serveurs MCP, les agents sont nommés sans « (dossier partagé) » et la raison du serveur est gardée. */
   function resRows(r, order, plain) {
     var rows = [];
     r.applied.forEach(function (x) { rows.push({ name: x.name, agent: x.agent, k: 'ok', t: '', plain: !!plain }); });
     r.skipped.forEach(function (x) {
-      var t = SA.own(REASON, x.reason) ? REASON[x.reason] : plain && typeof x.reason === 'string' && x.reason ? x.reason : 'laissé de côté';
+      var t = SA.own(REASON, x.reason) ? REASON[x.reason] : plain && typeof x.reason === 'string' && x.reason ? x.reason : T('laissé de côté');
       rows.push({ name: x.name, agent: x.agent, k: 'no', t: t, plain: !!plain });
     });
-    r.failed.forEach(function (x) { rows.push({ name: x.name, agent: x.agent, k: 'bad', t: typeof x.message === 'string' && x.message ? x.message : 'échec', plain: !!plain }); });
+    r.failed.forEach(function (x) { rows.push({ name: x.name, agent: x.agent, k: 'bad', t: typeof x.message === 'string' && x.message ? x.message : T('échec'), plain: !!plain }); });
     rows.sort(function (p, q) { return order.indexOf(p.name) - order.indexOf(q.name); });
     return rows;
   }
@@ -472,9 +467,9 @@
   }
   function seenHTML(l) {
     if (!l || !l.length) return '';
-    return '<h4 class="sv-gh">Agents qui voient maintenant ces skills</h4><ul class="ledger sv-seen">' + l.map(function (x) {
+    return '<h4 class="sv-gh">' + T('Agents qui voient maintenant ces skills') + '</h4><ul class="ledger sv-seen">' + l.map(function (x) {
       return '<li><span class="mono sv-res-n">' + esc(x.name) + '</span><span class="sv-seen-a">' + esc(x.all.join(', ')) + '</span>' +
-        (x.extra.length ? '<span class="sv-res-t mut">' + esc(namesList(x.extra)) + (x.extra.length > 1 ? ' le lisent' : ' le lit') + ' par le dossier partagé, sans avoir été ' + (x.extra.length > 1 ? 'choisis' : 'choisi') + '.</span>' : '') + '</li>';
+        (x.extra.length ? '<span class="sv-res-t mut">' + esc(namesList(x.extra)) + T('{0} par le dossier partagé, sans avoir été {1}.', SA.many(x.extra.length) ? ' ' + T('le lisent') : ' ' + T('le lit'), SA.many(x.extra.length) ? T('choisis') : T('choisi')) + '</span>' : '') + '</li>';
     }).join('') + '</ul>';
   }
   function warnsHTML(title, l) {
@@ -484,27 +479,27 @@
   function resultHTML() {
     var a = ap(), r = a.result, rows = resRows(r, Object.keys(a.names), isMcp(find(a.id)));
     var nb = r.backups.length;
-    return '<section class="dt-sec"><h3 class="h2" id="sv-ap-res" tabindex="-1">Résultat</h3>' +
-      '<p class="sub">' + SA.pl(r.applied.length, 'application faite', 'applications faites') + ', ' + SA.pl(r.skipped.length, 'passée', 'passées') + ', ' + SA.pl(r.failed.length, 'échec', 'échecs') + '.</p>' +
+    return '<section class="dt-sec"><h3 class="h2" id="sv-ap-res" tabindex="-1">' + T('Résultat') + '</h3>' +
+      '<p class="sub">' + SA.pl(r.applied.length, T('application faite'), T('applications faites')) + ', ' + SA.pl(r.skipped.length, T('passée'), T('passées')) + ', ' + SA.pl(r.failed.length, T('échec'), T('échecs')) + '.</p>' +
       (rows.length ? resList(rows) : '') +
       seenHTML(a.seen) +
-      (a.warns.length ? warnsHTML('À relire', a.warns) : '') +
-      (nb ?'<p class="sub">' + (nb > 1 ? 'Skill Advisor a fait ' + nb + ' sauvegardes de la version présente. Elles figurent' : 'Skill Advisor a fait 1 sauvegarde de la version présente. Elle figure') + ' dans la liste, « avant remplacement ».</p>' : '') +
-      '</section><p class="dt-cta"><button type="button" class="btn primary" data-sv-ap-close>Fermer</button></p>';
+      (a.warns.length ? warnsHTML(T('À relire'), a.warns) : '') +
+      (nb ?'<p class="sub">' + T('{0} dans la liste, « avant remplacement ».', SA.many(nb) ? T('Skill Advisor a fait {0} sauvegardes de la version présente. Elles figurent', nb) : T('Skill Advisor a fait 1 sauvegarde de la version présente. Elle figure')) + '</p>' : '') +
+      '</section><p class="dt-cta"><button type="button" class="btn primary" data-sv-ap-close>' + T('Fermer') + '</button></p>';
   }
   function drawerHTML() {
     var a = ap(), b = a ? find(a.id) : null;
-    if (!b) return '<p class="sub">Cette sauvegarde n’existe plus.</p>';
+    if (!b) return '<p class="sub">' + T('Cette sauvegarde n’existe plus.') + '</p>';
     var meta = [when(b.at), SA.ORIGIN[b.origin]].filter(Boolean).join(' · ');
-    return '<div class="dt sv-ap"><p class="eye">Sauvegarde</p><p class="dt-name">' + esc(b.label) + '</p>' +
+    return '<div class="dt sv-ap"><p class="eye">' + T('Sauvegarde') + '</p><p class="dt-name">' + esc(b.label) + '</p>' +
       (meta ? '<p class="dt-src mut">' + esc(meta) + '</p>' : '') +
-      '<p class="sub">' + (isMcp(b) ? 'Écrit les serveurs choisis dans les réglages de chaque agent choisi, dans la forme propre à cet agent. Ses autres serveurs ne bougent pas.'
-        : 'Copie les skills choisis dans le dossier de chaque agent choisi. Les autres skills de ces agents ne bougent pas.') + '</p>' +
+      '<p class="sub">' + (isMcp(b) ? T('Écrit les serveurs choisis dans les réglages de chaque agent choisi, dans la forme propre à cet agent. Ses autres serveurs ne bougent pas.')
+        : T('Copie les skills choisis dans le dossier de chaque agent choisi. Les autres skills de ces agents ne bougent pas.')) + '</p>' +
       (a.result ? resultHTML() : formHTML(b)) + '</div>';
   }
   function paintDrawer(focusId) {
     if (!SA.drawerOpen) return;
-    SA.openDrawer(drawerHTML(), 'Appliquer à d’autres agents', 'sv-apply');
+    SA.openDrawer(drawerHTML(), T('Appliquer à d’autres agents'), 'sv-apply');
     var el = focusId && document.getElementById ? document.getElementById(focusId) : null;
     if (el && el.focus) try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
   }
@@ -524,7 +519,7 @@
         if (row.from === b.id) { one.reason = 'identical'; res.skipped.push(one); return; }
         if (conflict !== 'replace') { one.reason = 'exists'; res.skipped.push(one); return; }
         if (!saved[row.id]) {
-          var bk = fromRows([row], 'replace', row.name, 'Version présente avant d’appliquer « ' + b.label + ' ».');
+          var bk = fromRows([row], 'replace', row.name, T('Version présente avant d’appliquer « {0} ».', b.label));
           raws().unshift(bk);
           res.backups.push(bk);
           saved[row.id] = true;
@@ -549,17 +544,17 @@
     var force = names.filter(function (n) { return rouge[n] === true && a.force[n] === true; });
     var mcp = isMcp(b);
     if (mcp) force = [];
-    a.err = !names.length ? (mcp ? 'Choisissez au moins un serveur.' : 'Choisissez au moins un skill.')
-      : !agents.length ? 'Choisissez au moins un agent.'
-      : !agents.every(function (k) { return AGENT.test(k) && all.indexOf(k) > -1; }) ? 'Un agent choisi n’est plus connu. Rechargez la page.'
-      : live() && !mcp && !names.every(function (n) { return NAME.test(n); }) ? 'Cette sauvegarde contient un nom de skill non valide : Skill Advisor ne peut pas l’appliquer.'
+    a.err = !names.length ? (mcp ? T('Choisissez au moins un serveur.') : T('Choisissez au moins un skill.'))
+      : !agents.length ? T('Choisissez au moins un agent.')
+      : !agents.every(function (k) { return AGENT.test(k) && all.indexOf(k) > -1; }) ? T('Un agent choisi n’est plus connu. Rechargez la page.')
+      : live() && !mcp && !names.every(function (n) { return NAME.test(n); }) ? T('Cette sauvegarde contient un nom de skill non valide : Skill Advisor ne peut pas l’appliquer.')
       : '';
     if (a.err) { paintDrawer('sv-ap-err'); return Promise.resolve(false); }
     var conflict = a.conflict === 'replace' ? 'replace' : 'skip';
     /* Chaque ligne du bilan nomme un skill, et un agent ou null (échec qui ne vise aucun agent) : sinon, erreur avant tout message. */
     function lines(l) {
       l = Array.isArray(l) ? l : [];
-      if (!l.every(function (x) { return x && typeof x === 'object' && typeof x.name === 'string' && (typeof x.agent === 'string' || x.agent === null); })) throw new Error('bilan malformé');
+      if (!l.every(function (x) { return x && typeof x === 'object' && typeof x.name === 'string' && (typeof x.agent === 'string' || x.agent === null); })) throw new Error(T('bilan malformé'));
       return l;
     }
     function finish(res) {
@@ -572,10 +567,10 @@
       a.seen = mcp ? [] : seenRows(put, agents);
       s.busy = ''; s.err = '';
       /* Le bilan par skill reste sur l'écran une fois le tiroir fermé, échecs compris. */
-      s.warns = warns.slice(); s.wt = 'À relire après l’application';
+      s.warns = warns.slice(); s.wt = T('À relire après l’application');
       s.res = resRows(r, Object.keys(a.names), mcp);
       s.seen = a.seen;
-      s.msg = b.label + ' : ' + SA.pl(r.applied.length, 'application faite', 'applications faites') + ', ' + SA.pl(r.skipped.length, 'passée', 'passées') + ', ' + SA.pl(r.failed.length, 'échec', 'échecs') + '.';
+      s.msg = b.label + T(' : ') + SA.pl(r.applied.length, T('application faite'), T('applications faites')) + ', ' + SA.pl(r.skipped.length, T('passée'), T('passées')) + ', ' + SA.pl(r.failed.length, T('échec'), T('échecs')) + '.';
       if (SA.sync) SA.sync();
       repaint();
       paintDrawer('sv-ap-res');
@@ -591,7 +586,7 @@
     if (force.length) body.force = force;
     a.busy = true; a.err = '';
     /* Verrou de l'écran pendant l'appel ; le bilan précédent ne reste pas affiché. */
-    s.busy = 'Application en cours…';
+    s.busy = T('Application en cours…');
     s.msg = ''; s.err = ''; s.warns = []; s.wt = ''; s.res = null; s.seen = null; s.del = null; s.rg = null;
     repaint();
     paintDrawer();
@@ -692,38 +687,38 @@
     var red = b.items.filter(function (i) { return i.verdict === 'rouge'; }).length;
     var orange = b.items.filter(function (i) { return i.verdict === 'orange'; }).length;
     var cfg = b.kind === 'config';
-    var meta = [when(b.at), cfg ? 'toute la configuration' : unit(b, b.items.length), b.size ? SA.size(b.size) : ''].filter(Boolean);
+    var meta = [when(b.at), cfg ? T('toute la configuration') : unit(b, b.items.length), b.size ? SA.size(b.size) : ''].filter(Boolean);
     var ask = s.del === b.id
-      ? '<div class="cfm sv-cf" role="group" aria-label="Supprimer ' + esc(b.label) + '"><p class="cfm-t">Supprimer cette sauvegarde ? Vous ne pourrez pas la récupérer.</p>' +
-        '<p class="cfm-a"><button type="button" class="btn danger" data-sv-del-ok data-fk="del-ok"' + dis + '>Supprimer</button>' +
-        '<button type="button" class="btn quiet" data-sv-del-no data-fk="del-no"' + dis + '>Annuler</button></p></div>'
+      ? '<div class="cfm sv-cf" role="group" aria-label="' + T('Supprimer {0}', esc(b.label)) + '"><p class="cfm-t">' + T('Supprimer cette sauvegarde ? Vous ne pourrez pas la récupérer.') + '</p>' +
+        '<p class="cfm-a"><button type="button" class="btn danger" data-sv-del-ok data-fk="del-ok"' + dis + '>' + T('Supprimer') + '</button>' +
+        '<button type="button" class="btn quiet" data-sv-del-no data-fk="del-no"' + dis + '>' + T('Annuler') + '</button></p></div>'
       : s.rg === b.id
-      ? '<div class="cfm sv-cf" role="group" aria-label="Restaurer ' + esc(b.label) + '"><p class="cfm-t">Ce skill porte un motif à risque. Restaurer malgré tout ?</p>' +
-        '<p class="cfm-a"><button type="button" class="btn danger" data-sv-rg-ok data-fk="rg-ok"' + dis + '>Restaurer malgré tout</button>' +
-        '<button type="button" class="btn quiet" data-sv-rg-no data-fk="rg-no"' + dis + '>Annuler</button></p></div>'
+      ? '<div class="cfm sv-cf" role="group" aria-label="' + T('Restaurer {0}', esc(b.label)) + '"><p class="cfm-t">' + T('Ce skill porte un motif à risque. Restaurer malgré tout ?') + '</p>' +
+        '<p class="cfm-a"><button type="button" class="btn danger" data-sv-rg-ok data-fk="rg-ok"' + dis + '>' + T('Restaurer malgré tout') + '</button>' +
+        '<button type="button" class="btn quiet" data-sv-rg-no data-fk="rg-no"' + dis + '>' + T('Annuler') + '</button></p></div>'
       : '';
     /* Pendant une question, les gestes de la ligne restent en place mais inactifs. */
     var off = ask ? ' disabled' : dis;
     /* Sauvegarde complète : restaurer passe par son tiroir (config.js) ; elle ne s'applique pas à d'autres agents. */
-    var act = (cfg ? '<button type="button" class="btn" data-cfg-restore="' + id + '" data-fk="restore:' + id + '"' + off + '>Restaurer…</button>'
-        : '<button type="button" class="btn" data-sv-restore="' + id + '" data-fk="restore:' + id + '"' + off + '>Restaurer</button>' +
-        '<button type="button" class="btn" data-sv-apply="' + id + '" data-fk="apply:' + id + '"' + off + '>Appliquer à d’autres agents</button>') +
-        '<button type="button" class="btn quiet" data-sv-export="' + id + '" data-fk="export:' + id + '"' + off + '>Exporter</button>' +
-        '<button type="button" class="btn quiet" data-sv-del="' + id + '" data-fk="del:' + id + '"' + off + '>Supprimer</button>';
+    var act = (cfg ? '<button type="button" class="btn" data-cfg-restore="' + id + '" data-fk="restore:' + id + '"' + off + '>' + T('Restaurer…') + '</button>'
+        : '<button type="button" class="btn" data-sv-restore="' + id + '" data-fk="restore:' + id + '"' + off + '>' + T('Restaurer') + '</button>' +
+        '<button type="button" class="btn" data-sv-apply="' + id + '" data-fk="apply:' + id + '"' + off + '>' + T('Appliquer à d’autres agents') + '</button>') +
+        '<button type="button" class="btn quiet" data-sv-export="' + id + '" data-fk="export:' + id + '"' + off + '>' + T('Exporter') + '</button>' +
+        '<button type="button" class="btn quiet" data-sv-del="' + id + '" data-fk="del:' + id + '"' + off + '>' + T('Supprimer') + '</button>';
     return '<li class="sv-row" data-st>' +
       '<div class="sv-main">' +
         '<p class="sv-l1"><span class="sv-label">' + esc(b.label) + '</span><span class="bdg no">' + esc(SA.ORIGIN[b.origin]) + '</span>' +
-          (red ? '<span class="bdg bad">' + SA.pl(red, 'motif à risque', 'motifs à risque') + '</span>' : '') +
-          (orange ? '<span class="bdg tr">' + SA.pl(orange, 'skill à regarder', 'skills à regarder') + '</span>' : '') + '</p>' +
+          (red ? '<span class="bdg bad">' + SA.pl(red, T('motif à risque'), T('motifs à risque')) + '</span>' : '') +
+          (orange ? '<span class="bdg tr">' + SA.pl(orange, T('skill à regarder'), T('skills à regarder')) + '</span>' : '') + '</p>' +
         '<p class="sv-meta mut">' + meta.map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('') + '</p>' +
         (b.note ? '<p class="sv-note">' + esc(b.note) + '</p>' : '') +
-        (isMcp(b) && varsOf(b).length ? '<p class="sv-note mut">Variables à définir après une restauration : <span class="mono">' + esc(varsOf(b).join(', ')) + '</span></p>' : '') +
-        (cfg ? '<ul class="sv-items" aria-label="Parties de la sauvegarde">' + (SA.cfg ? SA.cfg.summary(b) : []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'
-        : '<ul class="sv-items" aria-label="' + (isMcp(b) ? 'Serveurs MCP de la sauvegarde' : 'Skills de la sauvegarde') + '">' + b.items.map(function (i) {
-          return '<li><span class="mono">' + esc(i.name) + '</span>' + (i.verdict === 'rouge' || i.verdict === 'orange' ? '<span class="vh"> : ' + (i.verdict === 'rouge' ? 'motif à risque' : 'à regarder') + '</span>' : '') + '</li>';
+        (isMcp(b) && varsOf(b).length ? '<p class="sv-note mut">' + T('Variables à définir après une restauration :') + ' <span class="mono">' + esc(varsOf(b).join(', ')) + '</span></p>' : '') +
+        (cfg ? '<ul class="sv-items" aria-label="' + T('Parties de la sauvegarde') + '">' + (SA.cfg ? SA.cfg.summary(b) : []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'
+        : '<ul class="sv-items" aria-label="' + (isMcp(b) ? T('Serveurs MCP de la sauvegarde') : T('Skills de la sauvegarde')) + '">' + b.items.map(function (i) {
+          return '<li><span class="mono">' + esc(i.name) + '</span>' + (i.verdict === 'rouge' || i.verdict === 'orange' ? '<span class="vh">' + T(' : ') + (i.verdict === 'rouge' ? T('motif à risque') : T('à regarder')) + '</span>' : '') + '</li>';
         }).join('') + '</ul>') +
       '</div>' +
-      '<div class="sv-act" role="group" aria-label="Actions pour ' + esc(b.label) + '">' + act + '</div>' +
+      '<div class="sv-act" role="group" aria-label="' + T('Actions pour {0}', esc(b.label)) + '">' + act + '</div>' +
       ask +
     '</li>';
   }
@@ -731,30 +726,30 @@
   function render() {
     var s = st(), l = list(), n = l.length;
     return '<div class="sv">' +
-      '<p class="eye" data-st>Sauvegardes</p>' +
-      SA.h1(n ? SA.pl(n, 'sauvegarde', 'sauvegardes') : 'Aucune sauvegarde') +
-      '<p class="lede" data-st>Une sauvegarde garde une copie de skills, de serveurs MCP ou de toute la configuration tels qu’ils étaient. Restaurez-la à sa place, appliquez-la à d’autres agents, ou exportez-la vers une autre machine.</p>' +
+      '<p class="eye" data-st>' + T('Sauvegardes') + '</p>' +
+      SA.h1(n ? SA.pl(n, T('sauvegarde'), T('sauvegardes')) : T('Aucune sauvegarde')) +
+      '<p class="lede" data-st>' + T('Une sauvegarde garde une copie de skills, de serveurs MCP ou de toute la configuration tels qu’ils étaient. Restaurez-la à sa place, appliquez-la à d’autres agents, ou exportez-la vers une autre machine.') + '</p>' +
       '<div class="sv-bar" data-st>' +
-        '<button type="button" class="btn primary" data-cfg-open data-fk="cfg-open"' + (s.busy ? ' disabled' : '') + '>Sauvegarder toute la configuration</button>' +
-        '<button type="button" class="btn" data-sv-import data-fk="import"' + (s.busy ? ' disabled' : '') + '>Importer une sauvegarde</button>' +
+        '<button type="button" class="btn primary" data-cfg-open data-fk="cfg-open"' + (s.busy ? ' disabled' : '') + '>' + T('Sauvegarder toute la configuration') + '</button>' +
+        '<button type="button" class="btn" data-sv-import data-fk="import"' + (s.busy ? ' disabled' : '') + '>' + T('Importer une sauvegarde') + '</button>' +
         '<input type="file" id="sv-file" class="vh" accept=".tar.gz,.tgz,application/gzip" tabindex="-1" aria-hidden="true">' +
-        '<button type="button" class="btn quiet" data-go-route="gestion">Sauvegarder depuis Mes skills</button>' +
+        '<button type="button" class="btn quiet" data-go-route="gestion">' + T('Sauvegarder depuis Mes skills') + '</button>' +
       '</div>' +
       (s.busy ? '<p class="gs-msg" role="status">' + esc(s.busy) + '</p>'
         : s.msg ? '<p class="gs-msg" role="status" tabindex="-1" data-fk="msg">' + esc(s.msg) + '</p>' : '') +
-      (s.err ? '<div class="note note-bad sv-err" role="alert" tabindex="-1" data-fk="err"><p class="note-t">L’opération n’a pas abouti</p><p class="sub">' + esc(s.err) + '</p></div>' : '') +
+      (s.err ? '<div class="note note-bad sv-err" role="alert" tabindex="-1" data-fk="err"><p class="note-t">' + T('L’opération n’a pas abouti') + '</p><p class="sub">' + esc(s.err) + '</p></div>' : '') +
       (!s.busy && s.res && s.res.length ? resList(s.res) + seenHTML(s.seen) : '') +
-      (s.warns.length ? warnsHTML(s.wt || 'À relire après l’import', s.warns) : '') +
+      (s.warns.length ? warnsHTML(s.wt || T('À relire après l’import'), s.warns) : '') +
       (n ? '<ul class="ledger sv-list">' + l.map(rowHTML).join('') + '</ul>'
-        : '<div class="empty" data-st><p class="sub">Aucune sauvegarde pour l’instant. Désinstallez un skill avec « Garder une sauvegarde », ou sauvegardez-en depuis Mes skills.</p></div>') +
-      '<section class="gs-why sv-why" data-st><h2 class="h2">Bon à savoir</h2>' +
-        '<p class="sub"><strong>Restaurer</strong> remet chaque skill dans les dossiers d’où il vient. Si un skill du même nom y est déjà, Skill Advisor n’écrit rien.</p>' +
-        '<p class="sub"><strong>Appliquer</strong> copie les skills choisis dans d’autres agents. Pour un skill présent mais différent, vous choisissez : le passer, ou le remplacer après une sauvegarde de la version présente.</p>' +
-        '<p class="sub"><strong>Toute la configuration</strong> : skills, serveurs MCP, plugins et réglages de Skill Advisor en une sauvegarde. Les plugins y sont notés pour être réinstallés par la commande de leur agent, pas copiés. Exportez-la pour retrouver votre configuration sur une autre machine.</p>' +
-        '<p class="sub"><strong>Exporter</strong> crée une archive .tar.gz. <strong>Importer</strong> la lit sur une autre machine et contrôle de nouveau chaque skill.</p>' +
-        '<p class="sub"><strong>Serveurs MCP</strong> : sans la case « Inclure les valeurs secrètes », les clés et jetons sont remplacés par des variables (${NOM}). Définissez-les dans votre environnement après une restauration.</p>' +
-        '<p class="sub">La copie faite avant de retirer ou de remplacer un serveur MCP reste sur cette machine avec ses valeurs ; l’export les retire.</p>' +
-        '<p class="sub">Avant d’écrire dans les réglages MCP d’un agent, une copie privée du fichier, clés comprises, est gardée dans <span class="mono">~/.skill-advisor/mcp-copies</span> (les 40 dernières). Pour effacer une clé retirée, supprimez ces copies à la main.</p>' +
+        : '<div class="empty" data-st><p class="sub">' + T('Aucune sauvegarde pour l’instant. Désinstallez un skill avec « Garder une sauvegarde », ou sauvegardez-en depuis Mes skills.') + '</p></div>') +
+      '<section class="gs-why sv-why" data-st><h2 class="h2">' + T('Bon à savoir') + '</h2>' +
+        '<p class="sub"><strong>' + T('Restaurer') + '</strong> ' + T('remet chaque skill dans les dossiers d’où il vient. Si un skill du même nom y est déjà, Skill Advisor n’écrit rien.') + '</p>' +
+        '<p class="sub"><strong>' + T('Appliquer') + '</strong> ' + T('copie les skills choisis dans d’autres agents. Pour un skill présent mais différent, vous choisissez : le passer, ou le remplacer après une sauvegarde de la version présente.') + '</p>' +
+        '<p class="sub"><strong>' + T('Toute la configuration') + '</strong> ' + T(': skills, serveurs MCP, plugins et réglages de Skill Advisor en une sauvegarde. Les plugins y sont notés pour être réinstallés par la commande de leur agent, pas copiés. Exportez-la pour retrouver votre configuration sur une autre machine.') + '</p>' +
+        '<p class="sub"><strong>' + T('Exporter') + '</strong> ' + T('crée une archive .tar.gz.') + ' <strong>' + T('Importer') + '</strong> ' + T('la lit sur une autre machine et contrôle de nouveau chaque skill.') + '</p>' +
+        '<p class="sub"><strong>' + T('Serveurs MCP') + '</strong> ' + T(': sans la case « Inclure les valeurs secrètes », les clés et jetons sont remplacés par des variables (${NOM}). Définissez-les dans votre environnement après une restauration.') + '</p>' +
+        '<p class="sub">' + T('La copie faite avant de retirer ou de remplacer un serveur MCP reste sur cette machine avec ses valeurs ; l’export les retire.') + '</p>' +
+        '<p class="sub">' + T('Avant d’écrire dans les réglages MCP d’un agent, une copie privée du fichier, clés comprises, est gardée dans') + ' <span class="mono">' + '~/.skill-advisor/mcp-copies' + '</span> ' + T('(les 40 dernières). Pour effacer une clé retirée, supprimez ces copies à la main.') + '</p>' +
       '</section>' +
     '</div>';
   }

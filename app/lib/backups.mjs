@@ -5,6 +5,7 @@ import { agentMap } from './registry.mjs';
 import { MCP_KIND, normalizeMcpMeta, pubMcp } from './mcp-meta.mjs';
 import { CONFIG_KIND, normalizeConfigMeta, pubConfig } from './config-meta.mjs';
 import { AGENT_RE, COPY_LIMIT, MAX_ENTRIES, NAME_RE, backupsDir, checkAgentId, checkName, copyTree, disabledDir, exists, fail, fsMessage, homeOf, isSkillEntry, linkDir, lockKeyFor, lockOf, lstatOrNull, lockPath, mkdirp, readJson, saDir, checkFolder, isFolderName, presentName, reviewScan, tmpDir, rmOpts, safeJoin, scanOf, sharedDir, statOrNull, treeHash, writeJsonAtomic, skillLink, realish, within } from './util.mjs';
+import { N, T } from './lang.mjs';
 
 const ID_RE = /^(\d{8}-\d{6})-(.+)$/;
 const COPY_RE = /^copies\/\d{1,6}$/;
@@ -19,7 +20,7 @@ export const limits = { size: COPY_LIMIT, entries: MAX_ENTRIES };
 // Vérifie un identifiant de sauvegarde.
 export function checkId(id) {
   const m = typeof id === 'string' && ID_RE.exec(id);
-  if (!m || !NAME_RE.test(m[2]) || m[2] === '..' || m[2] === '.') throw fail('BAD_NAME', 'Identifiant de sauvegarde invalide.');
+  if (!m || !NAME_RE.test(m[2]) || m[2] === '..' || m[2] === '.') throw fail('BAD_NAME', T('Identifiant de sauvegarde invalide.'));
   return id;
 }
 
@@ -38,13 +39,13 @@ export function defaultLabel(names) {
   const list = (Array.isArray(names) ? names : [names]).filter((n) => typeof n === 'string' && n);
   if (!list.length) return '';
   const more = list.length - 1;
-  const tail = more ? ' et ' + more + (more === 1 ? ' autre' : ' autres') : '';
+  const tail = more ? ' ' + (more === 1 ? T('et 1 autre') : T('et {0} autres', more)) : '';
   const room = 80 - tail.length;
   return (list[0].length > room ? list[0].slice(0, room - 1) + '…' : list[0]) + tail;
 }
 
 // Libellés des verdicts montrés à l'utilisateur (jamais vert, orange, rouge).
-export const VERDICT_TEXT = { vert: 'Aucun motif connu', 'vert-remarques': 'Remarques', orange: 'À regarder', rouge: 'Motif à risque' };
+export const VERDICT_TEXT = { vert: N('Aucun motif connu'), 'vert-remarques': N('Remarques'), orange: N('À regarder'), rouge: N('Motif à risque') };
 
 // Chemin relatif d'une copie : <nom> ou copies/<n>/<nom>.
 export function validCopy(copy, name) {
@@ -113,9 +114,9 @@ export async function backupKind(home, id) {
 // Ouvre une sauvegarde de skills rangée dans dir (dossier d'une sauvegarde, ou partie skills/ d'une sauvegarde complète).
 export async function loadMetaAt(dir, id) {
   const raw = await readJson(path.join(dir, 'meta.json'), null);
-  if (!raw) throw fail('NOT_FOUND', 'Sauvegarde introuvable.');
+  if (!raw) throw fail('NOT_FOUND', T('Sauvegarde introuvable.'));
   const meta = normalizeMeta(raw, id);
-  if (!meta) throw fail('BAD_NAME', 'Sauvegarde incohérente.');
+  if (!meta) throw fail('BAD_NAME', T('Sauvegarde incohérente.'));
   return { dir, meta };
 }
 
@@ -215,7 +216,7 @@ export async function writeBackup(home, { origin, label, note, items }, at = nul
   for (const it of items) {
     checkFolder(it.name);
     if (it.name === 'meta.json' || it.name === 'skill-advisor-backup.json' || (items.length > 1 && RESERVED.has(it.name))) {
-      throw fail('BAD_NAME', 'Le nom ' + it.name + ' est réservé aux sauvegardes.');
+      throw fail('BAD_NAME', T('Le nom {0} est réservé aux sauvegardes.', it.name));
     }
   }
   const names = items.map((i) => i.name).join(', ');
@@ -264,17 +265,17 @@ export async function writeBackup(home, { origin, label, note, items }, at = nul
     };
     for (const it of items) {
       if (!at?.failed) { await one(it); continue; }
-      if (taken.has(nameKey(it.name))) { at.failed.push({ name: it.name, message: 'Un autre skill a presque le même nom (majuscules ou accents). Renommez ce dossier pour le sauvegarder.' }); continue; }
+      if (taken.has(nameKey(it.name))) { at.failed.push({ name: it.name, message: T('Un autre skill a presque le même nom (majuscules ou accents). Renommez ce dossier pour le sauvegarder.') }); continue; }
       taken.add(nameKey(it.name));
       try { await one(it); } catch (e) {
         // Limite de toute la sauvegarde : elle est refusée en entier.
         if (e.code === 'BACKUP_FAILED') throw e;
-        at.failed.push({ name: it.name, message: 'La sauvegarde de ' + it.name + ' a échoué : ' + fsMessage(e) + '.' });
+        at.failed.push({ name: it.name, message: T('La sauvegarde de {0} a échoué : {1}.', it.name, fsMessage(e)) });
         await fs.rm(path.join(dir, it.name), rmOpts());
         for (const i of it.places.keys()) await fs.rm(path.join(dir, 'copies', String(i), it.name), rmOpts());
       }
     }
-    if (!out.length) throw fail('BACKUP_FAILED', 'Aucun skill n’a pu être copié.');
+    if (!out.length) throw fail('BACKUP_FAILED', T('Aucun skill n’a pu être copié.'));
     const meta = { version: 2, id: r.id, label: label || defaultLabel(out.map((i) => i.name)), note: note || '', origin, at: new Date().toISOString(), size, items: out };
     await writeJsonAtomic(path.join(dir, 'meta.json'), meta);
     return pub(normalizeMeta(meta, r.id));
@@ -282,10 +283,10 @@ export async function writeBackup(home, { origin, label, note, items }, at = nul
     if (dir) await fs.rm(dir, rmOpts()).catch(() => {});
     // Limite dépassée : message pour l'ensemble quand il y a plusieurs skills.
     if (e.code === 'BACKUP_FAILED' && items.length > 1 && !at?.failed?.length) {
-      throw fail('BACKUP_FAILED', 'Ensemble, ces skills dépassent ' + Math.round(limits.size / 1048576) + ' Mo ou ' + limits.entries + ' éléments. Sauvegarde refusée.');
+      throw fail('BACKUP_FAILED', T('Ensemble, ces skills dépassent {0} Mo ou {1} éléments. Sauvegarde refusée.', Math.round(limits.size / 1048576), limits.entries));
     }
     if (e.code === 'BACKUP_FAILED') throw e;
-    throw fail('BACKUP_FAILED', 'La sauvegarde de ' + names + ' a échoué : ' + fsMessage(e) + '.');
+    throw fail('BACKUP_FAILED', T('La sauvegarde de {0} a échoué : {1}.', names, fsMessage(e)));
   }
 }
 
@@ -296,7 +297,7 @@ export async function createBackup(opts = {}) {
   const name = checkFolder(opts.name);
   const places = Array.isArray(opts.places) && opts.places.length ? opts.places : [{ agent: UNIVERSAL, off: false, path: opts.from }];
   for (const p of places) {
-    if (!p || typeof p.path !== 'string' || !(await exists(p.path))) throw fail('NOT_FOUND', 'Dossier du skill introuvable pour la sauvegarde : ' + name + '.');
+    if (!p || typeof p.path !== 'string' || !(await exists(p.path))) throw fail('NOT_FOUND', T('Dossier du skill introuvable pour la sauvegarde : {0}.', name));
     checkAgentId(p.agent);
   }
   const agents = (opts.agents || []).map(checkAgentId);
@@ -382,7 +383,7 @@ export async function skillPlaces(home, map, name) {
 function text(v, max, what, lines) {
   if (v === undefined || v === null || v === '') return '';
   const bad = lines ? /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/ : /[\u0000-\u001f\u007f]/;
-  if (typeof v !== 'string' || v.length > max || bad.test(v)) throw fail('BAD_INPUT', what + ' : ' + max + ' caractères au plus, sans caractère spécial.');
+  if (typeof v !== 'string' || v.length > max || bad.test(v)) throw fail('BAD_INPUT', T('{0} : {1} caractères au plus, sans caractère spécial.', what, max));
   return v.trim();
 }
 
@@ -390,19 +391,19 @@ function text(v, max, what, lines) {
 // Même règle de nom que pour désinstaller : un nom refusé est nommé dans failed, les autres sont sauvegardés.
 export async function createManualBackup(opts = {}) {
   const home = homeOf(opts);
-  if (!Array.isArray(opts.names) || !opts.names.length) throw fail('BAD_NAME', 'Choisissez au moins un skill à sauvegarder.');
+  if (!Array.isArray(opts.names) || !opts.names.length) throw fail('BAD_NAME', T('Choisissez au moins un skill à sauvegarder.'));
   const map = await agentMap({ home });
   const list = [], refused = [];
   for (const n of new Set(opts.names)) {
-    if (!isFolderName(n)) { refused.push({ name: String(n).slice(0, 80), message: 'Nom de skill invalide : ' + String(n).slice(0, 80) + '.' }); continue; }
+    if (!isFolderName(n)) { refused.push({ name: String(n).slice(0, 80), message: T('Nom de skill invalide : {0}.', String(n).slice(0, 80)) }); continue; }
     list.push((await presentName(await skillDirs(home, map), n)) ?? n);
   }
   if (!list.length) checkFolder(opts.names[0]);
-  const label = text(opts.label, 80, 'Nom de la sauvegarde', false);
-  const note = text(opts.note, 500, 'Note', true);
+  const label = text(opts.label, 80, T('Nom de la sauvegarde'), false);
+  const note = text(opts.note, 500, T('Note'), true);
   const { items, failed } = await collectSkills(home, map, [...new Set(list)]);
   failed.unshift(...refused);
-  if (!items.length) throw fail('NOT_FOUND', failed.length === 1 ? failed[0].message : 'Aucun des skills choisis n’a été trouvé.');
+  if (!items.length) throw fail('NOT_FOUND', failed.length === 1 ? failed[0].message : T('Aucun des skills choisis n’a été trouvé.'));
   // origin replace : copie de ce qu'une restauration va remplacer (sauvegarde complète).
   const backup = await writeBackup(home, { origin: opts.origin === 'replace' ? 'replace' : 'manual', label, note, items });
   return { backup, failed };
@@ -412,9 +413,9 @@ export async function createManualBackup(opts = {}) {
 export async function collectSkills(home, map, list) {
   const items = [], failed = [], covered = new Map();
   for (const name of list) {
-    if (RESERVED.has(name)) { failed.push({ name, message: 'Le nom ' + name + ' est réservé aux sauvegardes. Renommez ce skill pour le sauvegarder.' }); continue; }
+    if (RESERVED.has(name)) { failed.push({ name, message: T('Le nom {0} est réservé aux sauvegardes. Renommez ce skill pour le sauvegarder.', name) }); continue; }
     const { places, ownLinks, agents } = await skillPlaces(home, map, name);
-    if (!places.length) { failed.push({ name, message: 'Skill introuvable : ' + name + '.' }); continue; }
+    if (!places.length) { failed.push({ name, message: T('Skill introuvable : {0}.', name) }); continue; }
     // « PDF » et « pdf » sur un disque qui ne les distingue pas : les mêmes dossiers, déjà pris sous le premier nom.
     const seen = covered.get(nameKey(name)) || covered.set(nameKey(name), new Set()).get(nameKey(name));
     const ids = await Promise.all(places.map((p) => fs.lstat(p.entry || p.path).then((l) => l.dev + ':' + l.ino)));
@@ -442,9 +443,9 @@ export async function allSkillNames(home, map) {
       if (n.startsWith('.sa-')) continue;
       if (!(await isSkillEntry(path.join(dir, n)))) {
         const shut = await fs.stat(path.join(dir, n, 'SKILL.md')).then(() => false, (e) => e.code === 'EACCES' || e.code === 'EPERM');
-        if (shut) refused.set(n, 'Ce dossier est illisible (droits) : il n’est pas dans la sauvegarde.');
+        if (shut) refused.set(n, T('Ce dossier est illisible (droits) : il n’est pas dans la sauvegarde.'));
       } else if (isFolderName(n)) names.add(n);
-      else refused.set(n, 'Ce nom de dossier ne peut pas être sauvegardé. Renommez le dossier, puis recommencez.');
+      else refused.set(n, T('Ce nom de dossier ne peut pas être sauvegardé. Renommez le dossier, puis recommencez.'));
     }
   }
   return { names: [...names].sort(), refused: [...refused].map(([name, message]) => ({ name, message })) };
@@ -460,7 +461,7 @@ export async function restoreBackup(opts = {}) {
   const kind = await backupKind(home, opts.id);
   if (kind === MCP_KIND) return (await import('./mcp-backups.mjs')).restoreMcpBackup(opts);
   if (kind === CONFIG_KIND) return (await import('./config-backups.mjs')).restoreConfigBackup(opts);
-  if (opts.force !== undefined && opts.force !== null && !Array.isArray(opts.force)) throw fail('BAD_NAME', 'La liste des skills à restaurer quand même est invalide.');
+  if (opts.force !== undefined && opts.force !== null && !Array.isArray(opts.force)) throw fail('BAD_NAME', T('La liste des skills à restaurer quand même est invalide.'));
   const force = (opts.force || []).map(checkFolder);
   const { dir, meta } = await loadMeta(home, opts.id);
   return restoreSkillsAt(home, dir, meta, { force, over: opts.over === 'link' ? 'link' : undefined });
@@ -480,7 +481,7 @@ export async function restoreSkillsAt(home, dir, meta, opts = {}) {
     let n = 0;
     for (const p of it.places) {
       const src = path.join(dir, ...p.copy.split('/'));
-      if (!(await statOrNull(path.join(src, 'SKILL.md')))) throw fail('NOT_FOUND', 'La sauvegarde ne contient plus le skill ' + name + '.');
+      if (!(await statOrNull(path.join(src, 'SKILL.md')))) throw fail('NOT_FOUND', T('La sauvegarde ne contient plus le skill {0}.', name));
       const own = folderFor(map[p.agent]);
       let to = !here(p.agent) ? null : p.off ? safeJoin(safeJoin(disabledDir(home), p.agent), name)
         : p.agent === UNIVERSAL ? safeJoin(sharedDir(home), name) : own ? safeJoin(own, name) : null;
@@ -489,7 +490,7 @@ export async function restoreSkillsAt(home, dir, meta, opts = {}) {
       n++;
       plan.push({ name, src, to, agent: p.agent, active: !p.off, updated: p.off ? undefined : it.updated?.[p.agent] });
     }
-    if (!n) throw fail('NOT_FOUND', 'Les agents qui avaient le skill ' + name + ' ne sont plus sur cette machine.');
+    if (!n) throw fail('NOT_FOUND', T('Les agents qui avaient le skill {0} ne sont plus sur cette machine.', name));
     // Verdict enregistré, puis chaque copie à restaurer vérifiée à nouveau (échec du contrôle : traité comme rouge).
     const srcs = [...new Set(plan.filter((p) => p.name === name).map((p) => p.src))];
     const isRed = (src) => { const r = scanOf(src); return !r || r.verdict === 'rouge'; };
@@ -497,30 +498,30 @@ export async function restoreSkillsAt(home, dir, meta, opts = {}) {
     locks.push(it);
   }
   if (red.length) {
-    throw fail('ROUGE', (red.length === 1 ? 'Le contrôle trouve un motif à risque dans le skill ' + red[0] + '. Confirmez pour le restaurer quand même.'
-      : 'Le contrôle trouve un motif à risque dans les skills ' + red.join(', ') + '. Confirmez pour les restaurer quand même.'), { names: red });
+    throw fail('ROUGE', (red.length === 1 ? T('Le contrôle trouve un motif à risque dans le skill {0}. Confirmez pour le restaurer quand même.', red[0])
+      : T('Le contrôle trouve un motif à risque dans les skills {0}. Confirmez pour les restaurer quand même.', red.join(', '))), { names: red });
   }
   // Où se trouve le skill, avec le nom affiché de l'agent, jamais son identifiant.
-  const where = (id) => (id === UNIVERSAL ? 'dans le dossier partagé' : map[id] ? 'pour l’agent ' + map[id].name : 'pour un agent retiré');
+  const where = (id) => (id === UNIVERSAL ? T('dans le dossier partagé') : map[id] ? T('pour l’agent {0}', map[id].name) : T('pour un agent retiré'));
   for (const p of plan) {
     if (opts.over === 'link' && p.active) p.link = await replaceableLink(home, map, p);
     // Retour d'une mise à jour : la version écrite par elle, et elle seule, peut être remplacée.
     if (opts.over === 'link' && !p.link && typeof p.updated === 'string') {
       p.swap = !!(await lstatOrNull(p.to))?.isDirectory() && (await installed(p.to).catch(() => null)) === p.updated;
-      if (!p.swap && (await exists(p.to))) throw fail('EXISTS', 'Le skill ' + p.name + ' a changé depuis la mise à jour ' + where(p.agent) + '. Rien n’a été écrit. Désinstallez-le avant de restaurer.');
+      if (!p.swap && (await exists(p.to))) throw fail('EXISTS', T('Le skill {0} a changé depuis la mise à jour {1}. Rien n’a été écrit. Désinstallez-le avant de restaurer.', p.name, where(p.agent)));
     }
     if (!p.link && !p.swap && (await exists(p.to))) {
-      throw fail('EXISTS', !p.active ? 'Le skill ' + p.name + ' est déjà désactivé ' + where(p.agent) + '. Activez-le ou désinstallez-le avant de restaurer.'
-        : 'Le skill ' + p.name + ' est déjà installé ' + where(p.agent) + '. Désinstallez-le avant de restaurer.');
+      throw fail('EXISTS', !p.active ? T('Le skill {0} est déjà désactivé {1}. Activez-le ou désinstallez-le avant de restaurer.', p.name, where(p.agent))
+        : T('Le skill {0} est déjà installé {1}. Désinstallez-le avant de restaurer.', p.name, where(p.agent)));
     }
     if (p.active && (await exists(safeJoin(safeJoin(disabledDir(home), p.agent), p.name)))) {
-      throw fail('EXISTS', 'Le skill ' + p.name + ' est désactivé ' + where(p.agent) + '. Activez-le ou désinstallez-le avant de restaurer.');
+      throw fail('EXISTS', T('Le skill {0} est désactivé {1}. Activez-le ou désinstallez-le avant de restaurer.', p.name, where(p.agent)));
     }
     // Copie désactivée : refusée si le même skill est actif à sa place (dossier partagé ou dossier de l'agent).
     const own = folderFor(map[p.agent]);
     const live = p.agent === UNIVERSAL ? safeJoin(sharedDir(home), p.name) : own ? safeJoin(own, p.name) : null;
     if (!p.active && live && (await exists(live))) {
-      throw fail('EXISTS', 'Le skill ' + p.name + ' est actif ' + where(p.agent) + '. Désinstallez-le avant de restaurer sa copie désactivée.');
+      throw fail('EXISTS', T('Le skill {0} est actif {1}. Désinstallez-le avant de restaurer sa copie désactivée.', p.name, where(p.agent)));
     }
   }
   // Liens à recréer : agents valides et connus, avec leur propre dossier, sans copie à eux, ni copie désactivée.
@@ -554,19 +555,19 @@ export async function restoreSkillsAt(home, dir, meta, opts = {}) {
     if ((await statOrNull(path.join(abs, 'SKILL.md')))?.isFile()) {
       const scan = scanOf(abs);
       if (!force.includes(p.name) && (!scan || scan.verdict === 'rouge')) {
-        throw fail('ROUGE', 'Le contrôle trouve un motif à risque dans le skill ' + p.name + '. Confirmez pour le restaurer quand même.', { names: [p.name] });
+        throw fail('ROUGE', T('Le contrôle trouve un motif à risque dans le skill {0}. Confirmez pour le restaurer quand même.', p.name), { names: [p.name] });
       }
       p.relink = { target, abs };
-    } else notes.push(p.name + ' : restauré en copie, le lien vers ' + abs + ' n’est pas recréé (le dossier n’existe plus ou n’a plus de SKILL.md).');
+    } else notes.push(T('{0} : restauré en copie, le lien vers {1} n’est pas recréé (le dossier n’existe plus ou n’a plus de SKILL.md).', p.name, abs));
   }
   for (const it of meta.items) {
     if (!it.inner?.length || plan.filter((p) => p.name === it.name).every((p) => p.relink)) continue;
-    notes.push(it.name + ' : les liens à l’intérieur du skill sont revenus en copies : ' + it.inner.join(', ') + '.');
+    notes.push(T('{0} : les liens à l’intérieur du skill sont revenus en copies : {1}.', it.name, it.inner.join(', ')));
   }
   for (const it of meta.items) {
     if (!it.skipped.length || plan.filter((p) => p.name === it.name).every((p) => p.relink)) continue;
     const lost = it.links?.length ? it.links.map((l) => l.path + ' → ' + l.target) : it.skipped.map((s) => s.replace(/^(copies\/\d+\/)?[^/]+\//, ''));
-    notes.push(it.name + ' : non recréé, car hors de la sauvegarde : ' + [...new Set(lost)].join(', ') + '. Recréez ces liens à la main si besoin.');
+    notes.push(T('{0} : non recréé, car hors de la sauvegarde : {1}. Recréez ces liens à la main si besoin.', it.name, [...new Set(lost)].join(', ')));
   }
   const made = [], wrote = [], swapped = [], undo = [], locked = [];
   let keep = null;
@@ -595,7 +596,7 @@ export async function restoreSkillsAt(home, dir, meta, opts = {}) {
       for (const p of plan.filter((x) => x.link)) {
         await swapIn(p.to, async (tmp) => {
           await copyTree(p.src, tmp, { ordinary: true, limit: Infinity, maxEntries: Infinity });
-          if ((await replaceableLink(home, map, p)) !== p.link) throw fail('BACKUP_FAILED', 'Le lien a changé.');
+          if ((await replaceableLink(home, map, p)) !== p.link) throw fail('BACKUP_FAILED', T('Le lien a changé.'));
         }, { home });
         swapped.push(p);
       }
@@ -639,7 +640,7 @@ export async function restoreSkillsAt(home, dir, meta, opts = {}) {
     for (const p of swapped) {
       await fs.rm(p.to, rmOpts()).then(() => fs.symlink(p.link, p.to, process.platform === 'win32' ? 'junction' : 'dir')).catch(() => {});
     }
-    throw fail('BACKUP_FAILED', 'La restauration de ' + meta.items.map((i) => i.name).join(', ') + ' a échoué : ' + fsMessage({ code: e.code }) + '.');
+    throw fail('BACKUP_FAILED', T('La restauration de {0} a échoué : {1}.', meta.items.map((i) => i.name).join(', '), fsMessage({ code: e.code })));
   } finally {
     if (keep) await fs.rm(keep, rmOpts()).catch(() => {});
   }
@@ -663,6 +664,6 @@ export async function deleteBackup(opts = {}) {
   const home = homeOf(opts);
   checkId(opts.id);
   const dir = safeJoin(backupsDir(home), opts.id);
-  if (!(await exists(path.join(dir, 'meta.json')))) throw fail('NOT_FOUND', 'Sauvegarde introuvable.');
+  if (!(await exists(path.join(dir, 'meta.json')))) throw fail('NOT_FOUND', T('Sauvegarde introuvable.'));
   await fs.rm(dir, rmOpts());
 }

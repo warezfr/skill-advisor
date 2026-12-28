@@ -3,7 +3,7 @@
    L'ancre ne garde jamais un nœud : {conteneur, attribut, valeur}, relus dans le document à chaque fois. */
 (function () {
   'use strict';
-  var SA = window.SA = window.SA || {};
+  var SA = window.SA = window.SA || {}, T = SA.t;
 
   var ATTRS = ['data-detail', 'data-local', 'data-rs-detail'];
   var ANY = '[data-detail], [data-local], [data-rs-detail]';
@@ -142,9 +142,9 @@
   function chrome(id) {
     var d = $('drawer'), el = $('drawer-body').querySelector('.dt-name');
     var name = el ? el.textContent : '', it = SA.item ? SA.item(id) : null;
-    $('drawer-title').innerHTML = '<span class="dt-h-lbl">Détail du skill</span> <span class="dt-h-name mono">' + SA.esc(name) + '</span>';
+    $('drawer-title').innerHTML = '<span class="dt-h-lbl">' + T('Détail du skill') + '</span> <span class="dt-h-name mono">' + SA.esc(name) + '</span>';
     d.removeAttribute('aria-labelledby');
-    d.setAttribute('aria-label', 'Détail du skill ' + name);
+    d.setAttribute('aria-label', T('Détail du skill {0}', name));
     var addable = it && !SA.mineRow(id) && !(SA.reco && SA.reco.manual && SA.reco.manual(id));
     var extra = $('drawer-extra');
     fold(false);
@@ -213,7 +213,7 @@
     if (row.scrollIntoView) row.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     paintNav();
     var id = A.val, it = SA.item(id), mine = SA.mineRow(id);
-    $('drawer-status').textContent = (it ? it[1] : mine ? mine.name : id) + ', ' + (n.i + dir + 1) + ' sur ' + n.list.length;
+    $('drawer-status').textContent = T('{0}, {1} sur {2}', it ? it[1] : mine ? mine.name : id, n.i + dir + 1, n.list.length);
     swap(dir);
     return true;
   }
@@ -304,9 +304,9 @@
     if (ready) return;
     ready = true;
     var d = $('drawer'), nav = $('drawer-nav');
-    nav.innerHTML = '<button type="button" class="btn quiet dt-h-step dt-h-prev" data-step-by="-1" aria-label="Skill précédent" title="Skill précédent (←)">' + SA.icon('chevron') + '</button>' +
+    nav.innerHTML = '<button type="button" class="btn quiet dt-h-step dt-h-prev" data-step-by="-1" aria-label="' + T('Skill précédent') + '" title="' + T('Skill précédent (←)') + '">' + SA.icon('chevron') + '</button>' +
       '<span class="dt-pos mono"></span>' +
-      '<button type="button" class="btn quiet dt-h-step" data-step-by="1" aria-label="Skill suivant" title="Skill suivant (→)">' + SA.icon('chevron') + '</button>';
+      '<button type="button" class="btn quiet dt-h-step" data-step-by="1" aria-label="' + T('Skill suivant') + '" title="' + T('Skill suivant (→)') + '">' + SA.icon('chevron') + '</button>';
     nav.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('[data-step-by]') : null;
       if (b && b.getAttribute('aria-disabled') !== 'true') step(Number(b.getAttribute('data-step-by')));

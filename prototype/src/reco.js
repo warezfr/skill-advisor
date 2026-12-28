@@ -10,7 +10,7 @@
    Une réponse déterminante du scénario remplacée (DECIDING) : le classement est celui des réponses seules. */
 (function () {
   window.SA = window.SA || {};
-  var SA = window.SA;
+  var SA = window.SA, T = SA.t;
 
   var MAP = {
     site: {
@@ -458,8 +458,9 @@
     return best;
   }
 
-  function optLabel(goal, qid, v) {
-    var g = (SA.data && SA.data.goals || {})[goal], out = String(v);
+  /* from : SA.data.fr pour le texte lu par le classement, sinon les libellés affichés. */
+  function optLabel(goal, qid, v, from) {
+    var g = (from || SA.data && SA.data.goals || {})[goal], out = String(v);
     ((g && g.qs) || []).forEach(function (q) {
       if (q.id !== qid) return;
       q.opts.forEach(function (o) { if (o[0] === v) out = o[1]; });
@@ -521,13 +522,13 @@
      ouvre toutes les options de la question ; avec un scénario, c'est lui qui dit le projet. « Plusieurs » plateformes ne cite pas
      toutes les technologies : la question suivante ou le scénario le précise. */
   function projectText(goal, m, answers, scen) {
-    var out = scen ? [scen.t, scen.hint].concat(scen.kw || [], scen.syn || []) : [];
+    var out = scen ? (scen.fr || [scen.t, scen.hint]).concat(scen.kw || [], scen.syn || []) : [];
     Object.keys(m).forEach(function (qid) {
       if (qid === 'base') return;
       [].concat(answers[qid] == null ? [] : answers[qid]).forEach(function (v) {
         (v === 'nsp' ? (scen ? [] : Object.keys(m[qid])) : [v]).forEach(function (o) {
           if (!m[qid][o] || (o === 'multi' && (scen || (answers.tech && answers.tech !== 'nsp')))) return;
-          out.push(optLabel(goal, qid, o));
+          out.push(optLabel(goal, qid, o, SA.data.fr));
           out = out.concat((m[qid][o].kw || []).map(bare));
         });
       });
@@ -548,8 +549,8 @@
     build();
     var it = idx[id];
     if (!it) return '';
-    if (!sourceOk(it[2])) return 'Sa source n’est pas un dépôt GitHub : installez-le depuis sa page skills.sh.';
-    if (!NAME_RE.test(String(it[1]))) return 'Son nom contient des caractères refusés : installez-le depuis sa page skills.sh.';
+    if (!sourceOk(it[2])) return T('Sa source n’est pas un dépôt GitHub : installez-le depuis sa page skills.sh.');
+    if (!NAME_RE.test(String(it[1]))) return T('Son nom contient des caractères refusés : installez-le depuis sa page skills.sh.');
     return '';
   }
 
@@ -630,7 +631,7 @@
         if (it[6] == null || !k) return;
         var name = (it[1] + ' ' + it[2]).toLowerCase();
         var desc = k && k.d ? k.d.toLowerCase() : '';
-        var rel = 0, why = [], base = '';
+        var rel = 0, why = [], base = '', onTopic = false;
         Object.keys(m).forEach(function (qid) {
           if (qid === 'base') return;
           var a = answers[qid];
@@ -643,25 +644,25 @@
           });
         });
         for (var i = 0; i < baseIx.length; i++) {
-          if (it[4].indexOf(baseIx[i]) > -1) { rel += 1; base = d.cats[baseIx[i]].label; break; }
+          if (it[4].indexOf(baseIx[i]) > -1) { rel += 1; base = T(d.cats[baseIx[i]].label); break; }
         }
         var nmd = String(it[1]).toLowerCase();
         var pick = !!picks[it[0]], off = pick && !changed ? [] : offOf(goal, m, answers, it);
         if (scen && !(pick && off.length)) {
           /* Le sujet se lit dans le nom ou la description, pas dans le nom du dépôt (« googleworkspace/cli »). */
           var p = pick ? 5 : points({ kw: scen.kw }, NOCAT, nmd, desc);
-          if (p) { rel += p; why.unshift(scen.t); }
+          if (p) { rel += p; onTopic = true; why = [scen.t].concat(why.filter(function (w) { return w !== scen.t; })); }
         }
         if (!rel) return;
         var weak = '';
-        if (off.length) weak = 'Concerne plutôt : ' + off.join(', ') + '.';
+        if (off.length) weak = T('Concerne plutôt : {0}.', off.join(', '));
         else if (!pick || changed) {
           var other = foreignTech(nmd, words);
           var onMain = mainRule && points({ kw: mainRule.kw }, NOCAT, nmd, '');
-          if (!why.length) weak = 'Bien noté dans sa catégorie, sans lien direct avec vos réponses.';
-          else if (other) weak = 'Concerne ' + other + ', que votre projet ne cite pas.';
-          else if (scen && why[0] !== scen.t && !onMain) {
-            weak = 'Répond à « ' + why.join(' », « ') + ' », mais pas au sujet « ' + scen.t + ' ».';
+          if (!why.length) weak = T('Bien noté dans sa catégorie, sans lien direct avec vos réponses.');
+          else if (other) weak = T('Concerne {0}, que votre projet ne cite pas.', T(other));
+          else if (scen && !onTopic && !onMain) {
+            weak = T('Répond à « {0} », mais pas au sujet « {1} ».', why.join(T(' », « ')), scen.t);
           }
         }
         out.push({ id: it[0], it: it, rel: rel, why: why, base: base, off: off, weak: weak });
@@ -680,7 +681,7 @@
       out.forEach(function (r) {
         var nm = String(r.it[1]).toLowerCase().replace(/[^a-z0-9]+/g, '-');
         if (r.weak) return;
-        if (first[nm]) r.weak = 'Même nom que celui de ' + first[nm] + ', déjà proposé plus haut.';
+        if (first[nm]) r.weak = T('Même nom que celui de {0}, déjà proposé plus haut.', first[nm]);
         else first[nm] = r.it[2];
       });
       return out.sort(order);

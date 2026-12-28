@@ -29,25 +29,25 @@ public enum Action: String, Sendable, CaseIterable {
 
     public var label: String {
         switch self {
-        case .disable: "Désactiver"
-        case .uninstall: "Désinstaller"
-        case .keepRisk: "Relu, je le garde"
-        case .relink: "Réparer le lien"
-        case .unlink: "Retirer le lien"
-        case .align: "Aligner sur la version commune"
-        case .keepCopy: "Garder cette copie"
-        case .updateAll: "Tout mettre à jour"
-        case .regain: "Redonner l’accès"
+        case .disable: tr("Désactiver")
+        case .uninstall: tr("Désinstaller")
+        case .keepRisk: tr("Relu, je le garde")
+        case .relink: tr("Réparer le lien")
+        case .unlink: tr("Retirer le lien")
+        case .align: tr("Aligner sur la version commune")
+        case .keepCopy: tr("Garder cette copie")
+        case .updateAll: tr("Tout mettre à jour")
+        case .regain: tr("Redonner l’accès")
         }
     }
     /// Libellé court du bouton principal d'une carte.
     public var short: String {
         switch self {
-        case .relink: "Réparer"
-        case .unlink: "Retirer"
-        case .align: "Aligner"
-        case .keepRisk, .keepCopy: "Garder"
-        case .updateAll: "Mettre à jour"
+        case .relink: tr("Réparer")
+        case .unlink: tr("Retirer")
+        case .align: tr("Aligner")
+        case .keepRisk, .keepCopy: tr("Garder")
+        case .updateAll: tr("Mettre à jour")
         default: label
         }
     }
@@ -68,23 +68,23 @@ extension MachineState {
 
     public func points(held: Set<String> = []) -> [Point] {
         // Un seul point par lieu refusé, avant ceux de chaque skill.
-        var out = denied.map { Point(id: "denied:" + $0.path, kind: .denied, level: .look, title: "« \(Location.last($0.path)) » illisible", text: $0.text, place: $0.path) }
+        var out = denied.map { Point(id: "denied:" + $0.path, kind: .denied, level: .look, title: tr("« \(Location.last($0.path)) » illisible"), text: $0.text, place: $0.path) }
 
         for row in mine {
             let ag = row.ag ?? [:]
             let reviewedRisk = row.reviewed?.risk == true
-            let labels = (row.scan?.findings ?? []).compactMap { $0.label ?? $0.rule }.uniqued().joined(separator: ", ")
+            let labels = (row.scan?.findings ?? []).compactMap(\.title).uniqued().joined(separator: ", ")
 
             // Motif présent seulement dans des copies différentes : la ligne de chaque copie le dit déjà.
             let risks = row.risks ?? []
             let onlyInCopies = !risks.isEmpty && risks.allSatisfy { ag[$0.agent] == "div" }
             if row.isRisky, row.isOn, !reviewedRisk, !onlyInCopies {
                 out.append(Point(id: "risk:" + row.id, kind: .risk, level: .bad, title: row.name,
-                                 text: labels.isEmpty ? "Ce skill porte un motif à risque." : labels + ".", row: row))
+                                 text: labels.isEmpty ? tr("Ce skill porte un motif à risque.") : labels + ".", row: row))
             }
             if row.hasUpdate, let folder = row.folder, held.contains(folder) {
                 out.append(Point(id: "held:" + row.id, kind: .held, level: .bad, title: row.name,
-                                 text: "La nouvelle version contient un motif à risque. Elle n’a pas été installée.", row: row))
+                                 text: tr("La nouvelle version contient un motif à risque. Elle n’a pas été installée."), row: row))
             }
             for id in ag.keys.sorted() {
                 let place = agentName(id)
@@ -92,35 +92,35 @@ extension MachineState {
                 case "ko":
                     let unplugged = row.offline?.contains(id) == true
                     out.append(Point(id: "link:\(row.id):\(id)", kind: .link, level: .look, title: row.name,
-                                     text: unplugged ? "Lien vers un disque débranché dans \(place)." : "Lien cassé dans \(place).", row: row, agent: id))
+                                     text: unplugged ? tr("Lien vers un disque débranché dans \(place).") : tr("Lien cassé dans \(place)."), row: row, agent: id))
                 case "div":
                     let risky = !reviewedRisk && risks.contains { $0.agent == id }
                     if risky {
                         out.append(Point(id: "copy:\(row.id):\(id)", kind: .copy, level: .bad, title: row.name,
-                                         text: "Copie différente dans \(place), avec un motif à risque.", row: row, agent: id, risky: true))
+                                         text: tr("Copie différente dans \(place), avec un motif à risque."), row: row, agent: id, risky: true))
                     } else if row.reviewed?.copy?.contains(id) != true {
                         let cache = row.cacheOnly?.contains(id) == true
                         out.append(Point(id: "copy:\(row.id):\(id)", kind: .copy, level: .look, title: row.name,
-                                         text: cache ? "\(place) a des fichiers __pycache__ en plus, créés par Python." : "\(place) n’a pas la même copie que les autres agents.", row: row, agent: id))
+                                         text: cache ? tr("\(place) a des fichiers __pycache__ en plus, créés par Python.") : tr("\(place) n’a pas la même copie que les autres agents."), row: row, agent: id))
                     }
                 case "nc":
                     out.append(Point(id: "nc:\(row.id):\(id)", kind: .unchecked, level: .look, title: row.name,
-                                     text: "Copie trop lourde pour être comparée dans \(place).", row: row, agent: id))
+                                     text: tr("Copie trop lourde pour être comparée dans \(place)."), row: row, agent: id))
                 default: break
                 }
             }
             if row.isOn, let chars = row.chars, chars > Self.descriptionCut {
                 out.append(Point(id: "long:" + row.id, kind: .long, level: .info, title: row.name,
-                                 text: "Description trop longue : Claude Code la coupe dans sa liste.", row: row))
+                                 text: tr("Description trop longue : Claude Code la coupe dans sa liste."), row: row))
             }
         }
         let updates = groupedUpdates(held: held)
         let others = mine.count { $0.hasUpdate && !held.contains($0.folder ?? "") } - updates.count
-        let left = others == 0 ? "" : others == 1 ? " Une autre est laissée de côté : gardée par vous, ou à gérer ailleurs." : " \(others) autres sont laissées de côté : gardées par vous, ou à gérer ailleurs."
+        let left = others == 0 ? "" : others == 1 ? tr(" Une autre est laissée de côté : gardée par vous, ou à gérer ailleurs.") : tr(" \(others) autres sont laissées de côté : gardées par vous, ou à gérer ailleurs.")
         if !updates.isEmpty {
             out.append(Point(id: "updates", kind: .updates, level: .update,
-                             title: updates.count == 1 ? updates[0].name : "\(updates.count) mises à jour",
-                             text: "Nouvelle version, contrôlée avant d’être installée." + left, rows: updates))
+                             title: updates.count == 1 ? updates[0].name : tr("\(updates.count) mises à jour"),
+                             text: tr("Nouvelle version, contrôlée avant d’être installée.") + left, rows: updates))
         }
         for i in out.indices { out[i].propose() }
         // Tri stable : du plus grave au moins grave.
@@ -131,10 +131,10 @@ extension MachineState {
 extension Point {
     mutating func propose() {
         guard let row else { actions = kind == .updates ? [.updateAll] : kind == .denied ? [.regain] : []; return }
-        if row.scope == "project" { note = "Skill de projet : gérez-le depuis le dossier du projet."; return }
-        if row.kind == "plugin" { note = "Skill de plugin : gérez-le depuis son plugin."; return }
-        if row.ambiguous == true { note = "Deux skills portent ce nom de dossier : renommez l’un des deux."; return }
-        guard row.folder != nil else { note = "Le nom du dossier de ce skill n’est pas valide."; return }
+        if row.scope == "project" { note = tr("Skill de projet : gérez-le depuis le dossier du projet."); return }
+        if row.kind == "plugin" { note = tr("Skill de plugin : gérez-le depuis son plugin."); return }
+        if row.ambiguous == true { note = tr("Deux skills portent ce nom de dossier : renommez l’un des deux."); return }
+        guard row.folder != nil else { note = tr("Le nom du dossier de ce skill n’est pas valide."); return }
 
         switch kind {
         case .risk: actions = [.disable, .uninstall, .keepRisk]
@@ -142,14 +142,14 @@ extension Point {
             switch agent.flatMap({ row.fix?[$0] }) {
             case "relink": actions = [.relink, .unlink]
             case "unlink": actions = [.unlink]
-            default: note = "Ce lien n’a pas été posé par Skill Advisor."
+            default: note = tr("Ce lien n’a pas été posé par Skill Advisor.")
             }
         case .copy:
             // Une entrée qui est un lien n'a rien à aligner ; une copie à risque ne se garde jamais en un clic.
             let linked = agent.map { row.linked?.contains($0) == true } ?? false
             actions = (linked ? [] : [.align]) + (risky ? [.keepRisk, .disable, .uninstall] : [.keepCopy])
         case .long: actions = [.disable]
-        case .held: note = "Votre version actuelle reste en place."
+        case .held: note = tr("Votre version actuelle reste en place.")
         case .unchecked, .updates, .denied: break
         }
         actions.removeAll { action in

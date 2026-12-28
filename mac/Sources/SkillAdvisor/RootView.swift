@@ -69,15 +69,15 @@ struct Dock: View {
                     .frame(width: 34, height: 34).background(Color.dockSoft, in: .circle).contentShape(.circle)
             }
             .buttonStyle(.plain)
-            .help(scheme == .dark ? "Passer en clair" : "Passer en sombre")
-            .accessibilityLabel(scheme == .dark ? "Passer en clair" : "Passer en sombre")
+            .help(scheme == .dark ? tr("Passer en clair") : tr("Passer en sombre"))
+            .accessibilityLabel(scheme == .dark ? tr("Passer en clair") : tr("Passer en sombre"))
             .padding(.bottom, 12)
         }
         .frame(width: 80)
         .background(Color.dock, in: .rect(cornerRadius: 26, style: .continuous))
         .disabled(model.phase != .ready)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Écrans")
+        .accessibilityLabel(tr("Écrans"))
     }
 
     private func item(_ screen: AppModel.Screen) -> some View {
@@ -103,7 +103,7 @@ struct Dock: View {
         .buttonStyle(.plain)
         .padding(.horizontal, 7)
         .help(screen.title)
-        .accessibilityLabel(screen == .machine && model.pending > 0 ? "\(screen.title), \(model.pending.of("point", "points")) à voir" : screen.title)
+        .accessibilityLabel(screen == .machine && model.pending > 0 ? tr("\(screen.title), \(model.pending.of("point", "points")) à voir") : screen.title)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
@@ -127,6 +127,6 @@ struct MiniFace: View {
             }, with: .color(.night), style: StrokeStyle(lineWidth: 2, lineCap: .round))
         }
         .frame(width: 42, height: 30)
-        .accessibilityElement().accessibilityLabel("Mascotte, \(mood.spoken)")
+        .accessibilityElement().accessibilityLabel(tr("Mascotte, \(mood.spoken)"))
     }
 }

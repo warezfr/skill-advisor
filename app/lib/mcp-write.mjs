@@ -10,6 +10,7 @@ import * as jsonc from 'jsonc-parser';
 import TOML from '@iarna/toml';
 import YAML from 'yaml';
 import { fail, mkdirp, renameRetry, rmOpts, saDir, writePrivate } from './util.mjs';
+import { T } from './lang.mjs';
 
 // « a.b » : deux niveaux. « amp\.mcpServers » (add-mcp 2.8.0) : point échappé, une seule clé « amp.mcpServers ».
 export const keyPathOf = (configKey) => (configKey ? String(configKey).split(/(?<!\\)\./).map((k) => k.replaceAll('\\.', '.')) : []);
@@ -32,9 +33,9 @@ export function parseStrict(format, text) {
       if (errors.length) throw new Error('json');
     }
   } catch {
-    throw fail('BROKEN_CONFIG', 'Fichier de réglages mal formé : Skill Advisor n’y écrit pas.');
+    throw fail('BROKEN_CONFIG', T('Fichier de réglages mal formé : Skill Advisor n’y écrit pas.'));
   }
-  if (!v || typeof v !== 'object' || Array.isArray(v)) throw fail('BROKEN_CONFIG', 'Fichier de réglages mal formé : Skill Advisor n’y écrit pas.');
+  if (!v || typeof v !== 'object' || Array.isArray(v)) throw fail('BROKEN_CONFIG', T('Fichier de réglages mal formé : Skill Advisor n’y écrit pas.'));
   return v;
 }
 
@@ -172,8 +173,8 @@ export function editEntry(format, text, keyPath, name, value, opts = {}) {
   const keys = [...keyPath, name];
   const before = parseStrict(format, text);
   const had = getIn(before, keys) !== undefined;
-  if (value === undefined && !had) throw fail('NOT_FOUND', 'Serveur absent de ce fichier de réglages.');
-  if (value !== undefined && had && !opts.replace) throw fail('EXISTS', 'Un serveur de ce nom existe déjà dans ce fichier.');
+  if (value === undefined && !had) throw fail('NOT_FOUND', T('Serveur absent de ce fichier de réglages.'));
+  if (value !== undefined && had && !opts.replace) throw fail('EXISTS', T('Un serveur de ce nom existe déjà dans ce fichier.'));
   const expected = withEntry(before, keys, value);
   // Retrait du dernier serveur : en TOML, la table parente disparaît avec ses sous-tables. Les deux formes sont justes.
   const pruned = value === undefined ? prune(expected, keyPath) : null;
@@ -198,7 +199,7 @@ export function editEntry(format, text, keyPath, name, value, opts = {}) {
     if (t !== null && value !== undefined) t = tomlAppend(t, keys, value);
     out = t;
   } else {
-    throw fail('BAD_INPUT', 'Format de réglages inconnu : ' + format);
+    throw fail('BAD_INPUT', T('Format de réglages inconnu : {0}', format));
   }
   if (out !== null && check(out)) return { text: out, lossy: value === undefined && comments(format, out) < comments(format, text || '') };
   // Édition au texte impossible (forme inhabituelle) : réécriture complète, vérifiée elle aussi.
@@ -206,7 +207,7 @@ export function editEntry(format, text, keyPath, name, value, opts = {}) {
   if (format === 'toml') full = TOML.stringify(expected);
   else if (format === 'json') full = JSON.stringify(expected, null, 2) + '\n';
   else full = YAML.stringify(expected, { version: format === 'yaml-1.1' ? '1.1' : '1.2' });
-  if (!check(full)) throw fail('WRITE_FAILED', 'Skill Advisor n’a pas pu préparer ce fichier de réglages sans risque.');
+  if (!check(full)) throw fail('WRITE_FAILED', T('Skill Advisor n’a pas pu préparer ce fichier de réglages sans risque.'));
   return { text: full, lossy: true };
 }
 
@@ -250,12 +251,12 @@ export async function writeEntry(opts) {
     if (opts.beforeCommit) await opts.beforeCommit(real); // tests : un autre programme écrit pendant l'opération
     // Le fichier a changé depuis la lecture (agent ouvert qui réécrit ses réglages) : rien n'est remplacé.
     const now = await readOrNull(real);
-    if (sha(now) !== sha(bytes)) throw fail('CONFLICT', 'Le fichier de réglages a changé pendant l’opération. Fermez l’agent, puis réessayez.');
+    if (sha(now) !== sha(bytes)) throw fail('CONFLICT', T('Le fichier de réglages a changé pendant l’opération. Fermez l’agent, puis réessayez.'));
     await renameRetry(tmp, real);
   } catch (e) {
     await fs.rm(tmp, rmOpts()).catch(() => {});
     if (e.code && /^[A-Z_]+$/.test(e.code) && !/^E[A-Z]+$/.test(e.code)) throw e;
-    throw fail('WRITE_FAILED', 'Écriture impossible dans ' + path.basename(real) + '.', { detail: String(e.message || e) });
+    throw fail('WRITE_FAILED', T('Écriture impossible dans {0}.', path.basename(real)), { detail: String(e.message || e) });
   }
   return { path: real, copy, lossy };
 }

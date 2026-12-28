@@ -1,0 +1,6 @@
+/* macOS access requests, in English. */
+"NSRemovableVolumesUsageDescription" = "To read the skills of your projects stored on this disk.";
+"NSNetworkVolumesUsageDescription" = "To read the skills of your projects stored on this network disk.";
+"NSDocumentsFolderUsageDescription" = "To read the skills of your projects stored in Documents.";
+"NSDesktopFolderUsageDescription" = "To read the skills of your projects stored on the Desktop.";
+"NSDownloadsFolderUsageDescription" = "To read the skills of your projects stored in Downloads.";

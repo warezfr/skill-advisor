@@ -12,6 +12,7 @@ import { parseArgs } from 'node:util';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openAddress } from './lib/open.mjs';
 import { isFolderName } from './lib/util.mjs';
+import { N, T, useSystemLang, withLang } from './lib/lang.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LIMIT = 1024 * 1024;
@@ -64,8 +65,8 @@ const bad = (code, message) => new HttpError(400, code, message);
 const short = (v) => String(v).slice(0, 60);
 const CONTROL = /[\u0000-\u001f\u007f]/;
 // Message selon le type de nom contrôlé.
-const what = (re) => (re === AGENT ? 'Identifiant d\'agent invalide : ' : re === BACKUP ? 'Identifiant de sauvegarde invalide : '
-  : re === MCP_NAME ? 'Nom de serveur MCP invalide : ' : 'Nom de skill invalide : ');
+const what = (re) => (re === AGENT ? T('Identifiant d\'agent invalide :') + ' ' : re === BACKUP ? T('Identifiant de sauvegarde invalide :') + ' '
+  : re === MCP_NAME ? T('Nom de serveur MCP invalide :') + ' ' : T('Nom de skill invalide :') + ' ');
 
 // ---------- Contrôle des entrées ----------
 // Le lib refait ces contrôles : le serveur refuse tôt et répond proprement.
@@ -75,14 +76,14 @@ function obj(v) { return v !== null && typeof v === 'object' && !Array.isArray(v
 function list(body, field, re, code, { optional = false } = {}) {
   const v = body[field];
   if (v === undefined && optional) return undefined;
-  if (!Array.isArray(v) || v.some((x) => typeof x !== 'string')) throw bad('BAD_INPUT', 'Le champ ' + field + ' doit être une liste de textes.');
+  if (!Array.isArray(v) || v.some((x) => typeof x !== 'string')) throw bad('BAD_INPUT', T('Le champ {0} doit être une liste de textes.', field));
   for (const x of v) if (!re.test(x)) throw bad(code, what(re) + short(x) + '.');
   return v.slice();
 }
 
 function one(body, field, re, code) {
   const v = body[field];
-  if (typeof v !== 'string') throw bad('BAD_INPUT', 'Le champ ' + field + ' doit être un texte.');
+  if (typeof v !== 'string') throw bad('BAD_INPUT', T('Le champ {0} doit être un texte.', field));
   if (!re.test(v)) throw bad(code, what(re) + short(v) + '.');
   return v;
 }
@@ -90,24 +91,24 @@ function one(body, field, re, code) {
 function flag(body, field) {
   const v = body[field];
   if (v === undefined) return false;
-  if (typeof v !== 'boolean') throw bad('BAD_INPUT', 'Le champ ' + field + ' doit valoir true ou false.');
+  if (typeof v !== 'boolean') throw bad('BAD_INPUT', T('Le champ {0} doit valoir true ou false.', field));
   return v;
 }
 
 // Valeur exacte parmi une liste.
 function oneOf(body, field, values) {
   const v = body[field];
-  if (!values.includes(v)) throw bad('BAD_INPUT', 'Le champ ' + field + ' vaut ' + values.slice(0, -1).join(', ') + ' ou ' + values.at(-1) + '.');
+  if (!values.includes(v)) throw bad('BAD_INPUT', T('Le champ {0} vaut {1} ou {2}.', field, values.slice(0, -1).join(', '), values.at(-1)));
   return v;
 }
 
 // Corps de « relu » : on est obligatoire ; agent pour copy seulement ; hash (empreinte affichée) requis quand on enregistre.
 function reviewedBody(b) {
   const args = { kind: oneOf(b, 'kind', ['risk', 'copy', 'update']), name: one(b, 'name', FOLDER, 'BAD_NAME') };
-  if (typeof b.on !== 'boolean') throw bad('BAD_INPUT', 'Le champ on doit valoir true ou false.');
+  if (typeof b.on !== 'boolean') throw bad('BAD_INPUT', T('Le champ on doit valoir true ou false.'));
   if (args.kind === 'copy') args.agent = one(b, 'agent', AGENT, 'BAD_NAME');
   if (b.on) {
-    if (typeof b.hash !== 'string' || !HASH.test(b.hash)) throw bad('BAD_INPUT', 'Le champ hash doit être l’empreinte du contenu affiché.');
+    if (typeof b.hash !== 'string' || !HASH.test(b.hash)) throw bad('BAD_INPUT', T('Le champ hash doit être l’empreinte du contenu affiché.'));
     args.hash = b.hash;
   }
   return { ...args, on: b.on };
@@ -115,26 +116,26 @@ function reviewedBody(b) {
 
 function text(body, field, max) {
   const v = body[field];
-  if (typeof v !== 'string' || !v.trim() || v.length > max || CONTROL.test(v)) throw bad('BAD_INPUT', 'Le champ ' + field + ' doit être un texte de 1 à ' + max + ' caractères, sans caractère de contrôle.');
+  if (typeof v !== 'string' || !v.trim() || v.length > max || CONTROL.test(v)) throw bad('BAD_INPUT', T('Le champ {0} doit être un texte de 1 à {1} caractères, sans caractère de contrôle.', field, max));
   return v;
 }
 
 function source(v) {
-  if (typeof v !== 'string') throw bad('BAD_INPUT', 'Chaque élément doit avoir une source.');
+  if (typeof v !== 'string') throw bad('BAD_INPUT', T('Chaque élément doit avoir une source.'));
   // owner/repo : aucun segment ne commence par un point.
   if (REPO.test(v) && !v.split('/').some((x) => x.startsWith('.'))) return v;
   if (v.length <= 2000 && /^https:\/\/\S+$/.test(v)) {
     try { if (new URL(v).hostname) return v; } catch {}
   }
-  throw bad('BAD_SOURCE', 'Source invalide. Utilisez owner/repo ou une adresse https.');
+  throw bad('BAD_SOURCE', T('Source invalide. Utilisez owner/repo ou une adresse https.'));
 }
 
 // Corps de install. Chaque élément est contrôlé seul : un élément refusé va dans failed, les autres continuent.
 // Seul un corps mal formé (liste absente, élément sans nom) refuse toute la requête.
-const BY_HAND = ' Installez ce skill à la main.';
+const BY_HAND = N('Installez ce skill à la main.');
 function installBody(b) {
   const v = b.items;
-  if (!Array.isArray(v) || !v.length) throw bad('BAD_INPUT', 'Le champ items doit être une liste non vide.');
+  if (!Array.isArray(v) || !v.length) throw bad('BAD_INPUT', T('Le champ items doit être une liste non vide.'));
   const args = { items: [], agents: list(b, 'agents', AGENT, 'BAD_NAME'), scope: scope(b) };
   // Champs facultatifs : absents du corps, absents de l'appel.
   for (const f of ['replace', 'force']) {
@@ -143,11 +144,11 @@ function installBody(b) {
   }
   const failed = [];
   for (const i of v) {
-    if (!obj(i) || typeof i.skill !== 'string') throw bad('BAD_INPUT', 'Chaque élément doit être un objet { source, skill }.');
+    if (!obj(i) || typeof i.skill !== 'string') throw bad('BAD_INPUT', T('Chaque élément doit être un objet { source, skill }.'));
     let src = null;
     try { src = source(i.source); } catch (e) { if (!(e instanceof HttpError)) throw e; }
-    if (!NAME.test(i.skill)) failed.push({ name: i.skill.slice(0, 200), message: 'Skill Advisor ne sait pas installer un skill qui porte ce nom.' + BY_HAND });
-    else if (src === null) failed.push({ name: i.skill, message: 'Skill Advisor ne sait pas installer depuis cette source.' + BY_HAND });
+    if (!NAME.test(i.skill)) failed.push({ name: i.skill.slice(0, 200), message: T('Skill Advisor ne sait pas installer un skill qui porte ce nom.{0}', ' ' + T(BY_HAND)) });
+    else if (src === null) failed.push({ name: i.skill, message: T('Skill Advisor ne sait pas installer depuis cette source.{0}', ' ' + T(BY_HAND)) });
     else args.items.push({ source: src, skill: i.skill });
   }
   return { args, failed };
@@ -161,12 +162,12 @@ const NOTE_BAD = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 function optText(body, field, max, banned) {
   const v = body[field];
   if (v === undefined) return undefined;
-  if (typeof v !== 'string' || v.length > max || banned.test(v)) throw bad('BAD_INPUT', 'Le champ ' + field + ' doit être un texte de ' + max + ' caractères au plus, sans caractère de contrôle.');
+  if (typeof v !== 'string' || v.length > max || banned.test(v)) throw bad('BAD_INPUT', T('Le champ {0} doit être un texte de {1} caractères au plus, sans caractère de contrôle.', field, max));
   return v;
 }
 
 function nonEmpty(v, field) {
-  if (v !== undefined && !v.length) throw bad('BAD_INPUT', 'Le champ ' + field + ' doit être une liste non vide.');
+  if (v !== undefined && !v.length) throw bad('BAD_INPUT', T('Le champ {0} doit être une liste non vide.', field));
   return v;
 }
 
@@ -184,22 +185,22 @@ function mcpBody(b) {
 }
 function conflictOf(b, optional) {
   if (optional && b.conflict === undefined) return 'skip';
-  if (b.conflict !== 'skip' && b.conflict !== 'replace') throw bad('BAD_INPUT', 'Le champ conflict vaut skip ou replace.');
+  if (b.conflict !== 'skip' && b.conflict !== 'replace') throw bad('BAD_INPUT', T('Le champ conflict vaut skip ou replace.'));
   return b.conflict;
 }
 // Parties d'une sauvegarde complète : liste facultative, non vide, parmi settings, skills, mcp, plugins.
 const PART_NAMES = ['settings', 'skills', 'mcp', 'plugins'];
 function partsOf(b) {
   if (b.parts === undefined) return undefined;
-  if (!Array.isArray(b.parts) || !b.parts.length || b.parts.length > 4 || b.parts.some((p) => !PART_NAMES.includes(p))) throw bad('BAD_INPUT', 'Le champ parts liste des parties parmi settings, skills, mcp, plugins.');
+  if (!Array.isArray(b.parts) || !b.parts.length || b.parts.length > 4 || b.parts.some((p) => !PART_NAMES.includes(p))) throw bad('BAD_INPUT', T('Le champ parts liste des parties parmi settings, skills, mcp, plugins.'));
   return [...new Set(b.parts)];
 }
 // Corps de la sauvegarde MCP à la demande : servers = [{ name, scope? }], 1 à 200.
 function mcpBackupBody(b) {
   const v = b.servers;
-  if (!Array.isArray(v) || !v.length || v.length > 200) throw bad('BAD_INPUT', 'Le champ servers doit être une liste de 1 à 200 serveurs.');
+  if (!Array.isArray(v) || !v.length || v.length > 200) throw bad('BAD_INPUT', T('Le champ servers doit être une liste de 1 à 200 serveurs.'));
   const servers = v.map((x) => {
-    if (!obj(x) || typeof x.name !== 'string') throw bad('BAD_INPUT', 'Chaque serveur doit être un objet { name, scope }.');
+    if (!obj(x) || typeof x.name !== 'string') throw bad('BAD_INPUT', T('Chaque serveur doit être un objet { name, scope }.'));
     if (!MCP_NAME.test(x.name)) throw bad('BAD_NAME', what(MCP_NAME) + short(x.name) + '.');
     return { name: x.name, scope: scope(x) };
   });
@@ -209,16 +210,16 @@ function mcpBackupBody(b) {
 // Corps de l'installation MCP : un serveur du catalogue, des agents, des valeurs de variables saisies (texte borné).
 const VAR_NAME = /^[A-Za-z_][\w-]{0,127}$/;
 function mcpInstallBody(b) {
-  if (typeof b.id !== 'string' || !b.id || b.id.length > 300 || CONTROL.test(b.id)) throw bad('BAD_INPUT', 'Le champ id doit être l\'identifiant d\'un serveur du catalogue.');
+  if (typeof b.id !== 'string' || !b.id || b.id.length > 300 || CONTROL.test(b.id)) throw bad('BAD_INPUT', T('Le champ id doit être l\'identifiant d\'un serveur du catalogue.'));
   const values = {};
   if (b.values !== undefined) {
-    if (!obj(b.values) || Object.keys(b.values).length > 50) throw bad('BAD_INPUT', 'Le champ values doit être un objet { NOM: valeur }.');
+    if (!obj(b.values) || Object.keys(b.values).length > 50) throw bad('BAD_INPUT', T('Le champ values doit être un objet { NOM: valeur }.'));
     for (const [k, v] of Object.entries(b.values)) {
-      if (!VAR_NAME.test(k) || typeof v !== 'string' || v.length > 4096 || NOTE_BAD.test(v)) throw bad('BAD_INPUT', 'Valeur invalide pour ' + short(k) + '.');
+      if (!VAR_NAME.test(k) || typeof v !== 'string' || v.length > 4096 || NOTE_BAD.test(v)) throw bad('BAD_INPUT', T('Valeur invalide pour {0}.', short(k)));
       values[k] = v;
     }
   }
-  if (b.name !== undefined && (typeof b.name !== 'string' || !/^[\w.-]{1,64}$/.test(b.name))) throw bad('BAD_NAME', 'Nom de serveur invalide : lettres, chiffres, point, tiret, 64 caractères au plus.');
+  if (b.name !== undefined && (typeof b.name !== 'string' || !/^[\w.-]{1,64}$/.test(b.name))) throw bad('BAD_NAME', T('Nom de serveur invalide : lettres, chiffres, point, tiret, 64 caractères au plus.'));
   return { id: b.id, agents: nonEmpty(list(b, 'agents', AGENT, 'BAD_NAME'), 'agents'), scope: scope(b), values, name: b.name, replace: flag(b, 'replace'), force: flag(b, 'force') };
 }
 
@@ -227,11 +228,11 @@ function applyBody(b) {
   const id = one(b, 'id', BACKUP, 'BAD_NAME');
   const names = nonEmpty(list(b, 'names', FOLDER, 'BAD_NAME', { optional: true }), 'names');
   const agents = nonEmpty(list(b, 'agents', AGENT, 'BAD_NAME'), 'agents');
-  if (b.conflict !== 'skip' && b.conflict !== 'replace') throw bad('BAD_INPUT', 'Le champ conflict vaut skip ou replace.');
+  if (b.conflict !== 'skip' && b.conflict !== 'replace') throw bad('BAD_INPUT', T('Le champ conflict vaut skip ou replace.'));
   const force = list(b, 'force', FOLDER, 'BAD_NAME', { optional: true });
   if (force && names) {
     const out = force.find((n) => !names.includes(n));
-    if (out !== undefined) throw bad('BAD_INPUT', 'Le skill ' + short(out) + ' est dans force mais pas dans names.');
+    if (out !== undefined) throw bad('BAD_INPUT', T('Le skill {0} est dans force mais pas dans names.', short(out)));
   }
   return { id, names, agents, conflict: b.conflict, force };
 }
@@ -240,7 +241,7 @@ function applyBody(b) {
 async function sendArchive(res, id, data) {
   const isBuf = data instanceof Uint8Array;
   const isStream = !!data && typeof data.pipe === 'function' && typeof data.on === 'function';
-  if (!isBuf && !isStream) throw new Error('exportBackup doit rendre un Buffer ou un flux.');
+  if (!isBuf && !isStream) throw new Error(T('exportBackup doit rendre un Buffer ou un flux.'));
   common(res);
   res.statusCode = 200;
   res.setHeader('Content-Security-Policy', API_CSP);
@@ -265,7 +266,7 @@ const SENT = Symbol('sent');
 
 function scope(body) {
   const v = body.scope === undefined ? 'global' : body.scope;
-  if (v !== 'global' && v !== 'project') throw bad('BAD_INPUT', 'Le champ scope vaut global ou project.');
+  if (v !== 'global' && v !== 'project') throw bad('BAD_INPUT', T('Le champ scope vaut global ou project.'));
   return v;
 }
 
@@ -291,13 +292,13 @@ const ROUTES = [
   // Lecture réelle d'un lieu choisi par l'utilisateur. Sans attente : la demande de macOS peut rester ouverte longtemps.
   ['POST', '/api/access', F, (b, lib) => lib.checkAccess({ path: text(b, 'path', 1024) })],
   ['POST', '/api/project', W, async (b, lib) => {
-    if (b.dir !== null && typeof b.dir !== 'string') throw bad('BAD_INPUT', 'Le champ dir doit être le chemin complet d\'un dossier, ou null.');
+    if (b.dir !== null && typeof b.dir !== 'string') throw bad('BAD_INPUT', T('Le champ dir doit être le chemin complet d\'un dossier, ou null.'));
     await lib.setProject({ dir: b.dir === null ? null : text(b, 'dir', 1024) });
     return withState(lib);
   }],
   ['POST', '/api/skills/install', W, async (b, lib) => {
     const { args, failed } = installBody(b);
-    if (args.scope === 'project' && !(await lib.getProject())) throw bad('BAD_INPUT', 'Choisissez d\'abord le dossier du projet.');
+    if (args.scope === 'project' && !(await lib.getProject())) throw bad('BAD_INPUT', T('Choisissez d\'abord le dossier du projet.'));
     // Aucun élément valable : le lib n'est pas appelé.
     const r = args.items.length ? await lib.install(args) : {};
     const base = obj(r) ? r : {};
@@ -318,7 +319,7 @@ const ROUTES = [
   }],
   ['GET', '/api/skills/preview', F, (b, lib, m, ctx) => {
     const name = ctx.query.get('name');
-    if (!name) throw bad('BAD_NAME', 'Nom de skill absent.');
+    if (!name) throw bad('BAD_NAME', T('Nom de skill absent.'));
     if (!NAME.test(name)) throw bad('BAD_NAME', what(NAME) + short(name) + '.');
     return lib.preview({ name });
   }],
@@ -336,7 +337,7 @@ const ROUTES = [
     const force = list(b, 'force', FOLDER, 'BAD_NAME', { optional: true });
     // over : « link » remplace le lien posé vers la copie commune (retour d'un « Aligner »).
     const over = b.over;
-    if (over !== undefined && over !== 'link') throw bad('BAD_INPUT', 'Le champ over vaut link.');
+    if (over !== undefined && over !== 'link') throw bad('BAD_INPUT', T('Le champ over vaut link.'));
     const r = await lib.restoreBackup({ id, ...(force ? { force } : {}), ...(over ? { over } : {}) });
     return withState(lib, r?.notes ? { notes: r.notes } : {});
   }],
@@ -346,7 +347,7 @@ const ROUTES = [
   // Dans la file : l'export lit un dossier que delete et restore modifient.
   ['GET', '/api/backups/export', W, async (b, lib, m, ctx) => {
     const id = ctx.query.get('id');
-    if (!id) throw bad('BAD_NAME', 'Identifiant de sauvegarde absent.');
+    if (!id) throw bad('BAD_NAME', T('Identifiant de sauvegarde absent.'));
     if (!BACKUP.test(id)) throw bad('BAD_NAME', what(BACKUP) + short(id) + '.');
     const data = await lib.exportBackup({ id });
     await sendArchive(ctx.res, id, data);
@@ -358,7 +359,7 @@ const ROUTES = [
   ['POST', '/api/mcp/enable', W, async (b, lib) => withState(lib, await lib.mcpEnable(mcpBody(b)))],
   ['POST', '/api/mcp/remove', W, async (b, lib) => withState(lib, await lib.mcpRemove({ ...mcpBody(b), backup: flag(b, 'backup') }))],
   ['POST', '/api/mcp/edit', W, async (b, lib) => {
-    if (!obj(b.set)) throw bad('BAD_INPUT', 'Le champ set doit être un objet.');
+    if (!obj(b.set)) throw bad('BAD_INPUT', T('Le champ set doit être un objet.'));
     return withState(lib, await lib.mcpEdit({ ...mcpBody(b), set: b.set, backup: flag(b, 'backup') }));
   }],
   ['POST', '/api/mcp/backup', W, async (b, lib) => withState(lib, await lib.mcpBackup(mcpBackupBody(b)))],
@@ -369,21 +370,21 @@ const ROUTES = [
   ['GET', '/api/mcp/catalog', F, (b, lib) => lib.mcpCatalog()],
   ['POST', '/api/mcp/install', W, async (b, lib) => {
     const args = mcpInstallBody(b);
-    if (args.scope === 'project' && !(await lib.getProject())) throw bad('BAD_INPUT', 'Choisissez d\'abord le dossier du projet.');
+    if (args.scope === 'project' && !(await lib.getProject())) throw bad('BAD_INPUT', T('Choisissez d\'abord le dossier du projet.'));
     return withState(lib, await lib.mcpInstall(args));
   }],
   // Plugins : catalogue fourni (hors file) et installation par le CLI de l'agent.
   ['GET', '/api/plugins/catalog', F, (b, lib) => lib.pluginCatalog()],
   ['POST', '/api/plugins/install', W, async (b, lib) => {
-    if (typeof b.id !== 'string' || !/^[A-Za-z0-9][\w.-]{0,99}@[\w.-]{1,100}$/.test(b.id)) throw bad('BAD_NAME', 'Identifiant de plugin invalide.');
+    if (typeof b.id !== 'string' || !/^[A-Za-z0-9][\w.-]{0,99}@[\w.-]{1,100}$/.test(b.id)) throw bad('BAD_NAME', T('Identifiant de plugin invalide.'));
     const sc = scope(b);
-    if (sc === 'project' && !(await lib.getProject())) throw bad('BAD_INPUT', 'Choisissez d\'abord le dossier du projet.');
+    if (sc === 'project' && !(await lib.getProject())) throw bad('BAD_INPUT', T('Choisissez d\'abord le dossier du projet.'));
     return withState(lib, await lib.pluginInstall({ id: b.id, scope: sc, force: flag(b, 'force') }));
   }],
   // Plugins des agents : geste par le CLI de chaque agent.
   ['POST', '/api/plugins/action', W, async (b, lib) => {
-    if (typeof b.name !== 'string' || !/^[A-Za-z0-9][\w.@:/+-]{0,199}$/.test(b.name)) throw bad('BAD_NAME', 'Nom de plugin invalide.');
-    if (!['enable', 'disable', 'uninstall', 'update'].includes(b.verb)) throw bad('BAD_INPUT', 'Le champ verb vaut enable, disable, uninstall ou update.');
+    if (typeof b.name !== 'string' || !/^[A-Za-z0-9][\w.@:/+-]{0,199}$/.test(b.name)) throw bad('BAD_NAME', T('Nom de plugin invalide.'));
+    if (!['enable', 'disable', 'uninstall', 'update'].includes(b.verb)) throw bad('BAD_INPUT', T('Le champ verb vaut enable, disable, uninstall ou update.'));
     return withState(lib, await lib.pluginAction({ name: b.name, verb: b.verb, agents: nonEmpty(list(b, 'agents', AGENT, 'BAD_NAME', { optional: true }), 'agents') }));
   }],
   ['POST', '/api/mcp/restore', W, async (b, lib) => withState(lib, await lib.mcpRestore({ id: one(b, 'id', BACKUP, 'BAD_NAME'), conflict: conflictOf(b, true) }))],
@@ -393,7 +394,7 @@ const ROUTES = [
   ['POST', '/api/config/restore', W, async (b, lib) => withState(lib, await lib.configRestore({
     id: one(b, 'id', BACKUP, 'BAD_NAME'), parts: partsOf(b), conflict: conflictOf(b, true), force: list(b, 'force', NAME, 'BAD_NAME', { optional: true }) }))],
   ['POST', '/api/config/plugin', W, async (b, lib) => {
-    if (!Number.isSafeInteger(b.index) || b.index < 0 || b.index > 499) throw bad('BAD_INPUT', 'Le champ index doit être un entier de 0 à 499.');
+    if (!Number.isSafeInteger(b.index) || b.index < 0 || b.index > 499) throw bad('BAD_INPUT', T('Le champ index doit être un entier de 0 à 499.'));
     return withState(lib, await lib.configPlugin({ id: one(b, 'id', BACKUP, 'BAD_NAME'), index: b.index }));
   }],
   ['POST', '/api/agents/custom', W, async (b, lib) => {
@@ -402,7 +403,7 @@ const ROUTES = [
   }],
   ['DELETE', /^\/api\/agents\/custom\/([^/]+)$/, W, async (b, lib, m) => {
     let id;
-    try { id = decodeURIComponent(m[1]); } catch { throw bad('BAD_NAME', 'Identifiant d\'agent invalide.'); }
+    try { id = decodeURIComponent(m[1]); } catch { throw bad('BAD_NAME', T('Identifiant d\'agent invalide.')); }
     if (!AGENT.test(id)) throw bad('BAD_NAME', what(AGENT) + short(id) + '.');
     await lib.removeCustomAgent({ id });
     return withState(lib);
@@ -521,7 +522,7 @@ function sendError(res, e) {
   if (e instanceof HttpError) return sendJson(res, e.status, { error: e.code, message: e.message });
   const code = e && typeof e.code === 'string' ? e.code : null;
   if (code && KNOWN.has(code)) {
-    const message = typeof e.message === 'string' && e.message ? e.message : 'L\'opération a échoué.';
+    const message = typeof e.message === 'string' && e.message ? e.message : T('L\'opération a échoué.');
     const out = { error: code, message };
     // Refus ROUGE : la page a besoin des noms pour redemander avec force.
     if (code === 'ROUGE' && Array.isArray(e.names)) out.names = e.names.filter((n) => typeof n === 'string' && NAME.test(n));
@@ -533,7 +534,7 @@ function sendError(res, e) {
   }
   // Erreur imprévue : le détail reste dans le terminal.
   console.error('[serveur]', e && e.stack ? e.stack : e);
-  return sendJson(res, 500, { error: 'INTERNAL', message: 'Erreur interne. Le détail est dans le terminal du serveur.' });
+  return sendJson(res, 500, { error: 'INTERNAL', message: T('Erreur interne. Le détail est dans le terminal du serveur.') });
 }
 
 // ---------- Page ----------
@@ -562,7 +563,7 @@ function page(root, token) {
   // Fins de ligne en LF, avant le calcul des empreintes et l'envoi : le navigateur fait la même chose avant de
   // calculer la sienne. Sans cela, un checkout en CRLF (Git pour Windows) bloque tous les scripts.
   const html = fs.readFileSync(path.join(root, 'prototype', 'dist', 'preview.html'), 'utf8').replace(/\r\n?/g, '\n');
-  const tag = '<script>window.SA_LIVE={token:' + (token ? '"' + token + '"' : 'null') + '}</script>';
+  const tag = '<script>' + 'window.SA_LIVE={token:' + (token ? '"' + token + '"' : 'null') + '}' + '</script>';
   const head = /<head(\s[^>]*)?>/i.exec(html);
   const out = head ? html.slice(0, head.index + head[0].length) + '\n' + tag + html.slice(head.index + head[0].length) : tag + html;
   return { html: out, csp: PAGE_CSP(inlineHashes(out)) };
@@ -573,7 +574,7 @@ function page(root, token) {
 // Lit au plus 1 Mo. Au-delà, le reste est lu puis jeté (16 Mo au plus) pour que le client reçoive la réponse 413.
 function readBody(req) {
   return new Promise((resolve, reject) => {
-    const tooLarge = () => new HttpError(413, 'TOO_LARGE', 'Requête trop volumineuse : 1 Mo au plus.');
+    const tooLarge = () => new HttpError(413, 'TOO_LARGE', T('Requête trop volumineuse : 1 Mo au plus.'));
     let size = 0, over = false;
     const chunks = [];
     // Pas de « Connection: close » : Node couperait la connexion pendant l'envoi et le client perdrait la réponse.
@@ -600,12 +601,12 @@ async function jsonBody(req) {
   const type = typeOf(req);
   if (type !== 'application/json') {
     req.resume();
-    throw new HttpError(415, 'UNSUPPORTED_TYPE', 'Envoyez du JSON, avec Content-Type: application/json.');
+    throw new HttpError(415, 'UNSUPPORTED_TYPE', T('Envoyez du JSON, avec Content-Type: application/json.'));
   }
   const s = await readBody(req);
   let v;
-  try { v = JSON.parse(s); } catch { throw bad('BAD_JSON', 'Le corps de la requête n\'est pas un JSON valide.'); }
-  if (!obj(v)) throw bad('BAD_JSON', 'Le corps de la requête doit être un objet JSON.');
+  try { v = JSON.parse(s); } catch { throw bad('BAD_JSON', T('Le corps de la requête n\'est pas un JSON valide.')); }
+  if (!obj(v)) throw bad('BAD_JSON', T('Le corps de la requête doit être un objet JSON.'));
   return v;
 }
 
@@ -625,8 +626,8 @@ function archiveBody(req, res, limit) {
     res.once('finish', () => { if (!req.complete) setTimeout(() => { if (!req.complete) req.destroy(); }, 1000).unref(); });
     return new HttpError(status, code, message);
   };
-  if (!ARCHIVE_TYPES.has(typeOf(req))) return Promise.reject(stop(415, 'UNSUPPORTED_TYPE', 'Envoyez l\'archive avec Content-Type: application/gzip.'));
-  const tooLarge = (close) => stop(413, 'TOO_LARGE', 'Archive trop volumineuse : 200 Mo au plus.', close);
+  if (!ARCHIVE_TYPES.has(typeOf(req))) return Promise.reject(stop(415, 'UNSUPPORTED_TYPE', T('Envoyez l\'archive avec Content-Type: application/gzip.')));
+  const tooLarge = (close) => stop(413, 'TOO_LARGE', T('Archive trop volumineuse : 200 Mo au plus.'), close);
   if (Number(req.headers['content-length']) > limit) return Promise.reject(tooLarge(true));
   return new Promise((resolve, reject) => {
     let size = 0, over = false;
@@ -644,7 +645,7 @@ function archiveBody(req, res, limit) {
     req.on('data', onData);
     req.on('end', () => {
       if (over) return;
-      if (!size) return reject(bad('BAD_ARCHIVE', 'Archive vide.'));
+      if (!size) return reject(bad('BAD_ARCHIVE', T('Archive vide.')));
       resolve(Buffer.concat(chunks, size));
     });
     req.on('error', (e) => { if (!over) reject(e); });
@@ -660,7 +661,7 @@ function sameToken(given, token) {
 }
 
 export function createServer({ lib, token, port = 0, root = ROOT, now = Date.now, archiveLimit = ARCHIVE_LIMIT } = {}) {
-  if (typeof token !== 'string' || token.length < 32) throw new Error('Jeton absent ou trop court.');
+  if (typeof token !== 'string' || token.length < 32) throw new Error(T('Jeton absent ou trop court.'));
   // Codes d'ouverture à usage unique : code -> heure d'expiration.
   const codes = new Map();
   // Clés de lancement : clé -> { code, exp }.
@@ -673,7 +674,9 @@ export function createServer({ lib, token, port = 0, root = ROOT, now = Date.now
   };
   const lock = gate();
 
-  const server = http.createServer(async (req, res) => {
+  // La page dit sa langue : les messages de sa réponse la suivent (lib/lang.mjs).
+  const server = http.createServer((req, res) => withLang(req.headers['x-sa-lang'], () => answer(req, res)));
+  const answer = async (req, res) => {
     const forbidden = () => { req.resume(); sendJson(res, 403, { error: 'forbidden' }); };
     try {
       const p = server.address().port;
@@ -711,7 +714,7 @@ export function createServer({ lib, token, port = 0, root = ROOT, now = Date.now
         let built;
         try { built = page(root, fresh ? token : null); } catch (e) {
           console.error('[serveur] interface introuvable :', e.message);
-          return sendText(res, 500, 'Interface introuvable. Lancez npm run build.');
+          return sendText(res, 500, T('Interface introuvable. Lancez npm run build.'));
         }
         // Page prête : le code est consommé seulement maintenant.
         if (fresh) codes.delete(code);
@@ -725,11 +728,11 @@ export function createServer({ lib, token, port = 0, root = ROOT, now = Date.now
         return;
       }
 
-      if (!pathname.startsWith('/api/')) { req.resume(); return sendJson(res, 404, { error: 'NOT_FOUND', message: 'Adresse inconnue.' }); }
+      if (!pathname.startsWith('/api/')) { req.resume(); return sendJson(res, 404, { error: 'NOT_FOUND', message: T('Adresse inconnue.') }); }
       if (!sameToken(req.headers['x-sa-token'], token)) return forbidden();
 
       const route = match(req.method, pathname);
-      if (!route) { req.resume(); return sendJson(res, 404, { error: 'NOT_FOUND', message: 'Adresse inconnue.' }); }
+      if (!route) { req.resume(); return sendJson(res, 404, { error: 'NOT_FOUND', message: T('Adresse inconnue.') }); }
 
       // Corps lu hors de la file : un envoi lent ne bloque pas les autres actions.
       let body = {};
@@ -744,7 +747,7 @@ export function createServer({ lib, token, port = 0, root = ROOT, now = Date.now
     } catch (e) {
       sendError(res, e);
     }
-  });
+  };
   // Nouveau code d'ouverture, valable 10 minutes et une fois.
   server.newCode = () => {
     const t = now();
@@ -755,7 +758,7 @@ export function createServer({ lib, token, port = 0, root = ROOT, now = Date.now
   };
   // Nouvelle clé de lancement pour un code : un seul usage, 2 minutes. Elle seule passe dans les arguments du navigateur.
   server.newLaunchKey = (code) => {
-    if (typeof code !== 'string' || !codes.has(code)) throw new Error('Code d’ouverture inconnu.');
+    if (typeof code !== 'string' || !codes.has(code)) throw new Error(T('Code d’ouverture inconnu.'));
     const t = now();
     for (const [k, v] of keys) if (t >= v.exp) keys.delete(k);
     const k = crypto.randomBytes(8).toString('hex');
@@ -772,24 +775,24 @@ export function createServer({ lib, token, port = 0, root = ROOT, now = Date.now
 // Refus : racine du disque, dossier personnel et ses parents, dossiers de Skill Advisor.
 async function projectDir(home, dir) {
   if (typeof dir !== 'string' || !dir.trim() || dir.length > 1024 || CONTROL.test(dir) || !path.isAbsolute(dir)) {
-    throw bad('BAD_INPUT', 'Indiquez le chemin complet du dossier du projet.');
+    throw bad('BAD_INPUT', T('Indiquez le chemin complet du dossier du projet.'));
   }
   const { folderAccess, isDenied } = await import('./lib/access.mjs');
-  const refused = () => new HttpError(403, 'ACCESS_DENIED', 'Skill Advisor n’a pas le droit de lire ce dossier. Le dossier existe peut-être : donnez l’accès dans les réglages du système, puis réessayez.');
+  const refused = () => new HttpError(403, 'ACCESS_DENIED', T('Skill Advisor n’a pas le droit de lire ce dossier. Le dossier existe peut-être : donnez l’accès dans les réglages du système, puis réessayez.'));
   let real;
   try {
     real = await fs.promises.realpath(dir);
-    if (!(await fs.promises.stat(real)).isDirectory()) throw new Error('pas un dossier');
+    if (!(await fs.promises.stat(real)).isDirectory()) throw new Error(T('pas un dossier'));
   } catch (e) {
     if (isDenied(e)) throw refused();
-    throw new HttpError(404, 'NOT_FOUND', 'Ce dossier n’existe pas. Vérifiez le chemin du projet.');
+    throw new HttpError(404, 'NOT_FOUND', T('Ce dossier n’existe pas. Vérifiez le chemin du projet.'));
   }
   // stat peut passer là où la lecture est refusée (disque ou dossier protégé par macOS).
   if ((await folderAccess(real)) === 'denied') throw refused();
   const u = await import('./lib/util.mjs');
-  if (path.parse(real).root === real) throw bad('BAD_INPUT', 'La racine du disque ne peut pas servir de dossier de projet.');
-  if (u.within(await u.realish(home), real)) throw bad('BAD_INPUT', 'Le dossier personnel et ses dossiers parents ne peuvent pas servir de dossier de projet.');
-  if (u.within(real, await u.realish(u.saDir(home)))) throw bad('BAD_INPUT', 'Les dossiers de Skill Advisor ne peuvent pas servir de dossier de projet.');
+  if (path.parse(real).root === real) throw bad('BAD_INPUT', T('La racine du disque ne peut pas servir de dossier de projet.'));
+  if (u.within(await u.realish(home), real)) throw bad('BAD_INPUT', T('Le dossier personnel et ses dossiers parents ne peuvent pas servir de dossier de projet.'));
+  if (u.within(real, await u.realish(u.saDir(home)))) throw bad('BAD_INPUT', T('Les dossiers de Skill Advisor ne peuvent pas servir de dossier de projet.'));
   return real;
 }
 
@@ -870,20 +873,20 @@ export class StartError extends Error {
   constructor(exit, message) { super(message); this.exit = exit; }
 }
 
-const USAGE = 'Usage : node app/server.mjs [--port <n>] [--no-open] [--project <dossier>] [--home <dossier>]';
+const usage = () => T('Usage : node app/server.mjs [--port <n>] [--no-open] [--project <dossier>] [--home <dossier>]');
 
-// Aide de --help, en français.
-export const HELP = [
-  USAGE + ' [--version] [--help]',
+// Aide de --help, dans la langue du système.
+export const help = () => [
+  usage() + ' [--version] [--help]',
   '',
-  'Lance Skill Advisor sur votre machine, à l’adresse 127.0.0.1, et ouvre le navigateur.',
+  T('Lance Skill Advisor sur votre machine, à l’adresse 127.0.0.1, et ouvre le navigateur.'),
   '',
-  '  --port <n>            Port d’écoute. Sans cette option, le système choisit un port libre.',
-  '  --no-open             N’ouvre pas le navigateur. Ouvrez vous-même l’adresse affichée.',
-  '  --project <dossier>   Montre aussi les skills de ce dossier de projet.',
-  '  --home <dossier>      Dossier personnel à utiliser. Réservé aux tests.',
-  '  --version             Affiche la version, puis s’arrête.',
-  '  --help                Affiche cette aide, puis s’arrête.',
+  T('  --port <n>            Port d’écoute. Sans cette option, le système choisit un port libre.'),
+  T('  --no-open             N’ouvre pas le navigateur. Ouvrez vous-même l’adresse affichée.'),
+  T('  --project <dossier>   Montre aussi les skills de ce dossier de projet.'),
+  T('  --home <dossier>      Dossier personnel à utiliser. Réservé aux tests.'),
+  T('  --version             Affiche la version, puis s’arrête.'),
+  T('  --help                Affiche cette aide, puis s’arrête.'),
   ''
 ].join('\n');
 
@@ -899,7 +902,7 @@ export function readOptions(argv) {
     v = parseArgs({ args: argv, options: { port: { type: 'string' }, 'no-open': { type: 'boolean' }, home: { type: 'string' }, project: { type: 'string' },
       version: { type: 'boolean' }, help: { type: 'boolean' } }, strict: true }).values;
   } catch {
-    throw new StartError(2, 'Option invalide. ' + USAGE);
+    throw new StartError(2, T('Option invalide. {0}', usage()));
   }
   // --help et --version : rien d'autre n'est lu ni écrit.
   if (v.help) return { help: true };
@@ -907,21 +910,21 @@ export function readOptions(argv) {
   let port = 0;
   if (v.port !== undefined) {
     port = Number(v.port);
-    if (!/^\d+$/.test(v.port) || port > 65535) throw new StartError(2, 'Port invalide : ' + v.port);
+    if (!/^\d+$/.test(v.port) || port > 65535) throw new StartError(2, T('Port invalide : {0}', v.port));
   }
-  if (v.project !== undefined && !v.project.trim()) throw new StartError(2, 'Option --project : indiquez le dossier du projet.');
+  if (v.project !== undefined && !v.project.trim()) throw new StartError(2, T('Option --project : indiquez le dossier du projet.'));
   return { port, open: !v['no-open'], home: v.home ? path.resolve(v.home) : os.homedir(), project: v.project === undefined ? null : path.resolve(v.project) };
 }
 
 // Lance le serveur. Rend { server, url, opener }. deps (tests) : out, warn, opener { platform, env, run }.
 export async function start({ port = 0, open = true, home, project = null } = {}, deps = {}) {
-  if (typeof home !== 'string' || !home) throw new Error('Dossier personnel absent.');
+  if (typeof home !== 'string' || !home) throw new Error(T('Dossier personnel absent.'));
   const out = deps.out || ((s) => process.stdout.write(s));
   const warn = deps.warn || ((s) => console.error(s));
   let real = null;
   if (project !== null) {
     try { real = await projectDir(home, project); } catch (e) {
-      if (e instanceof HttpError) throw new StartError(2, 'Option --project : ' + e.message);
+      if (e instanceof HttpError) throw new StartError(2, T('Option --project : {0}', e.message));
       throw e;
     }
   }
@@ -934,9 +937,9 @@ export async function start({ port = 0, open = true, home, project = null } = {}
   try {
     if (!server.listening) await once(server, 'listening');
   } catch (e) {
-    if (e.code === 'EADDRINUSE') throw new StartError(1, 'Le port ' + port + ' est déjà pris. Choisissez-en un autre avec --port.');
-    if (e.code === 'EACCES') throw new StartError(1, 'Le port ' + port + ' est réservé au système. Choisissez un port au-dessus de 1024 avec --port.');
-    throw new StartError(1, 'Démarrage impossible : ' + e.message);
+    if (e.code === 'EADDRINUSE') throw new StartError(1, T('Le port {0} est déjà pris. Choisissez-en un autre avec --port.', port));
+    if (e.code === 'EACCES') throw new StartError(1, T('Le port {0} est réservé au système. Choisissez un port au-dessus de 1024 avec --port.', port));
+    throw new StartError(1, T('Démarrage impossible : {0}', e.message));
   }
   server.on('error', (e) => warn('[serveur] ' + (e && e.message)));
   // Le jeton reste interne : l'adresse porte un code d'ouverture à usage unique.
@@ -954,10 +957,11 @@ export async function start({ port = 0, open = true, home, project = null } = {}
 
 async function main() {
   let run;
+  useSystemLang();
   try {
     const opts = readOptions(process.argv.slice(2));
     // Constat 71 : --help et --version répondent avant toute écriture, puis le programme s'arrête (code 0).
-    if (opts.help) { process.stdout.write(HELP); return; }
+    if (opts.help) { process.stdout.write(help()); return; }
     if (opts.version) { process.stdout.write(version() + '\n'); return; }
     // Constat 89 : ~/.skill-advisor existe dès le démarrage, dossier lisible par l'utilisateur seul (0700).
     await (await import('./lib/util.mjs')).prepareSaDir(opts.home);

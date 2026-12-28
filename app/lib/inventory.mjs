@@ -14,6 +14,7 @@ import { addReviewed } from './reviewed.mjs';
 import { inspectCopies } from './copies.mjs';
 import { deniedPlace, folderAccess, skillAccess } from './access.mjs';
 import { AGENT_RE, NAME_RE, disabledDir, frontName, homeOf, isFolderName, keyIn, lockPath, lstatOrNull, osName, readJson, realish, saDir, scanOf, sharedDir, skillLink, statOrNull, within } from './util.mjs';
+import { T } from './lang.mjs';
 
 const CATALOG = fileURLToPath(new URL('../../catalog/catalog.json', import.meta.url));
 const PACKAGE = fileURLToPath(new URL('../../package.json', import.meta.url));
@@ -146,8 +147,8 @@ export async function getState(opts = {}) {
   const base = shut ? home : project || home;
   const scope = project && !shut ? 'all' : 'global';
   // Serveurs MCP : lus à part ; un échec ne bloque pas l'état des skills.
-  const mcpP = mcpState({ home, project: shut ? null : project }).catch((e) => ({ error: e.message || 'Lecture des réglages MCP impossible.', detected: [], agents: [], servers: [] }));
-  const plugP = pluginState({ home, project: shut ? null : project }).catch(() => ({ error: 'Lecture des plugins impossible.', agents: [], plugins: [] }));
+  const mcpP = mcpState({ home, project: shut ? null : project }).catch((e) => ({ error: e.message || T('Lecture des réglages MCP impossible.'), detected: [], agents: [], servers: [] }));
+  const plugP = pluginState({ home, project: shut ? null : project }).catch(() => ({ error: T('Lecture des plugins impossible.'), agents: [], plugins: [] }));
   const [snap, settings, lockRaw, checked, cat, backups, version, catalogInfo, mcp, plugins] = await Promise.all([
     call('snapshot', [{ cwd: base, scope }], { home, cwd: base }),
     readSettings({ home }),

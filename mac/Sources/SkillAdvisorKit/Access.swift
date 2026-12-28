@@ -19,13 +19,13 @@ public struct Denied: Decodable, Sendable, Equatable, Identifiable {
     }
 
     /// « Disque « Travail » », ou le nom du dossier.
-    public var title: String { Location.volume(of: path) == path ? "Disque « \(Location.last(path)) »" : "Dossier « \(Location.last(path)) »" }
+    public var title: String { Location.volume(of: path) == path ? tr("Disque « \(Location.last(path)) »") : tr("Dossier « \(Location.last(path)) »") }
     public var text: String {
-        if project == true { return "Le projet ouvert ne se lit plus : ses skills ne sont pas montrés." }
+        if project == true { return tr("Le projet ouvert ne se lit plus : ses skills ne sont pas montrés.") }
         switch names.count {
-        case 0: return "Les skills rangés ici ne sont pas montrés."
-        case 1: return "1 skill y est lié. Il n’est pas cassé : ne le retirez pas."
-        case let n: return "\(n) skills y sont liés. Ils ne sont pas cassés : ne les retirez pas."
+        case 0: return tr("Les skills rangés ici ne sont pas montrés.")
+        case 1: return tr("1 skill y est lié. Il n’est pas cassé : ne le retirez pas.")
+        case let n: return tr("\(n) skills y sont liés. Ils ne sont pas cassés : ne les retirez pas.")
         }
     }
 }
@@ -83,10 +83,10 @@ public struct Location: Sendable, Equatable, Identifiable {
     }
 
     static func title(_ path: String, home: String, network: Bool) -> String {
-        if path == home + "/Documents" { return "Documents" }
-        if path == home + "/Desktop" { return "Bureau" }
-        if volume(of: path) == path { return (network ? "Disque réseau" : "Disque externe") + " « \(last(path)) »" }
-        return "Dossier « \(last(path)) »"
+        if path == home + "/Documents" { return tr("Documents") }
+        if path == home + "/Desktop" { return tr("Bureau") }
+        if volume(of: path) == path { return network ? tr("Disque réseau « \(last(path)) »") : tr("Disque externe « \(last(path)) »") }
+        return tr("Dossier « \(last(path)) »")
     }
 
     /// L'un contient l'autre, ou c'est le même.

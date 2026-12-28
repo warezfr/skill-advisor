@@ -3,7 +3,7 @@ import AppKit
 import SkillAdvisorKit
 
 /// Répétition pour les essais à l'écran, absente de la version publiée. SA_REHEARSE décrit une suite d'étapes :
-///   wait:1.5 · shot:/chemin.png · screen:skills · ask:risk:disable · do:risk:disable · undo · open:pdf · updates · size:980x660 · click:120x80 · film:/dossier · look:0.5x-0.4 · theme:dark · scenario:landing-page · goal:site · step:3 · server:id · plugin:id · say:texte · quit
+///   wait:1.5 · shot:/chemin.png · screen:skills · ask:risk:disable · do:risk:disable · undo · open:pdf · updates · size:980x660 · click:120x80 · film:/dossier · look:0.5x-0.4 · theme:dark · lang:en · scenario:landing-page · goal:site · step:3 · server:id · plugin:id · say:texte · quit
 ///   wizard:3 (en premier : demande l'assistant) · finish · again (relance l'assistant) · tell · news:plugin (« Voir » du premier) · node:message · verify:/chemin · basecheck · release:check · release:later
 /// « do » fait le geste comme le bouton de confirmation, avec une sauvegarde quand le geste en propose une.
 enum Rehearsal {
@@ -51,6 +51,7 @@ enum Rehearsal {
                 case "click":
                     let c = value.split(separator: "x").compactMap { Double($0) }
                     if c.count == 2 { click(NSPoint(x: c[0], y: c[1])) }
+                case "lang": model.tongue = Speech(rawValue: value) ?? .system
                 case "theme": model.look = Look(rawValue: value) ?? .light
                 case "find": model.planner.query = value
                 case "scenario": if let s = model.book?.scenarios.first(where: { $0.id == value }) { model.start(s) }

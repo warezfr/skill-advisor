@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { call } from './worker.mjs';
 import { AGENT_RE, NAME_RE, backupsDir, checkAgentId, disabledDir, fail, fsMessage, homeOf, isFolderName, isSkillEntry, lstatOrNull, readJson, realish, renameRetry, rmOpts, saDir, safeJoin, sharedDir, treeHash, within, writeJsonAtomic } from './util.mjs';
+import { T } from './lang.mjs';
 
 // Verrous passagers de Windows : la boucle d'essais vit dans util.mjs (un seul objet disk), reprise ici pour les anciens appels.
 export { disk, renameRetry, rmOpts } from './util.mjs';
@@ -66,14 +67,14 @@ export function customDirProblem({ dir, home, platform = process.platform, env =
   const touches = (a, b) => inside(a, b) || inside(b, a);
   // Dossiers communs à tout le système : refusés tels quels, leurs sous-dossiers passent (/opt/agent, /tmp/essai).
   const common = platform === 'win32' ? COMMON_WIN : COMMON_POSIX;
-  if (common.some((d) => inside(dir, d) && inside(d, dir))) return 'Ce dossier sert à tout le système. Choisissez un sous-dossier à vous, par exemple ' + P.join(dir, 'mon-agent') + '.';
+  if (common.some((d) => inside(dir, d) && inside(d, dir))) return T('Ce dossier sert à tout le système. Choisissez un sous-dossier à vous, par exemple {0}.', P.join(dir, 'mon-agent'));
   if (inside(dir, home)) {
     // Dans le dossier personnel : tout est permis, sauf ce qui touche un dossier d'identifiants ou un dossier que le système lance.
     for (const rel of SECRET_DIRS) {
-      if (touches(dir, P.join(home, ...rel.split('/')))) return 'Ce dossier garde des clés ou des mots de passe. Choisissez un autre dossier.';
+      if (touches(dir, P.join(home, ...rel.split('/')))) return T('Ce dossier garde des clés ou des mots de passe. Choisissez un autre dossier.');
     }
     for (const rel of RUN_DIRS) {
-      if (touches(dir, P.join(home, ...rel.split('/')))) return 'Le système lance ou charge le contenu de ce dossier. Choisissez un autre dossier.';
+      if (touches(dir, P.join(home, ...rel.split('/')))) return T('Le système lance ou charge le contenu de ce dossier. Choisissez un autre dossier.');
     }
     return null;
   }
@@ -84,7 +85,7 @@ export function customDirProblem({ dir, home, platform = process.platform, env =
   const local = platform !== 'win32' && inside(dir, '/usr/local') && !inside('/usr/local', dir);
   for (const d of system) {
     if (local && d === '/usr') continue;
-    if (touches(dir, d)) return 'Ce dossier appartient au système. Choisissez un dossier à vous, par exemple dans votre dossier personnel.';
+    if (touches(dir, d)) return T('Ce dossier appartient au système. Choisissez un dossier à vous, par exemple dans votre dossier personnel.');
   }
   return null;
 }
@@ -99,25 +100,25 @@ function roughlyBad(home, dir) {
 // Refuse un dossier où supprimer ou déplacer toucherait autre chose que les skills de cet agent.
 async function checkCustomDir(home, real, others) {
   const bad = (m) => fail('BAD_INPUT', m);
-  if (path.parse(real).root === real) throw bad('La racine du disque ne peut pas servir de dossier d’agent.');
+  if (path.parse(real).root === real) throw bad(T('La racine du disque ne peut pas servir de dossier d’agent.'));
   const realHome = await realish(home);
-  if (within(realHome, real)) throw bad('Le dossier personnel et ses dossiers parents ne peuvent pas servir de dossier d’agent.');
-  if (within(real, await realish(saDir(home)))) throw bad('Les dossiers de Skill Advisor ne peuvent pas servir de dossier d’agent.');
+  if (within(realHome, real)) throw bad(T('Le dossier personnel et ses dossiers parents ne peuvent pas servir de dossier d’agent.'));
+  if (within(real, await realish(saDir(home)))) throw bad(T('Les dossiers de Skill Advisor ne peuvent pas servir de dossier d’agent.'));
   const shared = await realish(sharedDir(home));
-  if (within(real, shared) || within(shared, real)) throw bad('Ce dossier touche le dossier partagé. Choisissez un autre dossier.');
+  if (within(real, shared) || within(shared, real)) throw bad(T('Ce dossier touche le dossier partagé. Choisissez un autre dossier.'));
   const why = customDirProblem({ dir: real, home: realHome });
   if (why) throw bad(why);
   // Autres agents ajoutés à la main : le même dossier compterait chaque skill deux fois, et vider l'un viderait l'autre.
   for (const c of others) {
     const d = await realish(c.dir);
-    if (within(real, d) && within(d, real)) throw fail('EXISTS', 'Ce dossier est déjà celui de l’agent ' + c.name + '. Choisissez un autre dossier.');
-    if (within(real, d) || within(d, real)) throw bad('Ce dossier touche celui de l’agent ' + c.name + '. Choisissez un autre dossier.');
+    if (within(real, d) && within(d, real)) throw fail('EXISTS', T('Ce dossier est déjà celui de l’agent {0}. Choisissez un autre dossier.', c.name));
+    if (within(real, d) || within(d, real)) throw bad(T('Ce dossier touche celui de l’agent {0}. Choisissez un autre dossier.', c.name));
   }
   const agents = await call('getSupportedAgents', [], { home });
   for (const a of agents) {
     if (!a.globalSkillsDir) continue;
     const d = await realish(a.globalSkillsDir);
-    if (within(real, d) || within(d, real)) throw bad('Ce dossier touche celui de l’agent ' + (a.name || a.id) + ' : ' + a.globalSkillsDir + '. Choisissez un autre dossier.');
+    if (within(real, d) || within(d, real)) throw bad(T('Ce dossier touche celui de l’agent {0} : {1}. Choisissez un autre dossier.', a.name || a.id, a.globalSkillsDir));
   }
 }
 
@@ -126,7 +127,7 @@ async function save(home, s) {
   let got = {};
   try { got = JSON.parse(await fs.readFile(file(home), 'utf8')); } catch (e) {
     // Fichier retouché à la main et mal formé : l'écraser perdrait les agents ajoutés et les cibles.
-    if (e.code !== 'ENOENT') throw fail('BROKEN_CONFIG', 'Le fichier de réglages ~/.skill-advisor/settings.json est illisible. Corrigez-le ou retirez-le, puis réessayez. Rien n’a été changé.');
+    if (e.code !== 'ENOENT') throw fail('BROKEN_CONFIG', T('Le fichier de réglages ~/.skill-advisor/settings.json est illisible. Corrigez-le ou retirez-le, puis réessayez. Rien n’a été changé.'));
   }
   await writeJsonAtomic(file(home), { ...(isObj(got) ? got : {}), ...s });
   return s;
@@ -159,13 +160,13 @@ async function seenCustom(home) {
 export async function addCustomAgent(opts = {}) {
   const home = homeOf(opts);
   const name = typeof opts.name === 'string' ? opts.name.trim() : '';
-  if (name.length < 1 || name.length > 60) throw fail('BAD_NAME', 'Le nom de l’agent doit compter de 1 à 60 caractères.');
-  if (/[\u0000-\u001f\u007f]/.test(name)) throw fail('BAD_NAME', 'Le nom de l’agent contient un caractère de contrôle.');
+  if (name.length < 1 || name.length > 60) throw fail('BAD_NAME', T('Le nom de l’agent doit compter de 1 à 60 caractères.'));
+  if (/[\u0000-\u001f\u007f]/.test(name)) throw fail('BAD_NAME', T('Le nom de l’agent contient un caractère de contrôle.'));
   const dir = typeof opts.dir === 'string' ? cleanDir(home, opts.dir) : '';
-  if (!dir || !path.isAbsolute(dir)) throw fail('BAD_NAME', 'Indiquez un chemin complet pour le dossier de l’agent.');
+  if (!dir || !path.isAbsolute(dir)) throw fail('BAD_NAME', T('Indiquez un chemin complet pour le dossier de l’agent.'));
   let st, real;
-  try { real = await fs.realpath(dir); st = await fs.stat(real); } catch { throw fail('NOT_FOUND', 'Le dossier n’existe pas : ' + dir + '.'); }
-  if (!st.isDirectory()) throw fail('NOT_FOUND', 'Ce chemin n’est pas un dossier : ' + dir + '.');
+  try { real = await fs.realpath(dir); st = await fs.stat(real); } catch { throw fail('NOT_FOUND', T('Le dossier n’existe pas : {0}.', dir)); }
+  if (!st.isDirectory()) throw fail('NOT_FOUND', T('Ce chemin n’est pas un dossier : {0}.', dir));
   const s = await readSettings({ home });
   // Chemin réel : un lien ne peut pas masquer un dossier protégé.
   await checkCustomDir(home, real, s.custom);
@@ -206,7 +207,7 @@ async function putBackDisabled(home, agent) {
     // Même contenu déjà en place : la copie désactivée est en trop.
     const same = there.isDirectory() && (await treeHash(src).catch(() => 1)) === (await treeHash(dest).catch(() => 2));
     if (!same) {
-      throw fail('EXISTS', 'Un skill nommé ' + n + ' est à la fois désactivé et présent dans le dossier de cet agent. Désinstallez l’un des deux, puis retirez l’agent.');
+      throw fail('EXISTS', T('Un skill nommé {0} est à la fois désactivé et présent dans le dossier de cet agent. Désinstallez l’un des deux, puis retirez l’agent.', n));
     }
     extra.push(src);
   }
@@ -216,7 +217,7 @@ async function putBackDisabled(home, agent) {
     for (const m of moves) { await moveDir(m.src, m.dest); done.push(m); }
   } catch (e) {
     for (const m of done.reverse()) await moveDir(m.dest, m.src).catch(() => {});
-    throw fail('BACKUP_FAILED', 'Skill Advisor n’a pas pu remettre les skills désactivés de cet agent : ' + fsMessage(e) + '. L’agent reste dans la liste.');
+    throw fail('BACKUP_FAILED', T('Skill Advisor n’a pas pu remettre les skills désactivés de cet agent : {0}. L’agent reste dans la liste.', fsMessage(e)));
   }
   // Le dossier disabled/<id> reste, même vide : il garde la trace de l'identifiant.
   for (const p of extra) await fs.rm(p, rmOpts()).catch(() => {});
@@ -227,7 +228,7 @@ export async function removeCustomAgent(opts = {}) {
   const id = checkAgentId(opts.id);
   const s = await readSettings({ home });
   const agent = s.custom.find((c) => c.id === id);
-  if (!agent) throw fail('NOT_FOUND', 'Cet agent ajouté à la main est introuvable.');
+  if (!agent) throw fail('NOT_FOUND', T('Cet agent ajouté à la main est introuvable.'));
   await putBackDisabled(home, agent);
   s.custom = s.custom.filter((c) => c.id !== id);
   s.hidden = s.hidden.filter((x) => x !== id);
@@ -253,7 +254,7 @@ export async function showAgent(opts = {}) {
 
 export async function setTargets(opts = {}) {
   const home = homeOf(opts);
-  if (!Array.isArray(opts.ids)) throw fail('BAD_NAME', 'Liste d’agents attendue.');
+  if (!Array.isArray(opts.ids)) throw fail('BAD_NAME', T('Liste d’agents attendue.'));
   const ids = uniq(opts.ids.map(checkAgentId));
   const s = await readSettings({ home });
   s.targets = ids;

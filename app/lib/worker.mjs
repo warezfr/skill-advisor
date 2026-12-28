@@ -3,6 +3,7 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { NAME_RE, childEnv, fail, homeOf } from './util.mjs';
+import { N, T } from './lang.mjs';
 
 const WORKER = fileURLToPath(new URL('./skills-worker.mjs', import.meta.url));
 const MCP_WORKER = fileURLToPath(new URL('./mcp-worker.mjs', import.meta.url));
@@ -10,10 +11,10 @@ const OURS = new Set(['BAD_NAME', 'BAD_SOURCE', 'BAD_INPUT', 'NOT_FOUND', 'CLI_F
   // Écritures MCP (mcp-worker.mjs).
   'EXISTS', 'UNSUPPORTED', 'WRITE_FAILED', 'BROKEN_CONFIG', 'CONFLICT']);
 
-export const GITHUB_MESSAGE = 'GitHub limite les téléchargements anonymes. Réessayez dans une heure, ou installez git pour passer par lui.';
-export const NETWORK_MESSAGE = 'Pas de connexion à la source. Vérifiez le réseau, puis réessayez.';
-export const NOT_FOUND_MESSAGE = 'Dépôt introuvable ou privé. Il a peut-être été renommé ou retiré.';
-export const CLI_MESSAGE = 'L’outil skills a échoué. Le détail est dans le terminal de Skill Advisor.';
+export const GITHUB_MESSAGE = N('GitHub limite les téléchargements anonymes. Réessayez dans une heure, ou installez git pour passer par lui.');
+export const NETWORK_MESSAGE = N('Pas de connexion à la source. Vérifiez le réseau, puis réessayez.');
+export const NOT_FOUND_MESSAGE = N('Dépôt introuvable ou privé. Il a peut-être été renommé ou retiré.');
+export const CLI_MESSAGE = N('L’outil skills a échoué. Le détail est dans le terminal de Skill Advisor.');
 
 const LIMIT_RE = /API rate limit exceeded|rate.?limit|\b429\b|secondary rate/i;
 const NETWORK_RE = /Could not resolve host|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|ENETUNREACH|EHOSTUNREACH|Network is unreachable|Failed to connect|Connection (timed out|refused|reset)|Operation timed out|fetch failed|getaddrinfo|socket hang up|SSL_ERROR|SSL certificate problem|Could not connect/i;
@@ -30,14 +31,14 @@ export function mapError(code, message, extra = {}) {
   const more = { detail, ...(code ? { skillsCode: code } : {}) };
   if (code === 'GITHUB_LIMIT' || ((/\b403\b/.test(msg) && /github|rate/i.test(msg)) || LIMIT_RE.test(msg))) return fail('GITHUB_LIMIT', GITHUB_MESSAGE, more);
   if (code === 'NETWORK' || code === 'SKILLS_GIT_CLONE_TIMEOUT' || code === 'SKILLS_NOTION_API_TIMEOUT') {
-    return fail('NETWORK', code === 'NETWORK' && msg ? msg : 'La source n’a pas répondu à temps. Réessayez.', more);
+    return fail('NETWORK', code === 'NETWORK' && msg ? msg : T('La source n’a pas répondu à temps. Réessayez.'), more);
   }
   if (code === 'SOURCE_NOT_FOUND') return fail('SOURCE_NOT_FOUND', msg || NOT_FOUND_MESSAGE, more);
   if (MISSING_CODES.has(code) || (code === 'SKILLS_DOWNLOAD_HTTP_ERROR' && /\b404\b/.test(msg)) || MISSING_RE.test(msg)) {
     return fail('SOURCE_NOT_FOUND', extra.notFound || NOT_FOUND_MESSAGE, more);
   }
   if (NETWORK_RE.test(msg)) return fail('NETWORK', NETWORK_MESSAGE, more);
-  if (/timed out|Délai dépassé/i.test(msg)) return fail('NETWORK', 'La source n’a pas répondu à temps. Réessayez.', more);
+  if (/timed out|Délai dépassé/i.test(msg)) return fail('NETWORK', T('La source n’a pas répondu à temps. Réessayez.'), more);
   // Nos propres codes (validation dans l'enfant) : message déjà en français.
   if (OURS.has(code) && code !== 'CLI_FAILED') return fail(code, msg, more);
   return fail('CLI_FAILED', CLI_MESSAGE, more);
@@ -78,8 +79,8 @@ export function session(opts = {}) {
     }
   });
   child.stderr.on('data', (d) => { stderr += d; if (stderr.length > 1e6) stderr = stderr.slice(-5e5); });
-  child.on('error', () => die(fail('CLI_FAILED', 'Impossible de lancer Node pour l’outil skills.')));
-  child.on('close', (code) => die(fail('CLI_FAILED', CLI_MESSAGE, { detail: ('Fin du processus (code ' + code + ') ' + stderr).slice(-2000) })));
+  child.on('error', () => die(fail('CLI_FAILED', T('Impossible de lancer Node pour l’outil skills.'))));
+  child.on('close', (code) => die(fail('CLI_FAILED', CLI_MESSAGE, { detail: (T('Fin du processus (code {0}) {1}', code, stderr)).slice(-2000) })));
   child.stdin.on('error', () => { /* enfant déjà fini */ });
   const kill = () => {
     try { child.kill('SIGTERM'); } catch { /* fini */ }
@@ -91,7 +92,7 @@ export function session(opts = {}) {
       const timeoutMs = o.timeoutMs || opts.timeoutMs || 120000;
       return new Promise((resolve, reject) => {
         const timer = setTimeout(() => {
-          const e = fail('NETWORK', 'La source n’a pas répondu en ' + Math.round(timeoutMs / 1000) + ' s. Réessayez.', { detail: 'délai dépassé : ' + fn });
+          const e = fail('NETWORK', T('La source n’a pas répondu en {0} s. Réessayez.', Math.round(timeoutMs / 1000)), { detail: T('délai dépassé : {0}', fn) });
           die(e);
           kill();
         }, timeoutMs);
@@ -119,8 +120,8 @@ export async function call(fn, args = [], opts = {}) {
     return await s.request(fn, args, { timeoutMs });
   } catch (e) {
     // Délai dépassé d'un appel local : pas une affaire de réseau.
-    if (e.code === 'NETWORK' && /^délai dépassé/.test(e.detail || '') && fn !== 'cli') {
-      throw fail('CLI_FAILED', 'Délai dépassé (' + Math.round(timeoutMs / 1000) + ' s) pour ' + fn + '.');
+    if (e.code === 'NETWORK' && /^(délai dépassé|timed out)/.test(e.detail || '') && fn !== 'cli') {
+      throw fail('CLI_FAILED', T('Délai dépassé ({0} s) pour {1}.', Math.round(timeoutMs / 1000), fn));
     }
     throw e;
   } finally {

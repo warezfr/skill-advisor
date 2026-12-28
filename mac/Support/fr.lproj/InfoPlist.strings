@@ -1,0 +1,6 @@
+/* Demandes d’accès de macOS, en français. */
+"NSRemovableVolumesUsageDescription" = "Pour lire les skills de vos projets rangés sur ce disque.";
+"NSNetworkVolumesUsageDescription" = "Pour lire les skills de vos projets rangés sur ce disque réseau.";
+"NSDocumentsFolderUsageDescription" = "Pour lire les skills de vos projets rangés dans Documents.";
+"NSDesktopFolderUsageDescription" = "Pour lire les skills de vos projets rangés sur le Bureau.";
+"NSDownloadsFolderUsageDescription" = "Pour lire les skills de vos projets rangés dans Téléchargements.";

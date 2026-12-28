@@ -10,6 +10,7 @@ import path from 'node:path';
 import { childEnv, fail, homeOf } from './util.mjs';
 import { pluginState, PLUGIN_AGENTS } from './plugins.mjs';
 import { freshCatalog } from './catalog-data.mjs';
+import { N, T } from './lang.mjs';
 
 // Commandes par agent et par geste. scope : 'global' ou 'project' (Claude Code seulement).
 const CLAUDE_SCOPE = { global: 'user', project: 'project' };
@@ -38,7 +39,7 @@ export const COMMANDS = {
 };
 export const VERBS = ['enable', 'disable', 'uninstall', 'update'];
 export const ID_RE = /^[A-Za-z0-9][\w.@:/+-]{0,199}$/;
-const VERB_TEXT = { enable: 'activer', disable: 'désactiver', uninstall: 'désinstaller', update: 'mettre à jour' };
+const VERB_TEXT = { enable: N('activer'), disable: N('désactiver'), uninstall: N('désinstaller'), update: N('mettre à jour') };
 
 // Gestes possibles pour un agent (la page n'offre que ceux-là).
 export const verbsOf = (agent) => VERBS.filter((v) => COMMANDS[agent] && COMMANDS[agent][v]);
@@ -62,9 +63,9 @@ export function findBin(name, env = process.env, platform = process.platform) {
 // Commande d'un geste : { bin, args, cwd }. Lève UNSUPPORTED ou BAD_NAME.
 export function commandFor(agent, verb, id, scope, project) {
   const c = COMMANDS[agent];
-  if (!c || !c[verb]) throw fail('UNSUPPORTED', (PLUGIN_AGENTS[agent] || agent) + ' ne permet pas de ' + (VERB_TEXT[verb] || verb) + ' un plugin depuis sa ligne de commande.');
-  if (typeof id !== 'string' || !ID_RE.test(id)) throw fail('BAD_NAME', 'Nom de plugin invalide.');
-  if (scope === 'project' && agent !== 'claude-code') throw fail('UNSUPPORTED', 'Ce geste ne vise que les plugins du dossier personnel pour cet agent.');
+  if (!c || !c[verb]) throw fail('UNSUPPORTED', T('{0} ne permet pas de {1} un plugin depuis sa ligne de commande.', PLUGIN_AGENTS[agent] || agent, T(VERB_TEXT[verb] || verb)));
+  if (typeof id !== 'string' || !ID_RE.test(id)) throw fail('BAD_NAME', T('Nom de plugin invalide.'));
+  if (scope === 'project' && agent !== 'claude-code') throw fail('UNSUPPORTED', T('Ce geste ne vise que les plugins du dossier personnel pour cet agent.'));
   return { bin: c.bin, args: c[verb](id, scope === 'project' ? 'project' : 'global'), cwd: scope === 'project' ? project : null };
 }
 
@@ -72,7 +73,7 @@ export function commandFor(agent, verb, id, scope, project) {
 export function run(file, args, opts = {}) {
   return new Promise((resolve, reject) => {
     const win = (opts.platform || process.platform) === 'win32' && /\.(cmd|bat)$/i.test(file);
-    if (win && args.some((a) => !/^[\w.@:/=+-]+$/.test(a))) return reject(fail('BAD_NAME', 'Argument refusé pour un lanceur Windows.'));
+    if (win && args.some((a) => !/^[\w.@:/=+-]+$/.test(a))) return reject(fail('BAD_NAME', T('Argument refusé pour un lanceur Windows.')));
     const child = win
       ? spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', '"' + ['"' + file + '"', ...args].join(' ') + '"'], { cwd: opts.cwd, env: opts.env, windowsVerbatimArguments: true, stdio: ['ignore', 'pipe', 'pipe'] })
       : spawn(file, args, { cwd: opts.cwd, env: opts.env, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -90,10 +91,10 @@ export function run(file, args, opts = {}) {
 // Rend { done: [{ agent, pluginId }], failed: [{ agent, pluginId, message }] }.
 export async function pluginAction(opts = {}) {
   const home = homeOf(opts);
-  if (!VERBS.includes(opts.verb)) throw fail('BAD_INPUT', 'Geste inconnu.');
+  if (!VERBS.includes(opts.verb)) throw fail('BAD_INPUT', T('Geste inconnu.'));
   const st = await pluginState({ home, project: opts.project });
   const row = st.plugins.find((p) => p.name === opts.name);
-  if (!row) throw fail('NOT_FOUND', 'Plugin introuvable : ' + String(opts.name).slice(0, 80) + '.');
+  if (!row) throw fail('NOT_FOUND', T('Plugin introuvable : {0}.', String(opts.name).slice(0, 80)));
   const want = Array.isArray(opts.agents) && opts.agents.length ? new Set(opts.agents) : null;
   const env = childEnv(home);
   const done = [], failed = [];
@@ -106,16 +107,16 @@ export async function pluginAction(opts = {}) {
       try {
         const cmd = commandFor(agent, opts.verb, e.pluginId, e.scope, opts.project);
         const bin = (opts.findBin || findBin)(cmd.bin, env);
-        if (!bin) throw fail('UNSUPPORTED', 'Commande « ' + cmd.bin + ' » introuvable : installez ' + PLUGIN_AGENTS[agent] + ', ou faites ce geste dans l’agent.');
+        if (!bin) throw fail('UNSUPPORTED', T('Commande « {0} » introuvable : installez {1}, ou faites ce geste dans l’agent.', cmd.bin, PLUGIN_AGENTS[agent]));
         const r = await run(bin, cmd.args, { cwd: cmd.cwd || home, env });
         if (r.code !== 0) {
           const line = r.out.split('\n').map((l) => l.trim()).filter(Boolean).pop() || 'code ' + r.code;
           console.error('[plugins] ' + cmd.bin + ' ' + cmd.args.join(' ') + ' : ' + r.out.slice(-2000));
-          throw fail('CLI_FAILED', PLUGIN_AGENTS[agent] + ' a refusé : ' + line.slice(0, 200));
+          throw fail('CLI_FAILED', T('{0} a refusé : {1}', PLUGIN_AGENTS[agent], line.slice(0, 200)));
         }
         done.push({ agent, pluginId: e.pluginId });
       } catch (err) {
-        failed.push({ agent, pluginId: e.pluginId, message: err.code ? err.message : 'Commande impossible à lancer.' });
+        failed.push({ agent, pluginId: e.pluginId, message: err.code ? err.message : T('Commande impossible à lancer.') });
       }
     }
   }
@@ -139,13 +140,13 @@ export async function pluginCatalog(opts = {}) {
 // Commande d'installation d'un plugin du catalogue : seulement les places de marché que l'agent connaît par défaut.
 export function installCommand(entry, scope) {
   const id = entry.name + '@' + entry.market;
-  if (!ID_RE.test(id)) throw fail('BAD_NAME', 'Nom de plugin invalide.');
+  if (!ID_RE.test(id)) throw fail('BAD_NAME', T('Nom de plugin invalide.'));
   if (entry.agent === 'claude-code' && entry.market === 'claude-plugins-official') return { agent: 'claude-code', bin: 'claude', args: ['plugin', 'install', id, '--scope', CLAUDE_SCOPE[scope === 'project' ? 'project' : 'global']] };
   if (entry.agent === 'github-copilot' && (entry.market === 'awesome-copilot' || entry.market === 'copilot-plugins')) {
-    if (scope === 'project') throw fail('UNSUPPORTED', 'Copilot CLI installe ses plugins pour tous les projets.');
+    if (scope === 'project') throw fail('UNSUPPORTED', T('Copilot CLI installe ses plugins pour tous les projets.'));
     return { agent: 'github-copilot', bin: 'copilot', args: ['plugin', 'install', id] };
   }
-  throw fail('UNSUPPORTED', 'Skill Advisor ne sait pas installer ce plugin.');
+  throw fail('UNSUPPORTED', T('Skill Advisor ne sait pas installer ce plugin.'));
 }
 
 // Installe un plugin du catalogue par le CLI de son agent. opts = { id, scope, force }.
@@ -154,19 +155,19 @@ export async function installPlugin(opts = {}) {
   const home = homeOf(opts);
   const cat = await pluginCatalog(opts.catalogFile ? { file: opts.catalogFile } : { home });
   const entry = (cat.plugins || []).find((p) => p.id === opts.id);
-  if (!entry) throw fail('NOT_FOUND', 'Plugin absent du catalogue.');
+  if (!entry) throw fail('NOT_FOUND', T('Plugin absent du catalogue.'));
   if (entry.verdict === 'rouge' && !opts.force) return { installed: false, held: { verdict: 'rouge' }, id: entry.id };
   const scope = opts.scope === 'project' ? 'project' : 'global';
-  if (scope === 'project' && !opts.project) throw fail('BAD_INPUT', 'Aucun projet ouvert.');
+  if (scope === 'project' && !opts.project) throw fail('BAD_INPUT', T('Aucun projet ouvert.'));
   const cmd = installCommand(entry, scope);
   const env = childEnv(home);
   const bin = (opts.findBin || findBin)(cmd.bin, env);
-  if (!bin) throw fail('UNSUPPORTED', 'Commande « ' + cmd.bin + ' » introuvable : installez ' + PLUGIN_AGENTS[cmd.agent] + ' d’abord.');
+  if (!bin) throw fail('UNSUPPORTED', T('Commande « {0} » introuvable : installez {1} d’abord.', cmd.bin, PLUGIN_AGENTS[cmd.agent]));
   const r = await run(bin, cmd.args, { cwd: scope === 'project' ? opts.project : home, env, timeoutMs: 300000 });
   if (r.code !== 0) {
     console.error('[plugins] ' + cmd.bin + ' ' + cmd.args.join(' ') + ' : ' + r.out.slice(-2000));
     const line = r.out.split('\n').map((l) => l.trim()).filter(Boolean).pop() || 'code ' + r.code;
-    throw fail('CLI_FAILED', PLUGIN_AGENTS[cmd.agent] + ' a refusé l’installation : ' + line.slice(0, 200));
+    throw fail('CLI_FAILED', T('{0} a refusé l’installation : {1}', PLUGIN_AGENTS[cmd.agent], line.slice(0, 200)));
   }
   return { installed: true, held: null, id: entry.id, agent: cmd.agent };
 }

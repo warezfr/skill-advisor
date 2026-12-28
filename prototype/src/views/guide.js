@@ -1,6 +1,6 @@
 /* Skill Advisor — vue « guide » (étape 5). Le même contenu s'ouvre depuis Mes skills (SA.detail.guide). */
 (function () {
-  var SA = window.SA = window.SA || {};
+  var SA = window.SA = window.SA || {}, T = SA.t;
   SA.views = SA.views || {};
 
   function here() { return SA.viewId() === 'guide'; }
@@ -20,7 +20,7 @@
     return '<button type="button" class="gd-tab" role="tab" id="gd-tab-' + i + '" data-i="' + i + '"' +
       ' aria-selected="' + (i === sel) + '" aria-controls="gd-panel" tabindex="' + (i === sel ? '0' : '-1') + '">' +
       '<span class="gd-tab-n mono">' + SA.esc(it[1]) + '</span>' +
-      '<span class="gd-tab-s mut">Installé' + (it[6] == null ? '' : ' · note ' + it[6]) + '</span>' +
+      '<span class="gd-tab-s mut">' + T('Installé') + (it[6] == null ? '' : ' · ' + T('note {0}', it[6])) + '</span>' +
     '</button>';
   }
 
@@ -31,7 +31,7 @@
         '<p class="gd-desc mono mut">' + SA.esc(it[2]) + '</p>' +
       '</div>' +
       SA.detail.guideHtml(it[1], k && k.d ? k.d : '', !!(k && k.d), SA.mineRow(it[0])) +
-      '<p class="gd-more" data-st><button type="button" class="lnk" data-detail="' + SA.esc(it[0]) + '">Voir le fichier et les contrôles</button></p>';
+      '<p class="gd-more" data-st><button type="button" class="lnk" data-detail="' + SA.esc(it[0]) + '">' + T('Voir le fichier et les contrôles') + '</button></p>';
   }
 
   function place(root, instant) {
@@ -106,20 +106,20 @@
     render: function () {
       var l = list();
       if (!l.length) {
-        return '<p class="eye" data-st>Étape 05 · Guide</p>' +
-          SA.h('Rien n’est encore installé') +
+        return '<p class="eye" data-st>' + T('Étape 05 · Guide') + '</p>' +
+          SA.h(T('Rien n’est encore installé')) +
           '<div class="empty" data-st>' +
-            '<p class="sub">Le guide s’affiche après une installation. Celui des skills déjà présents se trouve dans Mes skills.</p>' +
-            '<p class="empty-a"><button type="button" class="btn primary" data-go-step="' + (SA.cart.count() ? 4 : 1) + '">' + (SA.cart.count() ? 'Installer la sélection' : 'Obtenir un conseil') + '</button>' +
-            '<button type="button" class="btn" data-go-route="gestion">Ouvrir Mes skills</button></p>' +
+            '<p class="sub">' + T('Le guide s’affiche après une installation. Celui des skills déjà présents se trouve dans Mes skills.') + '</p>' +
+            '<p class="empty-a"><button type="button" class="btn primary" data-go-step="' + (SA.cart.count() ? 4 : 1) + '">' + (SA.cart.count() ? T('Installer la sélection') : T('Obtenir un conseil')) + '</button>' +
+            '<button type="button" class="btn" data-go-route="gestion">' + T('Ouvrir Mes skills') + '</button></p>' +
           '</div>';
       }
       var sel = cur(l);
-      return '<p class="eye" data-st>Étape 05 · Guide</p>' +
-        SA.h(SA.pl(l.length, 'skill installé', 'skills installés') + ' dans ' + SA.pl(agentCount(l), 'agent', 'agents')) +
-        '<p class="lede" data-st>Voici comment vous en servir. Chaque guide reste disponible dans Mes skills, sur la ligne du skill.</p>' +
+      return '<p class="eye" data-st>' + T('Étape 05 · Guide') + '</p>' +
+        SA.h(T('{0} dans {1}', SA.pl(l.length, T('skill installé'), T('skills installés')), SA.pl(agentCount(l), T('agent'), T('agents')))) +
+        '<p class="lede" data-st>' + T('Voici comment vous en servir. Chaque guide reste disponible dans Mes skills, sur la ligne du skill.') + '</p>' +
         '<div class="gd-grid">' +
-          '<div class="gd-tabs" role="tablist" aria-orientation="vertical" aria-label="Skills installés" data-st>' +
+          '<div class="gd-tabs" role="tablist" aria-orientation="vertical" aria-label="' + T('Skills installés') + '" data-st>' +
             '<span class="gd-ind" aria-hidden="true"></span>' +
             l.map(function (it, i) { return tab(it, i, sel); }).join('') +
           '</div>' +
@@ -147,7 +147,7 @@
       if (!list().length) return [];
       return [
         {
-          label: 'Nouveau projet', kind: 'default', on: function () {
+          label: T('Nouveau projet'), kind: 'default', on: function () {
             var st = SA.state;
             st.goal = null; st.answers = {}; st.qi = 0; st.guideTab = 0; st.recoShown = 0; st.inst = null;
             /* La présélection automatique de l'ancien projet part ; les choix faits à la main restent. */
@@ -155,7 +155,7 @@
             SA.go(1, -1);
           }
         },
-        { label: 'Ouvrir Mes skills', kind: 'primary', kbd: '↵', on: function () { SA.setRoute('gestion'); } }
+        { label: T('Ouvrir Mes skills'), kind: 'primary', kbd: '↵', on: function () { SA.setRoute('gestion'); } }
       ];
     }
     /* Enter is owned by core (it clicks the primary action), so this view has no keys(). */
