@@ -6,7 +6,7 @@
 
 **English** · [Français](README.fr.md) · [Español](README.es.md) · [العربية](README.ar.md)
 
-![Version 1.3.0](https://img.shields.io/badge/version-1.3.0-2563eb)
+![Version 1.3.1](https://img.shields.io/badge/version-1.3.1-2563eb)
 ![License: MIT](https://img.shields.io/badge/license-MIT-2563eb)
 ![Node.js 22.20+](https://img.shields.io/badge/node-22.20%2B-16a34a)
 ![Tested by CI on macOS, Ubuntu, Windows](https://img.shields.io/badge/tested-macOS%20%C2%B7%20Ubuntu%20%C2%B7%20Windows-64748b)
@@ -121,7 +121,7 @@ All screenshots show the real application on a test machine with four agents: Cl
 
 ### 1. My machine
 
-"Ma machine" counts your skills and agents, the updates, the skills to review and the context they cost. The list below says what needs your attention first. Each point offers actions, such as disable, uninstall, repair a link or keep your version.
+"Ma machine" counts your skills and agents, the updates, the skills to review and the context they cost. The list below says what needs your attention first. Each point offers actions, such as disable, uninstall, repair a link or keep your version. When a newer version of Skill Advisor is published, a banner says so and gives the steps to update. Nothing is installed without you.
 
 ![My machine](docs/assets/screenshots/01-ma-machine.png)
 
@@ -204,7 +204,7 @@ By default, Skill Advisor installs for all your projects. To install for one pro
 - The application listens on `127.0.0.1` only. Other machines cannot reach it.
 - At each start it prints a one-time address. The address works once, within 10 minutes. The browser tab that opened it keeps the session, and a reload of that tab still works. Another tab shows "Session expirée" (Session expired): stop the application with Ctrl+C and run `npm start` again. Do not share that address.
 - No cookie. Your settings stay in `~/.skill-advisor`, readable by you only on macOS and Linux.
-- Nothing about you is sent anywhere. The application goes online only to download the skills you install and check their updates, from their source (GitHub for almost every skill), and to read the public base of the day on GitHub, at most once every 20 hours. The page loads its fonts from Google Fonts. The telemetry of the `skills` tool is off.
+- Nothing about you is sent anywhere. The application goes online only to download the skills you install and check their updates, from their source (GitHub for almost every skill), to read the public base of the day on GitHub, at most once every 20 hours, and to ask GitHub for the number of the latest version of Skill Advisor, at most once an hour. The page loads its fonts from Google Fonts. The telemetry of the `skills` tool is off.
 
 ## The security check
 

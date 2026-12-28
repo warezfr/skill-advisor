@@ -11,7 +11,8 @@ import TOML from '@iarna/toml';
 import YAML from 'yaml';
 import { fail, mkdirp, renameRetry, rmOpts, saDir, writePrivate } from './util.mjs';
 
-export const keyPathOf = (configKey) => (configKey ? String(configKey).split('.') : []);
+// « a.b » : deux niveaux. « amp\.mcpServers » (add-mcp 2.8.0) : point échappé, une seule clé « amp.mcpServers ».
+export const keyPathOf = (configKey) => (configKey ? String(configKey).split(/(?<!\\)\./).map((k) => k.replaceAll('\\.', '.')) : []);
 export const copiesDir = (home) => path.join(saDir(home), 'mcp-copies');
 const KEEP_COPIES = 40;
 

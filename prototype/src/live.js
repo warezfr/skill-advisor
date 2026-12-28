@@ -359,9 +359,21 @@
     });
   }
 
+  /* ---------- nouvelle version de Skill Advisor : lue après l'affichage, jamais bloquante ---------- */
+  function release(force) {
+    return (force ? call('POST', '/api/release/check', {}) : call('GET', '/api/release')).then(function (r) {
+      if (!r || typeof r.current !== 'string') throw fail('Réponse inattendue du serveur local.', 'BAD_STATE');
+      SA.live.release = r;
+      if (SA.live.onRelease) SA.live.onRelease();
+      return r;
+    });
+  }
+
   SA.live = {
+    release: null, checkRelease: release,
     on: true, loaded: false, state: null, down: false, expired: false,
     call: call, upload: upload, download: download, refresh: refresh, reload: reload, manual: manual, paintRail: paintRail
   };
   SA.live.ready = load();
+  SA.live.ready.then(function (ok) { if (ok) release(false).catch(function () { /* pas d'annonce */ }); });
 })();

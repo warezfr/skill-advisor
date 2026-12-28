@@ -43,6 +43,7 @@ struct MachineView: View {
                 case .starting: Spacer()
                 case .failed(let message), .stopped(let message): FailureCard(message: message); Spacer()
                 case .ready:
+                    ReleaseBanner()
                     if let notice = model.notice { NoticeView(notice: notice) }
                     CardList()
                     Tiles()

@@ -10,7 +10,7 @@ import { homeOf, sharedDir } from './util.mjs';
 export const TOP_AGENTS = ['claude-code', 'cursor', 'codex', 'github-copilot', 'gemini-cli', 'windsurf', 'cline', 'roo', 'kiro-cli', 'zed',
   'opencode', 'goose', 'amp', 'antigravity', 'continue', 'junie', 'trae', 'warp', 'kilo', 'qwen-code', 'augment', 'openhands', 'devin', 'replit'];
 
-// skills 1.8.1 : agents « universels » qui ne lisent pas ~/.agents/skills en global (globalReadsCanonical: false, non exporté).
+// skills 1.11.0 : agents « universels » qui ne lisent pas ~/.agents/skills en global (globalReadsCanonical: false, non exporté).
 const OWN_GLOBAL_DIR = new Set(['antigravity', 'antigravity-cli']);
 
 // Vrai quand l'agent lit directement le dossier partagé ~/.agents/skills.
@@ -19,11 +19,11 @@ export function readsShared(info) {
 }
 
 // Dossier propre d'un lecteur du dossier partagé, qu'il lit aussi ; null s'il n'en a pas.
-// Codex : le paquet ne donne plus son ancien dossier ~/.codex/skills, où ses skills restent lus.
+// Codex et Zencoder : le paquet ne donne plus leur ancien dossier, où des skills déjà installés restent en place.
 export function readerFolder(info, home) {
   if (!readsShared(info)) return null;
   const codex = (home === os.homedir() && process.env.CODEX_HOME?.trim()) || path.join(home, '.codex');
-  const dir = info.id === 'codex' ? path.join(codex, 'skills') : info.globalSkillsDir;
+  const dir = info.id === 'codex' ? path.join(codex, 'skills') : info.id === 'zencoder' ? path.join(home, '.zencoder', 'skills') : info.globalSkillsDir;
   return path.resolve(dir) === sharedDir(home) ? null : dir;
 }
 

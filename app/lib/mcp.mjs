@@ -1,6 +1,6 @@
 // Serveurs MCP des agents : inventaire (add-mcp, dans un processus enfant, worker 'mcp') et gestes
 // désactiver, réactiver, retirer (mcp-write.mjs : une entrée à la fois, sous garde).
-// add-mcp a ses propres identifiants d'agents (25) ; MCP_TO_AGENT les ramène à ceux du paquet skills (écran Agents).
+// add-mcp a ses propres identifiants d'agents (28) ; MCP_TO_AGENT les ramène à ceux du paquet skills (écran Agents).
 // Désactiver = mettre l'entrée brute de côté dans ~/.skill-advisor/disabled-mcp (0600), puis la retirer du fichier.
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -37,7 +37,7 @@ export function checkServerName(name) {
   return name;
 }
 
-// Chemins de réglages des 25 agents d'add-mcp (global et projet).
+// Chemins de réglages des 28 agents d'add-mcp (global et projet).
 export async function mcpPaths(opts = {}) {
   const home = homeOf(opts);
   return call('paths', [{ cwd: opts.cwd || home }], { home, cwd: opts.cwd || home, worker: 'mcp', timeoutMs: 30000 });

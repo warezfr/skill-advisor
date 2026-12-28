@@ -218,13 +218,10 @@ test('export puis import : contenu identique, nouvel identifiant, origine import
   // Contenu de l'archive : manifeste à la racine, fichiers et dossiers seulement, sans propriétaire.
   const entries = [];
   let manifestText = '';
-  const p = new tar.Parser({ onReadEntry: (e) => {
+  for await (const e of tar.entries(data)) {
     entries.push({ path: e.path, type: e.type, uname: e.header.uname, gname: e.header.gname, mode: e.mode });
-    if (e.path === 'skill-advisor-backup.json') e.on('data', (c) => { manifestText += c; }); else e.resume();
-  } });
-  const done = new Promise((r) => p.on('end', r));
-  p.end(data);
-  await done;
+    if (e.path === 'skill-advisor-backup.json') manifestText = await e.text();
+  }
   const paths = entries.map((e) => e.path.replace(/\/$/, ''));
   assert.ok(paths.includes('skill-advisor-backup.json'));
   assert.ok(paths.includes('demo-skill/SKILL.md'));
@@ -271,6 +268,46 @@ test('export puis import : contenu identique, nouvel identifiant, origine import
   assert.equal((await readLock(h2)).skills['autre-skill'].source, 'owner/autre');
   await assert.rejects(exportBackup({ home: h, id: '20990101-000000-absent' }), codeOf('NOT_FOUND'));
   await assert.rejects(exportBackup({ home: h, id: '../x' }), codeOf('BAD_NAME'));
+});
+
+// Archive faite par la version 1.3.0 (tar 7) : nom long et accentué, script exécutable, fichier vide, gros fichier.
+test('import d’une sauvegarde exportée par la version 1.3.0', async () => {
+  const h = await home(false);
+  const data = await fs.readFile(fileURLToPath(new URL('./fixtures/sauvegarde-1.3.0.tar.gz', import.meta.url)));
+  const { backup: b, warnings } = await importBackup({ home: h, data });
+  assert.equal(b.label, 'Faite par la 1.3.0');
+  assert.deepEqual(b.items.map((i) => i.name), ['demo-skill', 'autre-skill']);
+  assert.equal(warnings.length, 1, warnings.join(' | '));
+  const at = bdir(h, b.id);
+  assert.equal(await fs.readFile(path.join(at, 'autre-skill', 'gros.txt'), 'utf8'), 'a'.repeat(300000));
+  assert.equal(await fs.readFile(path.join(at, 'demo-skill', 'vide.txt'), 'utf8'), '');
+  const notes = await fs.readdir(path.join(at, 'demo-skill', 'notes'));
+  assert.deepEqual(notes.map((n) => n.normalize('NFC')), ['réunion-très-longue-'.repeat(7) + '.md']);
+  assert.equal(await fs.readFile(path.join(at, 'demo-skill', 'notes', notes[0]), 'utf8'), 'Accents et nom long.\n');
+  if (process.platform !== 'win32') assert.ok((await fs.stat(path.join(at, 'demo-skill', 'scripts', 'go.sh'))).mode & 0o100);
+  await restoreBackup({ home: h, id: b.id });
+  assert.equal((await readLock(h)).skills['demo-skill'].source, 'owner/demo');
+});
+
+// Une archive coupée n'est jamais importée à moitié, où que tombe la coupure ; rien n'est lu après la fin de l'archive.
+test('import : archive coupée refusée, suite après la fin ignorée', async () => {
+  const h = await home(false);
+  const meta = { version: 2, id: '20261228-100000-x-skill', label: 'x', note: '', origin: 'manual', at: '2026-12-28T10:00:00.000Z', size: 1,
+    items: [{ name: 'x-skill', src: '', agents: [], places: [{ agent: 'universal', off: false, copy: 'x-skill' }], lock: null, skipped: [], copy: 'x-skill', verdict: 'vert' }] };
+  const list = [{ path: 'skill-advisor-backup.json', body: JSON.stringify({ format: 'skill-advisor/backup/1', meta }) },
+    { path: 'x-skill/SKILL.md', body: skillMd('x-skill', 'Test.') }, { path: 'x-skill/long.txt', body: 'z'.repeat(2000) }];
+  const whole = tarOf(list, { gzip: false, noEnd: true });
+  // Coupures dans un corps, dans un en-tête et dans le remplissage du dernier bloc ; puis gzip coupé.
+  for (const cut of [1, 100, 1000, 2047]) {
+    await assert.rejects(importBackup({ home: h, data: zlib.gzipSync(whole.subarray(0, whole.length - cut)) }), codeOf('BAD_ARCHIVE'), 'coupure ' + cut);
+  }
+  const gz = zlib.gzipSync(whole);
+  await assert.rejects(importBackup({ home: h, data: gz.subarray(0, gz.length - 12) }), codeOf('BAD_ARCHIVE'));
+  assert.deepEqual(await listBackups({ home: h }), []);
+  const more = Buffer.concat([tarOf(list, { gzip: false }), tarOf([{ path: 'x-skill/apres.txt', body: 'x' }], { gzip: false })]);
+  const { backup: b } = await importBackup({ home: h, data: zlib.gzipSync(more) });
+  assert.equal(await lexists(path.join(bdir(h, b.id), 'x-skill', 'apres.txt')), false);
+  assert.ok(await lexists(path.join(bdir(h, b.id), 'x-skill', 'long.txt')));
 });
 
 test('export puis import d’un gros fichier très répétitif', async () => {

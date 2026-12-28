@@ -32,6 +32,9 @@ struct AppCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {}
+        CommandGroup(after: .appInfo) {
+            Button("Chercher une nouvelle version…") { model.screen = .settings; model.checkRelease(now: true) }.disabled(model.wizard != nil || model.client == nil)
+        }
         CommandGroup(before: .sidebar) {
             Picker("Écran", selection: $model.screen) {
                 ForEach(AppModel.Screen.docked) { screen in
@@ -55,6 +58,7 @@ struct AppCommands: Commands {
         }
         CommandGroup(replacing: .help) {
             Link("Skill Advisor sur GitHub", destination: URL(string: "https://github.com/warezfr/skill-advisor")!)
+            Link("Donner mon avis", destination: ReleaseCard.feedback)
         }
     }
 }
@@ -71,6 +75,7 @@ struct StatusMenu: View {
             NSApp.activate()
         }
         Button("Actualiser") { model.refresh() }.disabled(model.wizard != nil)
+        if let version = model.release?.offer { Button("Télécharger la version \(version)") { model.downloadRelease() } }
         Divider()
         Button("Quitter Skill Advisor") { NSApp.terminate(nil) }
     }

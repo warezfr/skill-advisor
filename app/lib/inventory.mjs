@@ -31,6 +31,7 @@ async function catalogState(home) {
 }
 // Chemin réel, ou le chemin résolu s'il n'existe pas.
 async function real(p) { try { return await fs.realpath(p); } catch { return path.resolve(p); } }
+const OLD_PROJECT_DIRS = [['goose', '.goose/skills'], ['zencoder', '.zencoder/skills']];
 const OWNER_REPO = /^[\w-][\w.-]*\/[\w-][\w.-]*$/;
 let catalogP = null;
 
@@ -223,6 +224,24 @@ export async function getState(opts = {}) {
     await finish(r, s.description, s.path);
     mine.push(r);
     seen.add(s.name); seen.add(folder);
+  }
+
+  // skills 1.11 ne lit plus ces dossiers de projet ; des skills y sont restés, et leurs agents les lisent.
+  if (project) for (const [id, dir] of OLD_PROJECT_DIRS) {
+    for (const e of await readdirOrEmpty(path.join(project, dir))) {
+      const p = path.join(project, dir, e.name);
+      if (!isFolderName(e.name) || !(await statOrNull(path.join(p, 'SKILL.md')))?.isFile()) continue;
+      const at = await real(p);
+      if (globalReal.has(at)) continue;
+      let r = null;
+      for (const x of mine) if (x.scope === 'project' && (await real(x.path)) === at) { r = x; break; }
+      if (!r) {
+        r = row(e.name, null, false, p, 'project');
+        await finish(r, null, p);
+        mine.push(r);
+      }
+      r.ag[id] = 'ok';
+    }
   }
 
   // Liens cassés, skills illisibles et skills des agents personnalisés, absents de la liste du paquet.

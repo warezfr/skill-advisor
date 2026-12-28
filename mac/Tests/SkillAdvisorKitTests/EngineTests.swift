@@ -146,6 +146,13 @@ struct EngineTests {
             #expect(try await client.refreshBase(force: true).ok == false)
             // Sans réseau : la copie fournie, jamais un écran vide.
             #expect(try await !client.news().entries.isEmpty)
+            // Nouvelle version : sans réseau, la version installée est dite et rien n'est annoncé.
+            var release = try await client.release()
+            #expect(!release.current.isEmpty && release.offer == nil && !release.isPushed && release.ok)
+            release = try await client.release(now: true)
+            #expect(!release.ok && release.offer == nil)
+            try await client.skipRelease("9.9.9")
+            await #expect(throws: EngineError.self) { try await client.skipRelease("neuf") }
         }
     }
 

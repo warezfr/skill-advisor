@@ -260,7 +260,58 @@
       '<span class="hm-sl">' + label + '</span>' + (sub ? '<span class="hm-ss mut">' + sub + '</span>' : '') + '</button>';
   }
 
-  function body() {
+  /* ---------- nouvelle version de Skill Advisor (mode réel) ---------- */
+  var REPO = 'https://github.com/warezfr/skill-advisor';
+  var checking = false, checked = '', laterErr = '';
+  function release() { return live() ? SA.live.release : null; }
+  function out(href, text, cls) { return '<a class="' + cls + '" href="' + esc(href) + '" target="_blank" rel="noopener">' + text + '</a>'; }
+  /* Seules les pages des versions de ce dépôt sont ouvertes. */
+  function releaseUrl(r) { return String(r.url || '').indexOf(REPO + '/releases') === 0 ? r.url : REPO + '/releases'; }
+  function releaseHTML() {
+    var r = release();
+    if (!r || !r.available || r.later) return '';
+    var git = r.kind === 'git' && (r.steps || []).length;
+    return '<div class="note hm-rel" data-copy-scope><p class="note-t">Skill Advisor ' + esc(r.latest) + ' est disponible</p>' +
+      '<p class="sub">Vous avez la version ' + esc(r.current) + '. ' + (git
+        ? 'Arrêtez l’application (Ctrl+C dans son terminal), puis lancez ces commandes :'
+        : r.kind === 'git' ? 'Cette copie git n’est pas sur la branche main : mettez-la à jour vous-même.'
+        : 'Cette copie vient d’une archive. Installez la nouvelle version dans un autre dossier ; vos réglages et vos sauvegardes restent dans ~/.skill-advisor.') + '</p>' +
+      (git ? '<pre class="code"><code>' + r.steps.map(esc).join('\n') + '</code></pre>' : '') +
+      '<p class="note-a">' + (git ? '<button type="button" class="btn primary" data-hm-rel="copy">Copier les commandes</button>' : '') +
+        out(releaseUrl(r), git ? 'Voir ce qui change' : 'Voir la nouvelle version', git ? 'btn' : 'btn primary') +
+        '<button type="button" class="btn quiet" data-hm-rel="later">Plus tard</button></p>' +
+      (laterErr ? '<p class="sub" role="alert">' + esc(laterErr) + '</p>' : '') + '</div>';
+  }
+  /* Jour de la dernière réponse de GitHub : « à jour » n'est vrai qu'à cette date. */
+  function seen(r) { var d = String(r.checkedAt || '').slice(0, 10).split('-'); return d.length === 3 ? ' au ' + d.reverse().join('/') : ''; }
+  function versionHTML() {
+    var r = release();
+    if (!r) return '';
+    var txt = checked || (r.available ? 'La version ' + r.latest + ' est disponible.' : r.latest ? 'Aucune version plus récente' + seen(r) + '.' : '');
+    return '<p class="mut hm-ver">Skill Advisor ' + esc(r.current) + '. <span role="status">' + esc(checking ? 'Recherche…' : txt) + '</span> ' +
+      '<button type="button" class="lnk" data-hm-rel="check"' + (checking ? ' aria-disabled="true"' : '') + '>Chercher une nouvelle version</button> · ' +
+      out(REPO + '/issues/new', 'Donner mon avis', 'lnk') + '</p>';
+  }
+  function onRel(what, btn) {
+    var r = release();
+    if (what === 'copy') { SA.copy(r.steps.join('\n'), btn); return; }
+    if (what === 'check') {
+      if (checking) return;
+      checking = true; checked = ''; draw();
+      SA.live.checkRelease(true).then(function (x) {
+        checked = x.off ? 'La lecture en ligne est coupée (SA_CATALOG_DATA=off).' : x.ok ? '' : 'GitHub ne répond pas. Réessayez plus tard.';
+        /* Recherche demandée : la proposition revient, même après « Plus tard ». */
+        x.later = false;
+      }, function (e) { checked = api().errText(e); }).then(function () { checking = false; draw(); });
+      return;
+    }
+    laterErr = '';
+    SA.live.call('POST', '/api/release/later', { version: r.latest }).then(function () { r.later = true; ui.want = { idx: 0 }; draw(); },
+      function (e) { laterErr = api().errText(e); draw(); });
+  }
+
+  function body() { return releaseHTML() + machine() + versionHTML(); }
+  function machine() {
     var c = stats(), n = holderCount(), found = SA.agents().filter(function (a) { return a.st !== 'no'; }).length;
     if (!c.total) {
       ui.list = [];
@@ -662,6 +713,7 @@
       ui.want = back ? { el: function () { return wrap.querySelector('[data-hm-undo]'); } } : { idx: 0 };
       draw();
     }
+    else if (has('data-hm-rel')) onRel(get('data-hm-rel'), b);
     else if (has('data-hm-undo')) {
       var u = ui.msg && ui.msg.undo;
       if (u) run(u.label === 'Annuler' ? 'Annulation en cours…' : 'Restauration en cours…', ui.key || '', u.fn);
@@ -700,6 +752,7 @@
       wrap = root.querySelector('.hm');
       if (!wrap) return;
       wrap.addEventListener('click', onClick);
+      if (live()) SA.live.onRelease = function () { if (SA.state.route === 'accueil') draw(); };
       wrap.addEventListener('keydown', onKey);
       if (!bound && typeof document !== 'undefined' && document.addEventListener) {
         bound = true;

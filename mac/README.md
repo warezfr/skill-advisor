@@ -23,6 +23,9 @@ donné : seule une lecture le révèle, et elle fait apparaître la demande du s
 un clic sur « Vérifier l'accès », et l'état de la machine, qui suit les liens jusqu'aux disques, n'est lu la première fois
 qu'après l'étape « Vos dossiers ». Avec une signature locale, macOS peut reposer ses questions après une mise à jour.
 
+Une version plus récente de Skill Advisor est annoncée en haut de Ma machine, dès que son `.dmg` est publié. « Télécharger » ouvre
+ce fichier dans le navigateur : macOS garde ainsi ses contrôles, et c'est vous qui remplacez l'application.
+
 L'apparence (clair, sombre, comme le Mac) se choisit dans Réglages ou en bas de la barre latérale.
 
 Il faut macOS 14, Xcode 26 ou plus récent, Node.js 22.20 ou plus récent, et `npm ci` à la racine.
