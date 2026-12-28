@@ -78,3 +78,6 @@
 /* Entrées à installer à la main : la raison sous le nom, le lien à la place du bouton */
 .sr-man { margin: 4px 0 0; font-size: 12.5px; line-height: 1.5; }
 .sr-man-l { text-decoration: none; white-space: nowrap; }
+
+.sr-else { margin: 32px 0 0; max-width: none; }
+.sr-else > .sub { max-width: 70ch; }

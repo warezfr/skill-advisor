@@ -4,6 +4,7 @@ import { mkdir, open, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cachedCatalog, freshCatalog } from './catalog-data.mjs';
+import { addMore } from './more.mjs';
 import { homeOf, renameRetry } from './util.mjs';
 import { T } from './lang.mjs';
 
@@ -251,6 +252,15 @@ async function dailySearch(got) {
   return { source: 'online', generatedAt: search.generatedAt, search: await withoutGone(search) };
 }
 
+// La suite de la bibliothèque est un gros fichier : l'affichage ne l'attend que peu de temps. Sur un réseau lent, elle finit
+// d'arriver derrière et sert à l'ouverture suivante.
+const MORE_WAIT = 4000;
+async function moreSoon(opts) {
+  let timer;
+  const late = new Promise((ok) => { timer = setTimeout(ok, opts.moreWaitMs || MORE_WAIT, null); });
+  try { return await Promise.race([freshCatalog('more', opts).catch(() => null), late]); } finally { clearTimeout(timer); }
+}
+
 const pending = new Map();
 
 // Rend { source: 'online' | 'bundled', generatedAt, search }. Ne lève jamais d'erreur : en cas de doute, la copie fournie.
@@ -262,7 +272,11 @@ export async function getSearchData(opts = {}) {
   const fallback = async () => ({ source: 'bundled', generatedAt: await bundledDate(), search: null });
   try {
     const url = await configuredUrl(home, opts.url);
-    if (!url && opts.url === undefined) return (await dailySearch(await freshCatalog('skills', { ...opts, home, now: t }))) || (await fallback());
+    if (!url && opts.url === undefined) {
+      const [day, more] = await Promise.all([freshCatalog('skills', { ...opts, home, now: t }), moreSoon({ ...opts, home, now: t })]);
+      const got = (await dailySearch(day)) || (await fallback());
+      return more ? { ...got, search: addMore(got.search || (await withoutGone(await bundledSearch())), more.value, gone || undefined) } : got;
+    }
     const base = catalogBase(url);
     if (!base || typeof fetchImpl !== 'function') return await fallback();
     const hit = await readCache(home, base, t);

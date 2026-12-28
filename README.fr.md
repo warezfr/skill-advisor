@@ -101,6 +101,8 @@ Le même moteur et les mêmes écrans, dans une fenêtre native.
 > [!IMPORTANT]
 > L'application n'est pas notarisée par Apple : macOS la bloque la première fois. Ouvrez-la une fois, puis allez dans Réglages Système, Confidentialité et sécurité, et choisissez « Ouvrir quand même ». Si vous préférez, construisez-la depuis les sources : voir [mac/README.md](mac/README.md).
 
+Ensuite, l'application vous annonce chaque nouvelle version. Elle se met à jour elle-même après votre accord : elle télécharge le fichier, vérifie son empreinte, se ferme et se rouvre. Jusqu'à la 1.4.0, il faut encore remplacer l'application à la main.
+
 Au premier lancement, un assistant en six étapes regarde vos outils, vos dossiers et vos agents. Il n'installe rien, et ne lit un dossier protégé par macOS qu'après votre clic.
 
 | Premier lancement | Ma machine |
@@ -189,7 +191,7 @@ Skill Advisor connaît 78 agents et trouve ceux qui sont installés sur votre ma
 
 ### 9. Recherche, en clair ou en sombre
 
-« Recherche » cherche parmi 1 674 skills, avec des filtres par type de projet, installations et avertissements. L'écran montre la date et la source de la base : « Base du 24/12/2026 · copie fournie » désigne la copie livrée avec l'application, utilisée quand la base du jour ne peut pas être lue. Le bouton en forme de lune passe au thème sombre.
+« Recherche » cherche parmi 1 674 skills de skills.sh, et bien d'autres de GitHub et ClawHub avec la base du jour, avec des filtres par type de projet, installations et avertissements. L'écran montre la date et la source de la base : « Base du 24/12/2026 · copie fournie » désigne la copie livrée avec l'application, utilisée quand la base du jour ne peut pas être lue. Le bouton en forme de lune passe au thème sombre.
 
 | Recherche | Thème sombre |
 |---|---|
@@ -204,7 +206,7 @@ Par défaut, Skill Advisor installe pour tous vos projets. Pour installer pour u
 - L'application écoute sur `127.0.0.1` seulement. Les autres machines ne peuvent pas l'atteindre.
 - À chaque lancement, elle affiche une adresse à usage unique. L'adresse marche une fois, dans les 10 minutes. L'onglet qui l'a ouverte garde la session, et le recharger marche encore. Un autre onglet affiche « Session expirée » : arrêtez l'application avec Ctrl+C et relancez `npm start`. Ne partagez pas cette adresse.
 - Aucun cookie de suivi : un cookie sur votre machine garde votre langue, un autre votre thème, rien de plus. Vos réglages restent dans `~/.skill-advisor`, lisible par vous seul sous macOS et Linux.
-- Rien sur vous n'est envoyé nulle part. L'application ne va sur Internet que pour télécharger les skills que vous installez et chercher leurs mises à jour, depuis leur source (GitHub pour presque tous les skills), pour lire la base publique du jour sur GitHub, au plus une fois toutes les 20 heures, et pour demander à GitHub le numéro de la dernière version de Skill Advisor, au plus une fois par heure. La page charge ses polices depuis Google Fonts. La télémétrie de l'outil `skills` est coupée.
+- Rien sur vous n'est envoyé nulle part. L'application ne va sur Internet que pour télécharger les skills que vous installez et chercher leurs mises à jour, depuis leur source (GitHub pour presque tous les skills), pour lire la base publique du jour sur GitHub, au plus une fois toutes les 20 heures, et pour demander à GitHub le numéro de la dernière version de Skill Advisor, au plus une fois par heure. Deux envois n'ont lieu que sur votre clic : « Chercher ailleurs » donne les mots de votre recherche à SkillsMP et à Skills Directory, et « Mettre à jour » télécharge la nouvelle application Mac depuis GitHub. La page charge ses polices depuis Google Fonts. La télémétrie de l'outil `skills` est coupée.
 
 ## Le contrôle de sécurité
 
@@ -232,6 +234,7 @@ Les 11 règles cherchent : les commandes qui téléchargent puis exécutent, le 
 
 - 601 skills notés, dans 16 types de projets, nourrissent le conseil. Chacun a une note, un nombre d'installations, les étoiles de son dépôt et ses avertissements. Un avertissement ne retire jamais un skill de la liste : il est montré, et vous décidez.
 - La recherche couvre 1 674 skills parmi les 92 899 recensés par skills.sh : les plus installés, plus ceux retenus pour les scénarios.
+- Avec la base du jour, la recherche couvre aussi environ 23 000 skills trouvés sur GitHub et ClawHub, hors de skills.sh. Les copies sont retirées, et un skill à motif risqué est écarté. Ces skills ne sont pas notés : le conseil ne les propose pas.
 - L'application est livrée avec une copie datée du 24 décembre 2026. En ligne, elle lit la base du jour : skills, plugins et serveurs MCP sont relevés de nouveau chaque jour.
 - À lire ici : [catalog/CATALOGUE.md](catalog/CATALOGUE.md). Données brutes : [catalog/catalog.json](catalog/catalog.json).
 

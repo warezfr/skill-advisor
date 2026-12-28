@@ -126,6 +126,12 @@ final class AppModel {
     var release: Release?
     var releaseBusy = false
     var releaseNote: String?
+    /// Mise à jour de l'application : confirmation affichée, étape en cours, dernier essai raté.
+    var updateAsked = false
+    var updating: Updater.Stage?
+    var updateFailed = false
+    @ObservationIgnored var saidUpdated = false
+    @ObservationIgnored var updateTask: Task<Void, Never>?
     @ObservationIgnored var releaseAsked = false
     @ObservationIgnored var daily: Task<Void, Never>?
 
@@ -193,6 +199,7 @@ final class AppModel {
             defer { work = nil }
             do {
                 try await readMachine()
+                if CommandLine.arguments.contains("--updated") && !saidUpdated { saidUpdated = true; notice = Notice(text: tr("Skill Advisor est à jour : version \(state.version ?? "")."), failed: false) }
                 follow()
             } catch {
                 await engine.stop()
@@ -371,7 +378,8 @@ final class AppModel {
     }
 
     private func run(key: String, _ text: String, _ body: @escaping (EngineClient) async throws -> Void) {
-        guard phase == .ready, busy == nil, let client else { return }
+        // L'application va se fermer : aucun geste ne part pendant l'échange.
+        guard phase == .ready, busy == nil, updating != .swap, let client else { return }
         // Le geste passe après la relecture en cours : elle n'effacera pas son résultat.
         let before = reading
         busy = (key, text)

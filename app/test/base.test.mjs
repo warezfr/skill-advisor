@@ -30,7 +30,7 @@ const fresh = async (t) => { const home = await makeHome(); t.after(() => rmHome
 test('recherche : la base du jour remplace la copie fournie, sans adresse à régler', async (t) => {
   const home = await fresh(t), f = net();
   const r = await getSearchData({ home, env: ON, fetchImpl: f });
-  assert.deepEqual([r.source, r.generatedAt, f.calls], ['online', search.generatedAt, ['skills.json']]);
+  assert.deepEqual([r.source, r.generatedAt, f.calls], ['online', search.generatedAt, ['skills.json', 'more.json']]);
   assert.equal(r.search.items.length, search.items.length);
   assert.deepEqual(await catalogInfo({ home }), { source: 'online', generatedAt: search.generatedAt }, 'même date dans l’état, sans réseau');
 });
@@ -55,16 +55,16 @@ test('interrupteur éteint : aucun appel réseau, le cache reste lu ; « Vérifi
   const quiet = await refreshBase({ home, env: ON, fetchImpl: f, force: false });
   assert.deepEqual([f.calls, quiet.ok], [[], true]);
   const r = await refreshBase({ home, env: ON, fetchImpl: f, force: true });
-  assert.deepEqual([r.ok, [...f.calls].sort()], [true, ['mcp.json', 'news.json', 'plugins.json', 'skills.json']]);
+  assert.deepEqual([r.ok, [...f.calls].sort()], [true, ['mcp.json', 'more.json', 'news.json', 'plugins.json', 'skills.json']]);
   assert.equal((await getSearchData({ home, env: ON, fetchImpl: f, now: Date.now() + 9 * DATA_TTL })).source, 'online');
-  assert.equal(f.calls.length, 4);
+  assert.equal(f.calls.length, 5);
   // Un autre réglage enregistré ensuite ne rallume rien ; rallumer marche.
   await setTargets({ home, ids: ['cursor'] });
   assert.equal((await readSettings({ home })).daily, false);
   await setBase({ home, daily: true });
   assert.equal('daily' in (await readSettings({ home })), false);
   await getNews({ home, env: ON, fetchImpl: f, now: Date.now() + 9 * DATA_TTL });
-  assert.equal(f.calls.length, 5);
+  assert.equal(f.calls.length, 6);
 });
 
 test('état de la base : date et nombre par catalogue, réseau absent dit, copie gardée', async (t) => {

@@ -29,11 +29,11 @@
   function baseLine() { return SA.baseLabel(); }
   function active(f) { return !!(f.q || f.cat || f.min || f.off || f.warn !== 'tous'); }
 
-  /* Texte cherché : nom et source pour tous, plus la description de l'auteur pour les skills notés. */
+  /* Texte cherché : nom, source et description de l'auteur, quand la base l'a. */
   function text(it) {
     if (!hay) hay = {};
     if (hay[it[0]] == null) {
-      var k = db().details[it[0]];
+      var k = db().details[it[0]] || SA.reco.more(it[0]);
       hay[it[0]] = (it[1] + ' ' + it[2] + (k && k.d ? ' ' + k.d : '')).toLowerCase();
     }
     return hay[it[0]];
@@ -58,19 +58,57 @@
     });
     if (f.sort === 'installs') out.sort(function (a, b) { return b[3] - a[3]; });
     else if (f.sort === 'tendance') out.sort(function (a, b) { return (a[8] || 9999) - (b[8] || 9999) || b[3] - a[3]; });
-    else out.sort(function (a, b) { return (b[6] == null ? -1 : b[6]) - (a[6] == null ? -1 : a[6]) || b[3] - a[3]; });
+    else out.sort(function (a, b) { return (b[6] == null ? -1 : b[6]) - (a[6] == null ? -1 : a[6]) || b[3] - a[3] || stars(b) - stars(a); });
     return out;
+  }
+  function stars(it) { var m = SA.reco.more(it[0]); return (m && m.st) || 0; }
+
+  /* Recherche dans les annuaires, sur un clic. Elle n'existe qu'en mode réel : le moteur local pose la question. */
+  function elseHtml() {
+    var f = st(), q = f.q.trim(), e = SA.state.elsewhere;
+    if (!(SA.live && SA.live.on) || q.length < 2) return '';
+    var same = e && e.q === q, h = '<h2 class="h2">' + T('Chercher ailleurs') + '</h2>';
+    if (same && e.busy) return h + '<p class="sub">' + T('Recherche dans les annuaires…') + '</p>';
+    if (!same) {
+      return h + '<p class="sub">' + T('SkillsMP et Skills Directory recensent bien plus de skills, sans tri. Le clic envoie à ces deux sites les mots de votre recherche, rien d’autre.') + '</p>' +
+        '<p><button type="button" class="btn" data-sr-else>' + T('Chercher « {0} » dans ces annuaires', esc(q)) + '</button></p>';
+    }
+    /* Une base plus récente a pu remplacer celle en mémoire : une ligne qui n'y est plus n'est pas dessinée. */
+    var ids = e.ids.filter(function (id) { return !!SA.item(id); });
+    var bad = e.dirs.filter(function (d) { return !d.ok; });
+    return h + '<p class="sub">' + (e.error ? esc(e.error) : SA.pl(ids.length, T('skill trouvé ailleurs'), T('skills trouvés ailleurs')) + '. ' +
+        T('Ni notés ni contrôlés d’avance : le contrôle passe à l’installation, avant toute copie dans vos agents.')) + '</p>' +
+      bad.map(function (d) { return '<p class="sub">' + T('{0} n’a pas répondu : {1}.', esc(d.name), esc(d.message || '')) + '</p>'; }).join('') +
+      (ids.length ? '<ul class="ledger sr-list">' + ids.map(function (id) { return rowHtml(SA.item(id)); }).join('') + '</ul>' : '') +
+      (e.error || bad.length ? '<p><button type="button" class="btn" data-sr-else>' + T('Réessayer') + '</button></p>' : '');
+  }
+  function paintElse(root) {
+    var box = root.querySelector('#sr-else');
+    if (!box) return;
+    box.innerHTML = elseHtml();
+    if (SA.sync) SA.sync();
+  }
+  function askElse(root) {
+    var q = st().q.trim(), e = SA.state.elsewhere = { q: q, busy: true, ids: [], dirs: [] };
+    paintElse(root);
+    function done() { if (SA.state.elsewhere === e && root.isConnected && SA.viewId() === 'recherche') paintElse(root); }
+    SA.live.call('POST', '/api/search/elsewhere', { q: q }).then(function (r) {
+      e.busy = false; e.dirs = r.directories || []; e.ids = SA.reco.extend(r.results || []);
+      hay = null;
+      done();
+    }, function (x) { e.busy = false; e.error = (x && x.message) || T('Erreur inattendue.'); done(); });
   }
 
   function rowHtml(it) {
     var d = db(), man = SA.reco.manual(it[0]), inst = !!SA.mineRow(it[0]);
-    var tags = it[4].slice(0, 2).map(function (i) { return '<span class="tag">' + esc(SHORT[d.cats[i].id] || T(d.cats[i].label)) + '</span>'; }).join('');
+    var m = SA.reco.more(it[0]), tags = it[4].slice(0, 2).map(function (i) { return '<span class="tag">' + esc(SHORT[d.cats[i].id] || T(d.cats[i].label)) + '</span>'; }).join('');
     return '<li class="sr-row" data-row>' +
       '<div class="sr-main"><p class="sr-l1"><button type="button" class="sr-name mono" data-detail="' + esc(it[0]) + '">' + esc(it[1]) + '</button>' +
         '<span class="sr-src mono mut">' + esc(it[2]) + (it[5] ? ' · ' + T('officielle') : '') + '</span></p>' +
         '<p class="sr-tags">' + tags + SA.detail.badge(it[7], it[0]) + (inst || !man ? '' : '<span class="bdg no">' + T('Installation à la main') + '</span>') + '</p>' +
         (man && !inst ? '<p class="sr-man sub">' + esc(man) + '</p>' : '') + '</div>' +
-      '<p class="sr-inst mono"><span class="num">' + SA.short(it[3]) + '</span><span class="mut sr-u">' + T('installations') + '</span></p>' +
+      /* Hors de skills.sh, le nombre d'installations est inconnu : les étoiles du dépôt, jamais « 0 installation ». */
+      '<p class="sr-inst mono"><span class="num">' + (m ? (m.st == null ? '—' : SA.short(m.st)) : SA.short(it[3])) + '</span><span class="mut sr-u">' + (m ? T('étoiles du dépôt') : T('installations')) + '</span></p>' +
       '<p class="sr-score">' + (it[6] != null ? '<span class="num">' + it[6] + '</span><span class="sr-u mut">' + T('sur 100') + '</span>' : '<span class="sr-u mut">' + T('pas encore noté') + '</span>') + '</p>' +
       /* « Installation à la main » : le badge est dans la ligne, la colonne d'action garde un seul lien court vers skills.sh
          (SA.addBtn n'est pas appelé pour ces lignes : il ajouterait un second badge et un second lien). */
@@ -99,6 +137,7 @@
     root.querySelector('#sr-more').hidden = !L.more;
     var rs = root.querySelector('#sr-resetbtn');
     if (rs) rs.hidden = !active(st());
+    paintElse(root);
     if (fade && SA.swap && !SA.rm) SA.swap(ul, L.html, function () { SA.sync(); }); else ul.innerHTML = L.html;
     if (SA.sync) SA.sync();
   }
@@ -116,10 +155,10 @@
 
   SA.views.recherche = {
     render: function () {
-      var f = st(), d = db(), ready = SA.state.dbReady, L = ready ? listing() : null;
+      var f = st(), d = db(), ready = SA.state.dbReady, L = ready ? listing() : null, n = Object.keys(d.more || {}).length;
       return '<p class="eye" data-st>' + T('Recherche') + '</p>' +
         SA.h1(T('Chercher parmi {0} skills', SA.nb(d.items.length))) +
-        '<p class="sr-sub sub" data-st>' + T('Sur {0} skills recensés par skills.sh. {1}.', SA.nb(d.total), esc(baseLine())) + '</p>' +
+        '<p class="sr-sub sub" data-st>' + (n ? T('{0} viennent de skills.sh, qui en recense {1}. {2} ont été trouvés ailleurs, sur GitHub et ClawHub. {3}.', SA.nb(d.items.length - n), SA.nb(d.total), SA.nb(n), esc(baseLine())) : T('Sur {0} skills recensés par skills.sh. {1}.', SA.nb(d.total), esc(baseLine()))) + '</p>' +
         (SA.offline() ? '<div class="note note-warn" role="status" data-st><p class="note-t">' + T('Hors ligne') + '</p><p class="sub">' + T('Pas de réseau. La recherche continue dans la base déjà chargée.') + '</p></div>' : '') +
         '<div class="sr-qbox" data-st><label class="vh" for="sr-q">' + T('Nom, source, technologie ou description') + '</label>' +
           '<input id="sr-q" class="fld sr-q" type="search" placeholder="' + T('Nom, source, technologie ou description') + '" autocomplete="off" spellcheck="false" value="' + esc(f.q) + '">' +
@@ -135,7 +174,8 @@
           '<button type="button" class="lnk" id="sr-resetbtn" data-sr-reset' + (active(f) ? '' : ' hidden') + '>' + T('Effacer les filtres') + '</button></p>' +
         '<ul class="ledger sr-list" id="sr-list" data-st>' + (ready ? L.html : skeleton()) + '</ul>' +
         '<p class="sr-morebox"><button type="button" class="btn" id="sr-more"' + (ready && L.more ? '' : ' hidden') + '>' + T('Afficher {0} de plus', PAGE) + '</button></p>' +
-        '<p class="sr-foot mut">' + T('{0} skills se cherchent ici : les plus installés de skills.sh, plus ceux retenus par scénario. {1} sont notés et contrôlés, et leur description est cherchée aussi. Installations et audits : skills.sh. Étoiles : GitHub. Un avertissement n’empêche pas l’installation : il est affiché et vous décidez.', SA.nb(d.items.length), SA.nb(Object.keys(d.details).length)) + '</p>';
+        '<section class="sr-else" id="sr-else" aria-live="polite">' + (ready ? elseHtml() : '') + '</section>' +
+        '<p class="sr-foot mut">' + (n ? T('{0} skills se cherchent ici : les plus installés de skills.sh, ceux retenus par scénario, et {2} trouvés sur GitHub et ClawHub. {1} sont notés, et eux seuls entrent dans le conseil. Installations et audits : skills.sh. Étoiles : GitHub. Un avertissement n’empêche pas l’installation : il est affiché et vous décidez.', SA.nb(d.items.length), SA.nb(Object.keys(d.details).length), SA.nb(Object.keys(d.more || {}).length)) : T('{0} skills se cherchent ici : les plus installés de skills.sh, plus ceux retenus par scénario. {1} sont notés et contrôlés, et leur description est cherchée aussi. Installations et audits : skills.sh. Étoiles : GitHub. Un avertissement n’empêche pas l’installation : il est affiché et vous décidez.', SA.nb(d.items.length), SA.nb(Object.keys(d.details).length))) + '</p>';
     },
 
     mount: function (root) {
@@ -171,6 +211,7 @@
         var b = e.target.closest ? e.target.closest('button') : null;
         if (!b || !root.contains(b)) return;
         var f = st();
+        if (b.hasAttribute('data-sr-else')) { askElse(root); return; }
         if (b.id === 'sr-more') { f.shown += PAGE; paint(root, false); return; }
         if (b.hasAttribute('data-sr-off')) { f.off = !f.off; b.setAttribute('aria-checked', String(f.off)); f.shown = PAGE; paint(root, true); return; }
         if (b.hasAttribute('data-sr-reset')) {

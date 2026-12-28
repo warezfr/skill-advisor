@@ -16,6 +16,7 @@ const num = (v) => v === null || Number.isFinite(v);
 const isSearch = (s) => !!s && typeof s.generatedAt === 'string' && Array.isArray(s.items) && !!s.details && typeof s.details === 'object';
 const isEntry = (e) => !!e && ['skill', 'mcp', 'plugin'].includes(e.k) && ['id', 'name', 'd', 'src', 'at'].every((f) => typeof e[f] === 'string') && num(e.note) && num(e.v) && Array.isArray(e.cats);
 const SHAPE = { mcp: (v) => v && v.kind === 'mcp' && Array.isArray(v.servers) && v.servers.length >= 100, plugins: (v) => v && v.kind === 'plugin' && Array.isArray(v.plugins) && v.plugins.length >= 50,
+  more: (v) => v && v.kind === 'more' && Array.isArray(v.items) && Array.isArray(v.repos),
   skills: (v) => v && v.kind === 'skills' && isSearch(v.search) && v.search.items.length >= 1000,
   news: (v) => v && v.kind === 'news' && typeof v.since === 'string' && typeof v.generatedAt === 'string' && Array.isArray(v.gone) && Array.isArray(v.entries) && v.entries.every(isEntry) };
 const cacheFile = (home, name) => path.join(saDir(home), 'cache', name + '.json');

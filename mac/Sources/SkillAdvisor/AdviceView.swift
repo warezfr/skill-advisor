@@ -301,12 +301,13 @@ struct PickLine: View {
             } else { Image(systemName: "arrow.up.forward.square").foregroundStyle(Color.inkSoft).help(tr("À installer depuis sa page")).frame(width: 16) }
             ScoreTile(score: pick.score)
         } trailing: {
-            if here { Tag(tr("Déjà installé"), .info) } else if pick.manual != nil { Tag(tr("À la main")) } else if pick.warn == 2 { Tag(tr("Avertissement élevé"), .bad) } else if pick.warn == 1 { Tag(tr("Avertissement d’audit"), .warn) } else if pick.score != nil { Tag(tr("Aucun avertissement"), .ok) } else { Tag(tr("Non noté")) }
+            if here { Tag(tr("Déjà installé"), .info) } else if pick.manual != nil { Tag(tr("À la main")) } else if pick.warn == 2 { Tag(tr("Avertissement élevé"), .bad) } else if pick.warn == 1 { Tag(pick.outside == nil ? tr("Avertissement d’audit") : tr("À regarder"), .warn) } else if !pick.checked { Tag(tr("Pas encore contrôlé")) } else if pick.score != nil { Tag(tr("Aucun avertissement"), .ok) } else { Tag(tr("Non noté")) }
         }
     }
 
     private var line: String {
-        var parts = [pick.source, tr("\(pick.installs.grouped) installations")]
+        // Hors de skills.sh, le nombre d'installations est inconnu : jamais « 0 installation ».
+        var parts = [pick.source] + (pick.outside == nil ? [tr("\(pick.installs.grouped) installations")] : pick.stars.map { [tr("\($0.grouped) étoiles")] } ?? [])
         if reasons {
             if let weak = pick.weak { parts.insert(weak.hasSuffix(".") ? String(weak.dropLast()) : weak, at: 0) } else if let why = pick.why, !why.isEmpty { parts.insert(tr("Répond à : ") + why.joined(separator: ", "), at: 0) } else if let base = pick.base { parts.insert(base, at: 0) }
         }
@@ -356,7 +357,10 @@ struct ReportCard: View {
                     }
                 }
                 Text(r.pick.about?.wholeWords ?? tr("Pas de description relevée.")).font(.body(14)).foregroundStyle(Color.ink).wraps()
-                if let score = r.score { ScoreBars(score: score) } else { Small(tr("Ce skill n’a pas encore été noté ni contrôlé. Lisez son SKILL.md avant de l’installer.")) }
+                if let score = r.score { ScoreBars(score: score) } else if let from = r.pick.outside {
+                    Small(tr("Trouvé sur \(from), hors de skills.sh : ni nombre d’installations, ni audit publié. Le conseil ne le propose donc pas."))
+                    if !r.pick.checked { Small(tr("Pas encore contrôlé. Le contrôle passe à l’installation, avant toute copie dans vos agents.")) }
+                } else { Small(tr("Ce skill n’a pas encore été noté ni contrôlé. Lisez son SKILL.md avant de l’installer.")) }
                 if let v = r.verdict.flatMap(Verdict.init) {
                     HStack { Small(tr("Contrôle du contenu")); Spacer(); Tag(v.text, v.tone) }
                 }
@@ -374,7 +378,7 @@ struct ReportCard: View {
                     if r.pick.manual == nil {
                         Button(model.planner.has(id) ? tr("Retirer de la sélection") : tr("Ajouter à la sélection")) { model.planner.toggle(r.pick) }.buttonStyle(Pill(quiet: model.planner.has(id)))
                     }
-                    if let url = URL(string: "https://skills.sh/\(r.pick.source)/\(r.pick.name)".addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.union(.init(charactersIn: ":"))) ?? "") { Button(tr("Voir sur skills.sh"), systemImage: "arrow.up.right") { openURL(url) }.buttonStyle(Pill(quiet: true)) }
+                    if let url = r.pick.listing { Button(r.pick.outside == nil ? tr("Voir sur skills.sh") : tr("Voir le dépôt sur GitHub"), systemImage: "arrow.up.right") { openURL(url) }.buttonStyle(Pill(quiet: true)) }
                 }
             } else if let error = model.bookError ?? problem {
                 Small(error).announced(error)

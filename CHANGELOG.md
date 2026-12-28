@@ -4,6 +4,18 @@ All notable changes to Skill Advisor are listed in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Mac application: Skill Advisor now updates itself, after you confirm. “Update to …” says what will happen; the application then downloads the new version from GitHub, checks its published fingerprint, closes, replaces itself and opens again. A failed check replaces nothing, and the old version comes back if macOS refuses to open the new one. Versions up to 1.4.0 still have to be replaced by hand, one last time.
+- Search: about 23,000 more skills, found on GitHub and ClawHub outside skills.sh, read again when their repository changes. Copies are removed, and a skill with a risky pattern is left out. They show the stars of their repository instead of a number of installs. They are not rated, so the advice does not suggest them.
+- Search: “Search elsewhere” asks two public directories, SkillsMP and Skills Directory. Only the words of your search are sent, and only when you click.
+
+### Changed
+
+- Mac application: in Settings, the version card comes first when a new version is available.
+
 ## [1.4.0] - 2026-12-28
 
 Skill Advisor now speaks English as well as French, and its advice puts the skills made for your project first.

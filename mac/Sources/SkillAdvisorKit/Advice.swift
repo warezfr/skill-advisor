@@ -24,6 +24,8 @@ public struct AdviceBook: Decodable, Sendable, Equatable {
     public var goals: [Goal], groups: [Group], families: [Family], scenarios: [Scenario], categories: [Choice]
     /// Skills cherchables, skills notés, et skills recensés par skills.sh.
     public var searchable: Int, rated: Int, listed: Int
+    /// Skills trouvés hors de skills.sh : cherchables, sans note.
+    public var outside: Int
     public var generatedAt: String?
 }
 
@@ -49,6 +51,24 @@ public struct Pick: Decodable, Sendable, Equatable, Identifiable {
     public var off: [String]?
     /// Autre piste : pourquoi ce skill passe après ceux du projet. Absent pour un skill du projet.
     public var weak: String?
+    /// Où ce skill a été trouvé, quand ce n'est pas sur skills.sh : son nombre d'installations est alors inconnu.
+    public var outside: String?
+    public var stars: Int?
+    /// Contenu déjà contrôlé. Faux : le contrôle passe à l'installation.
+    public var checked: Bool
+
+    /// Sa page publique : skills.sh, ou le dépôt quand skills.sh ne le recense pas.
+    public var listing: URL? {
+        guard outside == nil else { return page }
+        return "https://skills.sh/\(source)/\(name)".addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.union(.init(charactersIn: ":"))).flatMap(URL.init)
+    }
+}
+
+/// Réponse des annuaires publics à une recherche.
+public struct Elsewhere: Codable, Sendable, Equatable {
+    public struct Found: Codable, Sendable, Equatable { public var name: String, source: String, about: String, stars: Int?, license: String?, from: String }
+    public struct Directory: Codable, Sendable, Equatable, Identifiable { public var id: String, name: String, ok: Bool, count: Int, message: String? }
+    public var results: [Found], directories: [Directory]
 }
 
 public struct Hint: Decodable, Sendable, Equatable, Identifiable {
@@ -132,6 +152,11 @@ public actor Advisor {
     /// Base en ligne, quand le moteur en a une plus récente que la copie fournie. Rend vrai si elle a été prise.
     public func use(searchData: Data) throws -> Bool { try call("use", String(decoding: searchData, as: UTF8.self)) }
 
+    /// Ajoute les résultats des annuaires à la base en mémoire : ils se lisent et se choisissent ensuite comme les autres.
+    public func extend(_ found: [Elsewhere.Found]) throws -> [Pick] {
+        try call("extend", String(decoding: try JSONEncoder().encode(["rows": found]), as: UTF8.self))
+    }
+
     private func json(_ fields: [String: JSON]) throws -> String { String(decoding: try JSONEncoder().encode(fields), as: UTF8.self) }
 
     /// Le texte passe en argument, jamais dans du code : aucune saisie ne peut être exécutée.
@@ -149,8 +174,9 @@ public actor Advisor {
       var hay = null, hayFor = null;
       function db() { return SA.search; }
       function pick(it, more) {
-        var k = db().details[it[0]] || {}, out = { id: it[0], name: it[1], source: it[2], installs: it[3] || 0, official: !!it[5], score: it[6] == null ? null : it[6],
-          warn: it[7] || 0, categories: (it[4] || []).map(function (i) { return db().cats[i] ? db().cats[i].id : ''; }).filter(Boolean), about: k.d || null, manual: SA.reco.manual(it[0]) || null };
+        var m = SA.reco.more(it[0]), k = db().details[it[0]] || m || {}, out = { id: it[0], name: it[1], source: it[2], installs: it[3] || 0, official: !!it[5], score: it[6] == null ? null : it[6],
+          warn: it[7] || 0, categories: (it[4] || []).map(function (i) { return db().cats[i] ? db().cats[i].id : ''; }).filter(Boolean), about: k.d || null, manual: SA.reco.manual(it[0]) || null,
+          outside: m ? m.from : null, stars: m ? m.st : null, checked: it[7] != null };
         for (var x in more || {}) out[x] = more[x];
         return out;
       }
@@ -168,9 +194,10 @@ public actor Advisor {
       }
       function text(it) {
         if (hayFor !== db()) { hay = {}; hayFor = db(); }
-        if (hay[it[0]] == null) { var k = db().details[it[0]]; hay[it[0]] = (it[1] + ' ' + it[2] + (k && k.d ? ' ' + k.d : '')).toLowerCase(); }
+        if (hay[it[0]] == null) { var k = db().details[it[0]] || SA.reco.more(it[0]); hay[it[0]] = (it[1] + ' ' + it[2] + (k && k.d ? ' ' + k.d : '')).toLowerCase(); }
         return hay[it[0]];
       }
+      function stars(it) { var m = SA.reco.more(it[0]); return (m && m.st) || 0; }
       var api = {
         book: function () {
           var g = SA.data.goals, d = db();
@@ -181,7 +208,7 @@ public actor Advisor {
             families: SA.scenarios.families.map(function (f) { return { id: f.id, title: f.t, count: SA.scenarios.list.filter(function (s) { return s.fam === f.id; }).length }; }),
             scenarios: SA.scenarios.list.map(function (s) { var a = {}; for (var k in s.ans) a[k] = [].concat(s.ans[k]); return { id: s.id, family: s.fam, title: s.t, hint: s.hint || '', goal: s.goal, answers: a }; }),
             categories: d.cats.map(function (c) { return { id: c.id, label: SA.t(c.label) }; }),
-            searchable: d.items.length, rated: Object.keys(d.details).length, listed: d.total || d.items.length, generatedAt: d.generatedAt || null
+            searchable: d.items.length, outside: Object.keys(d.more || {}).length, rated: Object.keys(d.details).length, listed: d.total || d.items.length, generatedAt: d.generatedAt || null
           };
         },
         find: function (a) { return SA.scenarios.find(a.text).map(function (s) { return s.id; }); },
@@ -208,12 +235,12 @@ public actor Advisor {
           });
           if (a.sort === 'installs') out.sort(function (x, y) { return y[3] - x[3]; });
           else if (a.sort === 'trend') out.sort(function (x, y) { return (x[8] || 9999) - (y[8] || 9999) || y[3] - x[3]; });
-          else out.sort(function (x, y) { return (y[6] == null ? -1 : y[6]) - (x[6] == null ? -1 : x[6]) || y[3] - x[3]; });
+          else out.sort(function (x, y) { return (y[6] == null ? -1 : y[6]) - (x[6] == null ? -1 : x[6]) || y[3] - x[3] || stars(y) - stars(x); });
           return { total: out.length, rows: out.slice(0, a.limit).map(function (it) { return pick(it); }) };
         },
         picks: function (a) { return a.ids.map(SA.reco.item).filter(Boolean).map(function (it) { return pick(it); }); },
         report: function (a) {
-          var it = SA.reco.item(a.id), k = db().details[a.id];
+          var it = SA.reco.item(a.id), k = db().details[a.id] || SA.reco.more(a.id);
           if (!it) return null;
           k = k || {};
           return {
@@ -224,6 +251,7 @@ public actor Advisor {
             findings: (k.fd || []).filter(function (f) { return f[4] !== 'low'; }).slice(0, 12).map(function (f) { return { label: SA.t(String(f[0])), file: String(f[1]), line: typeof f[2] === 'number' ? f[2] : null, excerpt: String(f[3] || '') }; })
           };
         },
+        extend: function (a) { return SA.reco.extend(a.rows).map(SA.reco.item).map(function (it) { return pick(it); }); },
         use: function (d) { if (!d.search || !Array.isArray(d.search.items) || !d.search.items.length) return false; SA.search = d.search; return true; }
       };
       var out = {};

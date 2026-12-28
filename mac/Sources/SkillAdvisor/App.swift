@@ -84,7 +84,7 @@ struct StatusMenu: View {
             NSApp.activate()
         }
         Button(tr("Actualiser")) { model.refresh() }.disabled(model.wizard != nil)
-        if let version = model.release?.offer { Button(tr("Télécharger la version \(version)")) { model.downloadRelease() } }
+        if let version = model.release?.offer { Button(tr("Mettre à jour vers la version \(version)…")) { openWindow(id: "main"); NSApp.activate(); model.screen = model.release?.isPushed == true ? .machine : .settings; model.askUpdate() }.disabled(model.wizard != nil) }
         Divider()
         Button(tr("Quitter Skill Advisor")) { NSApp.terminate(nil) }
     }

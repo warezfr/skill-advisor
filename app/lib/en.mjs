@@ -490,5 +490,9 @@ export default {
   'Fin du processus (code {0}) {1}': 'Process ended (code {0}) {1}',
   'La source n’a pas répondu en {0} s. Réessayez.': 'The source did not respond within {0} s. Try again.',
   'délai dépassé : {0}': 'timed out: {0}',
-  'Délai dépassé ({0} s) pour {1}.': 'Timed out ({0} s) for {1}.'
+  'Délai dépassé ({0} s) pour {1}.': 'Timed out ({0} s) for {1}.',
+  'limite de recherches atteinte pour aujourd’hui': 'search limit reached for today',
+  'réponse trop grosse': 'response too large',
+  'lecture en ligne coupée': 'online reading is off',
+  'réponse illisible ou réseau coupé': 'unreadable answer or no network'
 };

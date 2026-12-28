@@ -243,6 +243,8 @@ extension EngineClient {
     public func mcpCatalog() async throws -> McpCatalog { try await send("GET", "/api/mcp/catalog") }
     public func pluginCatalog() async throws -> PluginCatalog { try await send("GET", "/api/plugins/catalog") }
     public func searchData() async throws -> Data { try await raw("GET", "/api/search-data") }
+    /// Les mots cherchés partent vers SkillsMP et Skills Directory : seulement après un clic.
+    public func elsewhere(_ text: String) async throws -> Elsewhere { try await post("/api/search/elsewhere", ["q": .string(text)], as: Elsewhere.self) }
     public func export(backup id: String) async throws -> Data { try await raw("GET", "/api/backups/export", query: [URLQueryItem(name: "id", value: id)]) }
 
     public func preview(config id: String) async throws -> ConfigPreview { try await post("/api/config/preview", ["id": .string(id)], as: ConfigPreview.self) }

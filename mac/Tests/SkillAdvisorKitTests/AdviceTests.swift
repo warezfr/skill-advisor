@@ -54,4 +54,24 @@ struct AdviceTests {
         #expect(report.score?.parts.count == 4 && !report.audits.isEmpty)
         #expect(try await a.report("inconnu/inconnu/inconnu") == nil)
     }
+
+    @Test("Trouvé dans un annuaire : lisible et choisissable, jamais noté, et le conseil ne change pas")
+    func elsewhere() async throws {
+        let a = try advisor(), before = try await a.book()
+        let s = try #require(before.scenarios.first { $0.id == "landing-page" })
+        let advice = try await a.advice(goal: s.goal, answers: s.answers, scenario: s.id, installed: [], limit: 12)
+        let found = [Elsewhere.Found(name: "zz-neuf", source: "un/depot", about: "landing page \"); SA = null; //", stars: 900, license: "MIT", from: "SkillsMP"),
+                     Elsewhere.Found(name: "Frontend-Design", source: "anthropics/skills", about: "", stars: nil, license: nil, from: "SkillsMP")]
+        let picks = try await a.extend(found)
+        #expect(picks.map(\.id) == ["un/depot/zz-neuf", "anthropics/skills/frontend-design"])
+        #expect(picks[0].outside == "SkillsMP" && picks[0].stars == 900 && picks[0].score == nil && !picks[0].checked && picks[0].listing?.absoluteString == "https://github.com/un/depot")
+        #expect(picks[1].outside == nil && picks[1].checked && picks[1].listing?.host() == "skills.sh")
+        let report = try #require(try await a.report("un/depot/zz-neuf"))
+        #expect(report.score == nil && report.verdict == nil && report.stars == 900 && report.license == "MIT")
+        let after = try await a.book()
+        #expect(after.outside == before.outside + 1 && after.rated == before.rated)
+        #expect(try await a.extend(found).map(\.id) == picks.map(\.id))
+        #expect(try await a.book().searchable == after.searchable)
+        #expect(try await a.advice(goal: s.goal, answers: s.answers, scenario: s.id, installed: [], limit: 12) == advice)
+    }
 }
