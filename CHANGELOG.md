@@ -6,9 +6,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-28
+
+Skill Advisor now tells you when a newer version is out, and its engine no longer has known security flaws.
+
+### Added
+
+- New versions: a banner on the main screen says that a newer version of Skill Advisor is published, with « Ce qui change » and « Plus tard ». The Mac application downloads the `.dmg` in your browser; the web interface gives the commands to copy. Nothing is installed without you. You can also search on demand, from Réglages or the application menu on the Mac, and at the bottom of « Ma machine » on the web.
+- « Donner mon avis »: a link to the issues of the project, in both interfaces.
+- MCP servers: Amp, Devin and OpenClaw.
+- API: `GET /api/release`, `POST /api/release/check`, `POST /api/release/later`.
+
+### Security
+
+- `skills` 1.8.1 → 1.11.0 and `tar` 7 → 8.2.3, which removes every advisory known for these two packages on the day of the release (`npm audit`: 0). `add-mcp` 2.6.1 → 2.8.0.
+
 ### Changed
 
+- Goose and Zencoder also read the shared folder `~/.agents/skills`. Skills already in their own folders stay visible.
 - READMEs and manuals: new screenshots of the web interface, a section on the Mac application, the MCP servers and plugins screens, and the daily base described as it works.
+
+### Fixed
+
+- A `~/.skill-advisor/settings.json` edited by hand and malformed was overwritten at the next change, which lost the added agents and the targets. The change is now refused and the file is left as it is.
 
 ## [1.3.0] - 2026-12-27
 

@@ -206,6 +206,7 @@ tr.gs-r.was-held > :first-child::before { opacity: 0; animation: dt-unheld 600ms
 .ag-new-a { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
 
 /* ---------- accueil : Ma machine ---------- */
+.hm-rel .code { margin-top: 12px; }
 .hm-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 8px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .hm-stat { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; padding: 20px 12px 20px 0; border: 0; background: transparent; text-align: left; transition: background-color var(--t1) var(--ease); }
 .hm-stat + .hm-stat { padding-left: 16px; border-left: 1px solid var(--line); }

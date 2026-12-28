@@ -167,9 +167,10 @@ export function lockPath(home) {
 const PASS = ['PATH', 'Path', 'TMPDIR', 'TEMP', 'TMP', 'SystemRoot', 'windir', 'ComSpec', 'PATHEXT', 'LANG', 'LC_ALL',
   'GITHUB_TOKEN', 'GH_TOKEN', 'HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy'];
 const REAL_ONLY = ['XDG_CONFIG_HOME', 'XDG_STATE_HOME', 'CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'VIBE_HOME', 'HERMES_HOME',
-  'AUTOHAND_HOME', 'GROK_HOME', 'SARVAM_HOME', 'REASONIX_HOME', 'FLATPAK_XDG_CONFIG_HOME',
-  // add-mcp 2.6.1 : dossiers de réglages MCP propres à certains agents.
-  'CLINE_DIR', 'COPILOT_HOME', 'JUNIE_HOME', 'KIMI_CODE_HOME', 'PI_CODING_AGENT_DIR'];
+  'AUTOHAND_HOME', 'GROK_HOME', 'SARVAM_HOME', 'REASONIX_HOME', 'FLATPAK_XDG_CONFIG_HOME', 'ASTRBOT_ROOT',
+  // add-mcp 2.8.0 : dossiers de réglages MCP propres à certains agents.
+  'CLINE_DIR', 'COPILOT_HOME', 'JUNIE_HOME', 'KIMI_CODE_HOME', 'PI_CODING_AGENT_DIR',
+  'OPENCLAW_HOME', 'OPENCLAW_CONFIG_PATH', 'OPENCLAW_STATE_DIR', 'OPENCLAW_PROFILE'];
 
 export function childEnv(home) {
   const env = {};
@@ -187,6 +188,8 @@ export function childEnv(home) {
   env.NO_COLOR = '1';
   env.FORCE_COLOR = '0';
   env.GIT_TERMINAL_PROMPT = '0';
+  // skills 1.11 : « skills check » lirait ~/.config/skills/config.yaml. L'app donne toujours ses propres options.
+  env.SKILLS_NO_CONFIG = '1';
   return env;
 }
 
@@ -519,9 +522,20 @@ export async function writeJsonAtomic(file, data) {
 
 // --- Noms : dossier sur le disque et clé du verrou ---
 
-// Nom du dossier que le paquet crée pour un skill (sanitizeName de skills 1.8.1).
+// Nom du dossier que le paquet crée pour un skill (sanitizeName de skills 1.11.0).
+// Un nom sans lettre latine ni chiffre garde ses propres lettres (255 octets au plus), au lieu de « unnamed-skill ».
 export function folderOf(name) {
-  return String(name).toLowerCase().replace(/[^a-z0-9._]+/g, '-').replace(/^[.\-]+|[.\-]+$/g, '').substring(0, 255) || 'unnamed-skill';
+  const lower = String(name).toLowerCase().normalize('NFC');
+  const latin = lower.replace(/[^a-z0-9._]+/g, '-').replace(/^[.\-]+|[.\-]+$/g, '');
+  if (/[a-z0-9]/.test(latin)) return latin.substring(0, 255);
+  const own = lower.replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/(^|-)[\p{M}-]+/gu, '$1');
+  let out = '', bytes = 0;
+  for (const { segment } of new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(own)) {
+    bytes += Buffer.byteLength(segment);
+    if (bytes > 255) break;
+    out += segment;
+  }
+  return out.replace(/-+$/, '') || latin.substring(0, 255) || 'unnamed-skill';
 }
 // Entrées du verrou global : { clé: entrée }.
 export async function lockSkills(home) {

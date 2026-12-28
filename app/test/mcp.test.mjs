@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { makeHome, rmHome, listTree, assertInHome } from './helpers.mjs';
-import { mcpPaths, mcpState, agentOf, MCP_TO_AGENT, MCP_ONLY } from '../lib/mcp.mjs';
+import { mcpUpsert, mcpPaths, mcpState, agentOf, MCP_TO_AGENT, MCP_ONLY } from '../lib/mcp.mjs';
 import { describe, MASK } from '../lib/mcp-mask.mjs';
 
 const SECRETS = ['ghp_SECRETSECRETSECRETSECRET1234', 'SECRETKEY123', 'SECRET-BEARER-XYZ', 'hunter2SECRET', 'SECRET-CODEX-TOKEN',
@@ -49,13 +49,13 @@ async function fixture(home, project) {
   return paths;
 }
 
-test('MCP : les chemins des 25 agents restent dans le dossier jetable et le projet', async (t) => {
+test('MCP : les chemins des 28 agents restent dans le dossier jetable et le projet', async (t) => {
   const home = await makeHome();
   t.after(() => rmHome(home));
   const project = path.join(home, 'projet');
   await fs.mkdir(project);
   const paths = await mcpPaths({ home, cwd: project });
-  assert.ok(paths.length >= 25, 'agents d’add-mcp : ' + paths.length);
+  assert.ok(paths.length >= 28, 'agents d’add-mcp : ' + paths.length);
   for (const p of paths) {
     assertInHome(home, p.global);
     if (p.local) assertInHome(project, p.local);
@@ -257,4 +257,29 @@ test('MCP : portée projet, et fichier mal formé jamais touché (les autres age
   assert.deepEqual(r.failed.map((x) => [x.agent, x.code]), [['cursor', 'BROKEN_CONFIG']]);
   assert.equal(await fs.readFile(cursorFile, 'utf8'), broken, 'fichier mal formé intact');
   await assert.rejects(mcpDisable({ home, name: 'a\u0000b' }), { code: 'BAD_NAME' });
+});
+
+test('MCP : Amp, Devin et OpenClaw : poser, désactiver, réactiver, retirer, sans toucher aux autres réglages', async (t) => {
+  const home = await makeHome();
+  t.after(() => rmHome(home));
+  // Amp range ses serveurs sous une seule clé « amp.mcpServers », et non dans un objet « amp ».
+  const shape = { amp: (s) => ({ 'amp.theme': 'dark', 'amp.mcpServers': s }), devin: (s) => ({ autre: { a: 1 }, mcpServers: s }), openclaw: (s) => ({ autre: { a: 1 }, mcp: { servers: s } }) };
+  const paths = await mcpPaths({ home });
+  for (const [id, make] of Object.entries(shape)) {
+    const file = paths.find((p) => p.id === id).global, read = async () => JSON.parse(await fs.readFile(file, 'utf8'));
+    const mine = { command: 'node', args: ['a.js'] };
+    await put(file, JSON.stringify(make({ mien: mine }), null, 2));
+    await mcpUpsert({ home, mcpId: id, name: 'neuf', config: { command: 'npx', args: ['-y', 'x@1.0.0'] } });
+    const full = await read(), servers = id === 'amp' ? full['amp.mcpServers'] : id === 'devin' ? full.mcpServers : full.mcp.servers;
+    assert.deepEqual([Object.keys(servers), servers.mien], [['mien', 'neuf'], mine], id);
+    assert.deepEqual(full, make(servers), id + ' : rien à côté de la bonne clé');
+    const seen = async () => (await mcpState({ home })).servers.find((s) => s.name === 'neuf')?.ag[agentOf(id)]?.map((e) => e.on);
+    assert.deepEqual(await seen(), [true], id + ' : lu');
+    assert.deepEqual((await mcpDisable({ home, name: 'neuf' })).failed, [], id);
+    assert.deepEqual([await read(), await seen()], [make({ mien: mine }), [false]], id + ' : désactivé');
+    assert.deepEqual((await mcpEnable({ home, name: 'neuf' })).failed, [], id);
+    assert.deepEqual(await read(), full, id + ' : réactivé à l’identique');
+    assert.deepEqual((await mcpRemove({ home, name: 'neuf' })).failed, [], id);
+    assert.deepEqual([await read(), await seen()], [make({ mien: mine }), undefined], id + ' : retiré');
+  }
 });

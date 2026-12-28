@@ -6,7 +6,7 @@
 
 [English](README.md) · [Français](README.fr.md) · **Español** · [العربية](README.ar.md)
 
-![Versión 1.3.0](https://img.shields.io/badge/version-1.3.0-2563eb)
+![Versión 1.3.1](https://img.shields.io/badge/version-1.3.1-2563eb)
 ![Licencia: MIT](https://img.shields.io/badge/license-MIT-2563eb)
 ![Node.js 22.20+](https://img.shields.io/badge/node-22.20%2B-16a34a)
 ![Probado por la integración continua en macOS, Ubuntu, Windows](https://img.shields.io/badge/tested-macOS%20%C2%B7%20Ubuntu%20%C2%B7%20Windows-64748b)
@@ -121,7 +121,7 @@ Todas las capturas muestran la aplicación real en una máquina de prueba con cu
 
 ### 1. Mi máquina
 
-"Ma machine" (Mi máquina) cuenta sus skills y agentes, las actualizaciones, las skills que revisar y el contexto que cuestan. La lista de abajo indica qué requiere primero su atención. Cada punto propone acciones, como desactivar, desinstalar, reparar un enlace o conservar su versión.
+"Ma machine" (Mi máquina) cuenta sus skills y agentes, las actualizaciones, las skills que revisar y el contexto que cuestan. La lista de abajo indica qué requiere primero su atención. Cada punto propone acciones, como desactivar, desinstalar, reparar un enlace o conservar su versión. Cuando se publica una versión más reciente de Skill Advisor, un aviso lo indica y muestra los pasos para actualizar. Nada se instala sin usted.
 
 ![Mi máquina](docs/assets/screenshots/01-ma-machine.png)
 
@@ -203,7 +203,7 @@ Por defecto, Skill Advisor instala para todos sus proyectos. Para instalar solo 
 - La aplicación escucha solo en `127.0.0.1`. Otras máquinas no pueden alcanzarla.
 - En cada inicio muestra una dirección de un solo uso. La dirección funciona una vez, en los 10 minutos siguientes. La pestaña que la abrió conserva la sesión, y recargar esa pestaña sigue funcionando. Otra pestaña muestra "Session expirée" (Sesión caducada): detenga la aplicación con Ctrl+C y vuelva a ejecutar `npm start`. No comparta esa dirección.
 - Sin cookies. Su configuración queda en `~/.skill-advisor`, legible solo por usted en macOS y Linux.
-- No se envía nada sobre usted a ningún sitio. La aplicación solo se conecta a internet para descargar las skills que usted instala y buscar sus actualizaciones, desde su fuente (GitHub para casi todas las skills), y para leer la base pública del día en GitHub, como máximo una vez cada 20 horas. La página carga sus fuentes desde Google Fonts. La telemetría de la herramienta `skills` está desactivada.
+- No se envía nada sobre usted a ningún sitio. La aplicación solo se conecta a internet para descargar las skills que usted instala y buscar sus actualizaciones, desde su fuente (GitHub para casi todas las skills), para leer la base pública del día en GitHub, como máximo una vez cada 20 horas, y para pedir a GitHub el número de la última versión de Skill Advisor, como máximo una vez por hora. La página carga sus fuentes desde Google Fonts. La telemetría de la herramienta `skills` está desactivada.
 
 ## La verificación de seguridad
 

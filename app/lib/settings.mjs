@@ -35,6 +35,8 @@ export async function readSettings(opts = {}) {
   // Base du jour : absents = mise à jour chaque jour, nouveautés « pour mes projets ».
   if (raw.daily === false) out.daily = false;
   if (['all', 'none'].includes(raw.news)) out.news = raw.news;
+  // Version de Skill Advisor remise à « Plus tard ».
+  if (typeof raw.skipRelease === 'string' && /^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(raw.skipRelease)) out.skipRelease = raw.skipRelease;
   return out;
 }
 
@@ -121,7 +123,11 @@ async function checkCustomDir(home, real, others) {
 
 // Écrit les réglages. Les clés que cette version ne connaît pas restent dans le fichier.
 async function save(home, s) {
-  const got = await readJson(file(home), {});
+  let got = {};
+  try { got = JSON.parse(await fs.readFile(file(home), 'utf8')); } catch (e) {
+    // Fichier retouché à la main et mal formé : l'écraser perdrait les agents ajoutés et les cibles.
+    if (e.code !== 'ENOENT') throw fail('BROKEN_CONFIG', 'Le fichier de réglages ~/.skill-advisor/settings.json est illisible. Corrigez-le ou retirez-le, puis réessayez. Rien n’a été changé.');
+  }
   await writeJsonAtomic(file(home), { ...(isObj(got) ? got : {}), ...s });
   return s;
 }

@@ -10,7 +10,7 @@ import YAML from 'yaml';
 import { describe, maskIdentity } from './mcp-mask.mjs';
 import { parseStrict } from './mcp-write.mjs';
 
-// Clé d'OpenCode : mcp.servers (V2) ou mcp (V1), comme resolveOpenCodeUpsertKey d'add-mcp 2.6.1.
+// Clé d'OpenCode : mcp.servers (V2) ou mcp (V1), comme resolveOpenCodeUpsertKey d'add-mcp 2.8.0.
 const looksLikeServer = (v) => !!v && typeof v === 'object' && ('type' in v || 'command' in v || 'url' in v);
 function openCodeKey(doc, name) {
   const mcp = doc && typeof doc.mcp === 'object' && doc.mcp && !Array.isArray(doc.mcp) ? doc.mcp : null;

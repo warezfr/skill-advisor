@@ -4,7 +4,7 @@ import SkillAdvisorKit
 
 /// Répétition pour les essais à l'écran, absente de la version publiée. SA_REHEARSE décrit une suite d'étapes :
 ///   wait:1.5 · shot:/chemin.png · screen:skills · ask:risk:disable · do:risk:disable · undo · open:pdf · updates · size:980x660 · click:120x80 · film:/dossier · look:0.5x-0.4 · theme:dark · scenario:landing-page · goal:site · step:3 · server:id · plugin:id · say:texte · quit
-///   wizard:3 (en premier : demande l'assistant) · finish · again (relance l'assistant) · tell · news:plugin (« Voir » du premier) · node:message · verify:/chemin · basecheck
+///   wizard:3 (en premier : demande l'assistant) · finish · again (relance l'assistant) · tell · news:plugin (« Voir » du premier) · node:message · verify:/chemin · basecheck · release:check · release:later
 /// « do » fait le geste comme le bouton de confirmation, avec une sauvegarde quand le geste en propose une.
 enum Rehearsal {
     static let ask = Notification.Name("SARehearsalAsk")
@@ -35,6 +35,7 @@ enum Rehearsal {
                 case "node": model.wizard?.node = .missing(value)
                 case "verify": await model.verify(value)
                 case "basecheck": model.updateBase(force: true)
+                case "release": if value == "later" { model.postponeRelease() } else { model.checkRelease(now: true) }
                 case "open": if let row = model.state.mine.first(where: { $0.name == value }) { model.show(row) }
                 case "updates": model.checkUpdates()
                 case "undo":

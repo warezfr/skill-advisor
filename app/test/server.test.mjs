@@ -182,8 +182,8 @@ function fakeLib() {
       if (a.id === 'absent') throw err('NOT_FOUND', 'Sauvegarde introuvable.');
       // "flux" : un flux lisible ; sinon un Buffer.
       if (a.id === 'flux') return Readable.from([Buffer.from([0x1f, 0x8b]), Buffer.from('suite')]);
-      // "tar" : un vrai flux du paquet tar (Minipass), sur un dossier jetable.
-      if (a.id === 'tar') return tar.c({ gzip: true, cwd: lib.tarDir }, ['.']);
+      // "tar" : un vrai flux du paquet tar, sur un dossier jetable.
+      if (a.id === 'tar') return Readable.fromWeb(tar.c({ gzip: true, cwd: lib.tarDir }, ['.']));
       if (a.id === 'nettoye') return Object.assign(Buffer.from([0x1f, 0x8b]), { cleaned: 2 });
       return Buffer.from([0x1f, 0x8b, 1, 2, 3]);
     },
@@ -1062,11 +1062,7 @@ test('GET /api/backups/export : archive et en-têtes', async () => {
   assert.equal(r.status, 200);
   assert.deepEqual([...r.buf.subarray(0, 2)], [0x1f, 0x8b]);
   const seen = [];
-  await new Promise((ok, ko) => {
-    const p = new tar.Parser({ onReadEntry: (e) => { seen.push(e.path); e.resume(); } });
-    p.on('end', ok); p.on('error', ko);
-    p.end(r.buf);
-  });
+  for await (const e of tar.entries(r.buf)) seen.push(e.path);
   assert.ok(seen.includes('./pdf/SKILL.md'), seen.join(','));
 });
 

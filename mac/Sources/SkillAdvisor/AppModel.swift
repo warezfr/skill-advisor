@@ -114,6 +114,11 @@ final class AppModel {
     var news: News?
     var favourites: Set<String> = []
     var newsSeen = Keep.store?.string(forKey: "newsSeen")
+    /// Nouvelle version de Skill Advisor, et ce que la dernière recherche a donné.
+    var release: Release?
+    var releaseBusy = false
+    var releaseNote: String?
+    @ObservationIgnored var releaseAsked = false
     @ObservationIgnored var daily: Task<Void, Never>?
 
     /// Démarrage ou geste en cours : l'application l'attend avant de quitter.

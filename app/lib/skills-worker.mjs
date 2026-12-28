@@ -41,10 +41,16 @@ function errText(e) {
 const brief = (e) => ({ code: e && e.code, message: errText(e) });
 
 let s = null;
+// skills 1.11 : la liste cite aussi les skills du verrou absents du disque (status « missing »), comme un skill désactivé.
+// L'app ne montre que ce qui est posé.
+const listed = async (o) => {
+  const r = await s.listSkills(o);
+  return { ...r, skills: r.skills.filter((k) => k.status !== 'missing') };
+};
 const fns = {
   getSupportedAgents: () => s.getSupportedAgents(),
   detectAgents: (o = {}) => s.detectAgents(o),
-  listSkills: (o = {}) => s.listSkills(o),
+  listSkills: (o = {}) => listed(o),
   installSkills: (source, o = {}) => s.installSkills(source, { ...o, telemetry: false }),
   removeSkills: (names, o = {}) => s.removeSkills(names, { ...o, telemetry: false }),
   cli,
@@ -52,7 +58,7 @@ const fns = {
   snapshot: async (o = {}) => ({
     supported: s.getSupportedAgents(),
     detected: (await s.detectAgents({ cwd: o.cwd })).agents.map((a) => a.id),
-    skills: (await s.listSkills({ cwd: o.cwd, scope: o.scope || 'global' })).skills,
+    skills: (await listed({ cwd: o.cwd, scope: o.scope || 'global' })).skills,
   }),
   // Session : résout la source une fois (dossier temporaire du paquet), sans rien installer.
   // Skills internes compris ; recherche profonde quand un nom demandé manque.

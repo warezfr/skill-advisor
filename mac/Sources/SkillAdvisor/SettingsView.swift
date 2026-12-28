@@ -52,9 +52,9 @@ struct SettingsView: View {
                     Small("Le moteur n’écoute que sur 127.0.0.1. Vos sauvegardes et réglages restent sur ce Mac, dans ce dossier :")
                     CodeBox("~/.skill-advisor")
                     Button("Actualiser", systemImage: "arrow.clockwise") { model.refresh() }.buttonStyle(Pill(quiet: true, wide: true)).disabled(model.busy != nil)
-                    Small("Skill Advisor \(model.state.version ?? "")")
                 }
                 .card(18)
+                ReleaseCard()
             }
         }
     }

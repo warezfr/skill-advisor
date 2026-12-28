@@ -48,7 +48,8 @@ export async function exportBackup(opts = {}) {
     // Le manifeste porte meta.json sous sa forme version 2.
     await fs.writeFile(path.join(root, MANIFEST), JSON.stringify({ format: FORMAT, meta: local(meta) }, null, 2) + '\n');
     const top = (await fs.readdir(root)).sort((a, b) => (a === MANIFEST ? -1 : b === MANIFEST ? 1 : a < b ? -1 : 1));
-    const pack = tar.c({ cwd: root, gzip: true, portable: true, filter: (p, st) => st.isFile() || st.isDirectory() }, top);
+    // strict : un fichier illisible fait échouer l'export, au lieu de manquer dans l'archive.
+    const pack = tar.c({ cwd: root, gzip: true, portable: true, strict: true, filter: (p, st) => st.isFile() || st.isDirectory() }, top);
     const chunks = [];
     for await (const c of pack) chunks.push(c);
     return Object.assign(Buffer.concat(chunks), cleaned ? { cleaned } : {});
@@ -77,67 +78,68 @@ function entryPath(p) {
 }
 
 // Extrait l'archive dans root. Chaque en-tête est vérifié avant d'écrire ; arrêt dès la première faute.
+// tar 8 : le lecteur ne décompresse pas et n'écrit rien ; il rend les entrées une à une (push, next, end).
 function extract(data, root) {
   return new Promise((resolve, reject) => {
-    let err = null, settled = false, count = 0, total = 0;
-    const done = (e) => {
+    let settled = false, ended = false, count = 0, total = 0, file = null;
+    // platform : les noms restent tels quels sous Windows aussi, pour que entryPath voie une barre oblique inverse.
+    const parser = new tar.Parser({ strict: true, platform: 'linux' });
+    const z = zlib.createGunzip();
+    const stop = (e) => {
       if (settled) return;
       settled = true;
-      if (e) reject(e); else resolve();
+      z.destroy();
+      reject(e && e.code === 'BAD_ARCHIVE' ? e : bad('Archive illisible ou abîmée.'));
     };
-    const parser = new tar.Parser({ strict: true });
-    const stop = (e) => {
-      if (err) return;
-      err = e && e.code === 'BAD_ARCHIVE' ? e : bad('Archive illisible ou abîmée.');
-      try { parser.abort(err); } catch { /* déjà arrêté */ }
-      done(err);
-    };
-    parser.on('entry', (entry) => {
-      if (err) { entry.resume(); return; }
+    const open = (entry) => {
+      if (++count > archiveLimits.entries) throw bad('Archive refusée : plus de ' + archiveLimits.entries + ' entrées.');
+      total += entry.size || 0;
+      if (total > archiveLimits.size) throw bad('Archive refusée : elle dépasse ' + Math.round(archiveLimits.size / 1048576) + ' Mo.');
+      if (entry.type !== 'File' && entry.type !== 'Directory') throw bad('Archive refusée : elle contient un lien ou un fichier spécial (' + String(entry.path).slice(0, 80) + ').');
+      const parts = entryPath(entry.path);
+      const at = parts.length ? safeJoinAll(root, parts) : root;
       try {
-        if (++count > archiveLimits.entries) throw bad('Archive refusée : plus de ' + archiveLimits.entries + ' entrées.');
-        total += entry.size || 0;
-        if (total > archiveLimits.size) throw bad('Archive refusée : elle dépasse ' + Math.round(archiveLimits.size / 1048576) + ' Mo.');
-        if (entry.type !== 'File' && entry.type !== 'Directory') throw bad('Archive refusée : elle contient un lien ou un fichier spécial (' + String(entry.path).slice(0, 80) + ').');
-        const parts = entryPath(entry.path);
-        const at = parts.length ? safeJoinAll(root, parts) : root;
-        if (entry.type === 'Directory') {
-          fsSync.mkdirSync(at, { recursive: true });
-          entry.resume();
-          return;
-        }
+        if (entry.type === 'Directory') { fsSync.mkdirSync(at, { recursive: true }); return null; }
         if (!parts.length) throw bad('Archive refusée : fichier sans nom.');
         fsSync.mkdirSync(path.dirname(at), { recursive: true });
-        const chunks = [];
-        // Droits : exécutable si l'archive le dit (scripts du skill), sinon lecture seule pour les autres.
-        const mode = (entry.mode & 0o111) ? 0o755 : 0o644;
-        entry.on('data', (c) => chunks.push(c));
-        entry.on('end', () => {
-          if (err) return;
-          try { fsSync.writeFileSync(at, Buffer.concat(chunks), { flag: 'wx', mode }); } catch (e) { stop(bad('Archive refusée : fichier en double ou mal placé (' + parts.join('/').slice(0, 80) + ').')); }
-        });
-      } catch (e) {
-        stop(e.code === 'BAD_ARCHIVE' ? e : bad('Archive refusée : ' + fsMessage(e) + '.'));
-        entry.resume();
+      } catch (e) { throw e.code === 'BAD_ARCHIVE' ? e : bad('Archive refusée : ' + fsMessage(e) + '.'); }
+      // Droits : exécutable si l'archive le dit (scripts du skill), sinon lecture seule pour les autres.
+      return { at, name: parts.join('/'), mode: (entry.mode & 0o111) ? 0o755 : 0o644, chunks: [] };
+    };
+    const close = () => {
+      if (!file) return;
+      try { fsSync.writeFileSync(file.at, Buffer.concat(file.chunks), { flag: 'wx', mode: file.mode }); } catch {
+        throw bad('Archive refusée : fichier en double ou mal placé (' + file.name.slice(0, 80) + ').');
       }
-    });
-    parser.on('error', (e) => stop(e));
-    parser.on('abort', (e) => stop(e));
-    parser.on('close', () => done(err));
-    parser.on('end', () => done(err));
+      file = null;
+    };
+    // Lit tout ce que le lecteur peut rendre avec les octets reçus.
+    const read = () => {
+      for (let ev; (ev = parser.next());) {
+        if (ev.type === 'entry') file = open(ev.entry);
+        else if (ev.type === 'body') { if (file) file.chunks.push(ev.data); }
+        else if (ev.type === 'entryEnd') close();
+        else ended = true;
+      }
+    };
     // Seulement du gzip : la décompression reste bornée ici.
     if (data.length < 2 || data[0] !== 0x1f || data[1] !== 0x8b) { stop(bad('Le fichier n’est pas une archive .tar.gz.')); return; }
     // Décompression faite ici, bornée en octets produits : la garde de tar (1000 pour 1) refuserait un gros fichier répétitif.
     const cap = archiveLimits.size + (archiveLimits.entries + 16) * 2048 + 8 * 1048576;
-    const z = zlib.createGunzip();
     let out = 0;
     z.on('data', (c) => {
-      if (err) return;
+      if (settled) return;
       out += c.length;
-      if (out > cap) { stop(bad('Archive refusée : elle dépasse ' + Math.round(archiveLimits.size / 1048576) + ' Mo.')); z.destroy(); return; }
-      try { parser.write(c); } catch (e) { stop(e); }
+      if (out > cap) { stop(bad('Archive refusée : elle dépasse ' + Math.round(archiveLimits.size / 1048576) + ' Mo.')); return; }
+      try { parser.push(c); read(); } catch (e) { stop(e); }
     });
-    z.on('end', () => { if (!err) { try { parser.end(); } catch (e) { stop(e); } } });
+    z.on('end', () => {
+      if (settled) return;
+      try { parser.end(); read(); } catch (e) { stop(e); return; }
+      if (!ended) { stop(); return; }
+      settled = true;
+      resolve();
+    });
     z.on('error', (e) => stop(e));
     z.end(data);
   });

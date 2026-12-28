@@ -3,6 +3,7 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import os from 'node:os';
 import { checkName, checkSource, checkAgentId, safeJoin, childEnv, isTrackedSource, copyTree, mkdirp, platform, prepareSaDir, writeJsonAtomic } from '../lib/util.mjs';
 import { call, mapError, parseOutdated } from '../lib/worker.mjs';
 import { TOP_AGENTS, listAgents } from '../lib/registry.mjs';
@@ -54,6 +55,17 @@ test('environnement enfant : liste blanche, dossier jetable', async () => {
   } finally { delete process.env.CLAUDE_CONFIG_DIR; }
 });
 
+// OpenClaw place son fichier d'après ces variables : sans elles, l'app écrirait dans un fichier qu'il ne lit pas.
+test('environnement enfant : les variables d’OpenClaw suivent le vrai dossier personnel seulement', async () => {
+  const h = await home(false), names = ['OPENCLAW_HOME', 'OPENCLAW_CONFIG_PATH', 'OPENCLAW_STATE_DIR', 'OPENCLAW_PROFILE'];
+  const before = names.map((n) => process.env[n]);
+  try {
+    for (const n of names) process.env[n] = '/nulle/part';
+    const real = childEnv(os.homedir()), test = childEnv(h);
+    for (const n of names) assert.deepEqual([real[n], test[n]], ['/nulle/part', undefined], n);
+  } finally { names.forEach((n, i) => { if (before[i] === undefined) delete process.env[n]; else process.env[n] = before[i]; }); }
+});
+
 // --- Worker ---
 
 test('worker : agents dans le dossier jetable, erreurs, délai', async () => {
@@ -64,7 +76,63 @@ test('worker : agents dans le dossier jetable, erreurs, délai', async () => {
   await assert.rejects(call('getSupportedAgents', [], { home: h, timeoutMs: 30 }), codeOf('CLI_FAILED'));
   const r = await call('cli', [['--version']], { home: h });
   assert.equal(r.code, 0);
-  assert.match(r.stdout, /1\.8\.1/);
+  assert.match(r.stdout, /1\.11\.0/);
+});
+
+// folderOf recopie une règle non exportée du paquet : les deux doivent donner le même dossier.
+test('worker : le paquet pose chaque skill dans le dossier que folderOf calcule', async () => {
+  const h = await home(false);
+  const src = path.join(h, 'source');
+  const list = ['demo', 'Notes de Réunion', 'PDF.Outils', '会議メモ', 'Éé', 'заметки-встречи', '..x..'];
+  for (const [i, n] of list.entries()) {
+    assertInHome(h, path.join(src, 'skills', 's' + i));
+    await fs.mkdir(path.join(src, 'skills', 's' + i), { recursive: true });
+    await fs.writeFile(path.join(src, 'skills', 's' + i, 'SKILL.md'), '---\nname: "' + n + '"\ndescription: Test.\n---\n');
+  }
+  const r = await call('installSkills', [src, { skills: list, scope: 'global', agents: ['universal'], mode: 'copy', lockfile: false }], { home: h });
+  assert.deepEqual(r.failed, []);
+  const { folderOf } = await import('../lib/util.mjs');
+  assert.deepEqual((await fs.readdir(path.join(h, '.agents', 'skills'))).map((n) => n.normalize('NFC')).sort(), list.map(folderOf).sort());
+});
+
+// Un réglage personnel du paquet (~/.config/skills/config.yaml) ne change pas ce que fait l'app.
+test('worker : le fichier de configuration du paquet skills est ignoré', async () => {
+  const h = await home(false);
+  await fs.mkdir(path.join(h, '.config', 'skills'), { recursive: true });
+  await fs.writeFile(path.join(h, '.config', 'skills', 'config.yaml'), 'scope: [illisible\n');
+  const r = await call('cli', [['check', '-g']], { home: h });
+  assert.equal(r.code, 0, r.stdout + r.stderr);
+  assert.doesNotMatch(r.stdout + r.stderr, /config\.yaml/);
+});
+
+// skills 1.11 ne lit plus .goose/skills ni .zencoder/skills dans un projet : l'inventaire le fait.
+test('état : les skills de projet déjà posés pour Goose et Zencoder restent visibles, une seule fois', async () => {
+  const h = await home(false), project = path.join(h, 'projet');
+  const put = async (d) => { const at = path.join(project, d); assertInHome(h, at); await fs.mkdir(at, { recursive: true }); await fs.writeFile(path.join(at, 'SKILL.md'), skillMd(path.basename(at), 'Déjà là.')); };
+  for (const d of ['.goose/skills/p-goose', '.zencoder/skills/p-zen', '.agents/skills/p-commun']) await put(d);
+  await fs.mkdir(path.join(project, '.goose/skills/vide'));
+  const list = (await getState({ home: h, project })).mine.filter((x) => x.scope === 'project');
+  assert.deepEqual(list.map((x) => x.name).sort(), ['p-commun', 'p-goose', 'p-zen']);
+  const by = (n) => list.find((x) => x.name === n);
+  assert.equal(by('p-goose').ag.goose, 'ok');
+  assert.equal(by('p-zen').ag.zencoder, 'ok');
+  assert.ok(by('p-goose').scan && by('p-goose').desc === 'Déjà là.');
+  assert.deepEqual((await getState({ home: h })).mine, [], 'projet fermé');
+});
+
+// skills 1.11 : Zencoder lit le dossier partagé ; ce qui était dans son ancien dossier reste visible.
+test('état : les skills déjà posés pour Zencoder et Goose restent visibles', async () => {
+  const h = await home(false);
+  for (const d of ['.zencoder/skills', '.config/goose/skills']) {
+    const at = path.join(h, d, 'ancien-' + d.split('/').at(-2).replace('.', ''));
+    assertInHome(h, at);
+    await fs.mkdir(at, { recursive: true });
+    await fs.writeFile(path.join(at, 'SKILL.md'), skillMd(path.basename(at), 'Déjà là.'));
+  }
+  const st = await getState({ home: h });
+  assert.deepEqual(st.mine.map((x) => x.name).sort(), ['ancien-goose', 'ancien-zencoder']);
+  assert.ok(st.mine.find((x) => x.name === 'ancien-zencoder').ag.zencoder);
+  assert.ok(st.mine.find((x) => x.name === 'ancien-goose').ag.goose);
 });
 
 // Contrat 1.0 : les causes sont distinguées (un échec de clone n'est plus une limite GitHub).

@@ -284,6 +284,10 @@ const ROUTES = [
   ['POST', '/api/base/refresh', F, (b, lib) => lib.refreshBase({ force: flag(b, 'force') })],
   ['POST', '/api/base/settings', W, (b, lib) => lib.setBase({ daily: b.daily, news: b.news })],
   ['GET', '/api/news', F, (b, lib) => lib.getNews()],
+  // Nouvelle version de Skill Advisor : annoncée, jamais installée d'ici.
+  ['GET', '/api/release', F, (b, lib) => lib.getRelease()],
+  ['POST', '/api/release/check', F, (b, lib) => lib.getRelease({ force: true })],
+  ['POST', '/api/release/later', W, (b, lib) => lib.skipRelease({ version: text(b, 'version', 40) })],
   // Lecture réelle d'un lieu choisi par l'utilisateur. Sans attente : la demande de macOS peut rester ouverte longtemps.
   ['POST', '/api/access', F, (b, lib) => lib.checkAccess({ path: text(b, 'path', 1024) })],
   ['POST', '/api/project', W, async (b, lib) => {
@@ -799,6 +803,8 @@ export const WIRING = {
   refreshBase: ['base', 'refreshBase', 'home'],
   setBase: ['base', 'setBase', 'home'],
   getNews: ['base', 'getNews', 'home'],
+  getRelease: ['release', 'getRelease', 'home'],
+  skipRelease: ['release', 'skipRelease', 'home'],
   install: ['actions', 'install', 'all'],
   remove: ['actions', 'remove', 'all'],
   update: ['actions', 'update', 'all'],

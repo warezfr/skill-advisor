@@ -854,5 +854,56 @@ for (const [label, hash, want] of [['égale à la marque', HASH, ['calm']], ['in
   ok(!/loin : lien cassé/.test(t) && !/data-hm-k="denied:/.test(h), '13 : ni lien cassé, ni geste');
 }
 
+{
+  /* 14. Nouvelle version de Skill Advisor : annoncée selon l'installation, remise à plus tard, cherchée à la demande. */
+  const REL = 'https://github.com/warezfr/skill-advisor/releases';
+  const rel = (o) => Object.assign({ current: '1.3.0', latest: '1.4.0', available: true, later: false, url: REL + '/tag/v1.4.0', download: null, kind: 'git', steps: ["cd '/h/<a>'", 'git pull --ff-only'], checkedAt: null, ok: true }, o);
+  const withRel = (r) => liveView((s) => {
+    const f = s.fetch;
+    s.rel = r;
+    s.fetch = (url, opts = {}) => {
+      if (!url.startsWith('/api/release')) return f(url, opts);
+      s.log.push({ url, method: opts.method, body: opts.body ? JSON.parse(opts.body) : undefined });
+      return Promise.resolve({ ok: !(s.refus && url.endsWith('/later')), status: s.refus && url.endsWith('/later') ? 409 : 200, json: () => Promise.resolve(url.endsWith('/later') && s.refus ? { error: 'BROKEN_CONFIG', message: s.refus } : url.endsWith('/later') ? { ok: true } : JSON.parse(JSON.stringify(s.rel))) });
+    };
+  });
+  let x = await withRel(rel());
+  ok(/Skill Advisor 1\.4\.0 est disponible/.test(x.t.text()) && /git pull --ff-only/.test(x.t.html()) && x.t.html().includes('/h/&lt;a&gt;'), '14 : annonce, commandes échappées');
+  ok(x.t.html().includes('href="' + REL + '/tag/v1.4.0"') && /issues\/new/.test(x.t.html()), '14 : liens « ce qui change » et avis');
+  await x.t.click({ 'data-hm-rel': 'later' });
+  eq(x.posts().pop(), ['/api/release/later', { version: '1.4.0' }], '14 : plus tard');
+  ok(!/hm-rel"/.test(x.t.html()) && /La version 1\.4\.0 est disponible/.test(x.t.text()), '14 : bandeau parti, version encore dite en bas');
+  x.s.rel = rel({ latest: '1.3.0', available: false, steps: [] });
+  await x.t.click({ 'data-hm-rel': 'check' });
+  await tick();
+  eq(x.posts().pop(), ['/api/release/check', {}], '14 : recherche demandée');
+  ok(/Aucune version plus récente/.test(x.t.text()), '14 : à jour');
+  x.s.rel = rel({ latest: null, available: false, ok: false });
+  await x.t.click({ 'data-hm-rel': 'check' });
+  await tick();
+  ok(/GitHub ne répond pas/.test(x.t.text()), '14 : échec dit');
+  const y = await withRel(rel());
+  y.s.refus = 'Le fichier de réglages est illisible.';
+  await y.t.click({ 'data-hm-rel': 'later' });
+  await tick();
+  ok(/hm-rel"/.test(y.t.html()) && /role="alert">[^<]*réglages est illisible/.test(y.t.html()), '14 : « Plus tard » refusé : la proposition reste, la raison est dite');
+  x.s.rel = rel({ later: true });
+  await x.t.click({ 'data-hm-rel': 'check' });
+  await tick();
+  ok(/hm-rel"/.test(x.t.html()) && /git pull/.test(x.t.html()), '14 : recherche demandée après « Plus tard » : la proposition revient');
+  x.s.rel = rel({ latest: '1.3.0', available: false, steps: [], ok: false, off: true });
+  await x.t.click({ 'data-hm-rel': 'check' });
+  await tick();
+  ok(/lecture en ligne est coupée/.test(x.t.text()) && !/GitHub ne répond pas/.test(x.t.text()), '14 : lecture coupée, GitHub pas accusé');
+  x = await withRel(rel({ latest: '1.3.0', available: false, steps: [], checkedAt: '2026-06-01T10:00:00.000Z' }));
+  ok(/Aucune version plus récente au 01\/06\/2026/.test(x.t.text()), '14 : date de la dernière réponse');
+  x = await withRel(rel({ steps: [] }));
+  ok(/pas sur la branche main/.test(x.t.text()) && !/<pre/.test(x.t.html()), '14 : autre branche, aucune commande fausse');
+  x = await withRel(rel({ kind: 'archive', steps: [], url: 'javascript:alert(1)' }));
+  ok(/vient d’une archive/.test(x.t.text()) && !/<pre/.test(x.t.html()) && !/javascript:/.test(x.t.html()) && x.t.html().includes('href="' + REL + '"'), '14 : archive, adresse étrangère remplacée');
+  x = await liveView();
+  ok(!/hm-rel/.test(x.t.html()) && !/hm-ver/.test(x.t.html()), '14 : moteur sans réponse : ni annonce ni version');
+}
+
 console.log(`${checks} checks, ${fails} failure(s)`);
 process.exit(fails ? 1 : 0);

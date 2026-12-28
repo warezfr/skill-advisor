@@ -230,12 +230,14 @@ extension AppModel {
     func follow() {
         guard let client else { return }
         Task { await loadAdvice(client) }
+        checkRelease(now: false)
         daily?.cancel()
         daily = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(3600))
                 guard !Task.isCancelled, let self, self.phase == .ready else { continue }
                 self.updateBase(force: false)
+                self.checkRelease(now: false)
             }
         }
     }
