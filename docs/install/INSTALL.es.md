@@ -14,7 +14,7 @@ Este manual le lleva desde cero hasta una skill verificada e instalada en sus ag
 | 1 | Comprobar lo que necesita | 2 min | Terminal |
 | 2 | Instalar Skill Advisor | 2 min | Node.js, internet |
 | 3 | Iniciar la aplicación | 1 min | Node.js |
-| 4 | Leer "Ma machine" | 1 min | Navegador |
+| 4 | Leer "My machine" | 1 min | Navegador |
 | 5 | Pedir consejo e instalar una skill | 5 min | Internet |
 | 6 | Gestionar sus skills | 3 min | - |
 | 7 | Guardar, exportar, importar y aplicar | 5 min | - |
@@ -22,7 +22,7 @@ Este manual le lleva desde cero hasta una skill verificada e instalada en sus ag
 | 9 | Buscar en la base | 2 min | - |
 | 10 | Verificar una skill desde el terminal | 2 min | Node.js |
 
-La interfaz está en francés. Cada paso da el significado en español de los nombres de la pantalla.
+La interfaz está en inglés y en francés. Sigue el idioma de su navegador: en francés si está en francés, en inglés en los demás casos. El botón EN / FR al final del menú lo cambia. Cada paso da el nombre en inglés y su significado en español.
 
 ---
 
@@ -46,7 +46,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1
 
 La opción `-ExecutionPolicy Bypass` vale solo para esta ejecución. No cambia la configuración de su sistema.
 
-**Resultado esperado:** cinco pasos numerados en el terminal, después la línea `Skill Advisor: http://127.0.0.1:<port>/?c=<code>` y la pantalla "Ma machine" (Mi máquina) en su navegador. La aplicación sigue en marcha en ese terminal. Continúe en el paso 4.
+**Resultado esperado:** cinco pasos numerados en el terminal, después la línea `Skill Advisor: http://127.0.0.1:<port>/?c=<code>` y la pantalla "My machine" (Mi máquina) en su navegador. La aplicación sigue en marcha en ese terminal. Continúe en el paso 4.
 
 ![El script de instalación](../assets/screenshots/15-terminal-install-en.png)
 
@@ -128,71 +128,71 @@ En Windows, use `npm.cmd start`: la directiva de ejecución por defecto de Power
 Sobre esta dirección:
 
 - Funciona una vez. La pestaña que la abrió conserva la sesión, y recargar esa pestaña sigue funcionando.
-- Otra pestaña, o la misma dirección usada otra vez, muestra "Session expirée" (Sesión caducada). Detenga la aplicación con Ctrl+C y vuelva a ejecutar `npm start`: obtiene una dirección nueva.
+- Otra pestaña, o la misma dirección usada otra vez, muestra "Session expired" (Sesión caducada). Detenga la aplicación con Ctrl+C y vuelva a ejecutar `npm start`: obtiene una dirección nueva.
 - La aplicación escucha solo en `127.0.0.1`. Otras máquinas no pueden alcanzarla. No comparta la dirección.
 
 Para detener la aplicación, pulse Ctrl+C en su terminal. Las opciones de `npm start` están más abajo, en "Opciones de la aplicación".
 
-## Paso 4 · Leer "Ma machine"
+## Paso 4 · Leer "My machine"
 
-"Ma machine" (Mi máquina) cuenta sus skills y agentes, las actualizaciones disponibles, las skills que revisar y el contexto que cuestan. "Ce qui demande votre attention" (Lo que requiere su atención) enumera lo que conviene mirar primero. El panel de la derecha enumera los agentes que tienen skills.
+"My machine" (Mi máquina) cuenta sus skills y agentes, las actualizaciones disponibles, las skills que revisar y el contexto que cuestan. "What needs your attention" (Lo que requiere su atención) enumera lo que conviene mirar primero. El panel de la derecha enumera los agentes que tienen skills.
 
 ![La pantalla Mi máquina](../assets/screenshots/01-ma-machine.png)
 
-La parte de abajo del menú indica "En local · 127.0.0.1" y la fecha de la base. "Actualiser" (Actualizar) vuelve a leer sus carpetas. La aplicación también lo hace cuando usted vuelve a su ventana.
+La parte de abajo del menú indica "Local · 127.0.0.1" y la fecha de la base. "Refresh" (Actualizar) vuelve a leer sus carpetas. La aplicación también lo hace cuando usted vuelve a su ventana.
 
-**Resultado esperado:** las skills que sus agentes ya tienen, incluidas las que usted copió a mano ("copie manuelle").
+**Resultado esperado:** las skills que sus agentes ya tienen, incluidas las que usted copió a mano ("manual copy").
 
 ## Paso 5 · Pedir consejo e instalar una skill
 
 > [!WARNING]
 > El paso 5.4 escribe en las carpetas reales de sus agentes.
 
-**5.1 Elegir un objetivo.** Haga clic en "Conseil" (Consejo) en el menú de la izquierda. Elija uno de los 17 objetivos, por ejemplo "Créer un site" (Crear un sitio web). También puede buscar un escenario en la parte superior de la página, como una landing page: lleva directamente al paso 5.3.
+**5.1 Elegir un objetivo.** Haga clic en "Advice" (Consejo) en el menú de la izquierda. Elija uno de los 17 objetivos, por ejemplo "Create a website" (Crear un sitio web). También puede buscar un escenario en la parte superior de la página, como una landing page: lleva directamente al paso 5.3.
 
 ![Elegir un objetivo](../assets/screenshots/02-objectif.png)
 
-**5.2 Responder a las preguntas.** Para un sitio web: tipo de sitio, tecnología, alojamiento, necesidades. El panel de la derecha se completa a medida que responde. Haga clic en "Voir les recommandations" (Ver las recomendaciones).
+**5.2 Responder a las preguntas.** Para un sitio web: tipo de sitio, tecnología, alojamiento, necesidades. El panel de la derecha se completa a medida que responde. Haga clic en "See the recommendations" (Ver las recomendaciones).
 
 ![Las preguntas](../assets/screenshots/03-questions.png)
 
-**5.3 Leer las recomendaciones.** Cada skill tiene una puntuación sobre 100 y una línea "Pourquoi pour vous" (Por qué para usted). Las mejores aparecen marcadas. Desmarque lo que no quiera. "Voir le détail" (Ver el detalle) explica la puntuación: popularidad 40, reputación de la fuente 25, actualidad 15, seguridad 20. Haga clic en "Installer" (Instalar).
+**5.3 Leer las recomendaciones.** Cada skill tiene una puntuación sobre 100 y una línea "Why for you" (Por qué para usted). Las mejores aparecen marcadas. Desmarque lo que no quiera. "See details" (Ver el detalle) explica la puntuación: popularidad 40, reputación de la fuente 25, actualidad 15, seguridad 20. Haga clic en "Install" (Instalar).
 
 ![Recomendaciones](../assets/screenshots/04-recommandations.png)
 
-**5.4 Verificar antes de escribir.** La pantalla "Vérifiez avant d'écrire" (Verifique antes de escribir) enumera las skills, los agentes que las reciben, las carpetas que se crearán y el alcance: "Tous les projets" (Todos los proyectos) o "Ce projet seulement" (Solo este proyecto). Para un proyecto, indique su carpeta en el campo "Dossier du projet" (Carpeta del proyecto). Haga clic en "Installer 1 skill dans 4 agents" (Instalar 1 skill en 4 agentes), o el mismo botón con sus números.
+**5.4 Verificar antes de escribir.** La pantalla "Check before writing" (Verifique antes de escribir) enumera las skills, los agentes que las reciben, las carpetas que se crearán y el alcance: "All projects" (Todos los proyectos) o "This project only" (Solo este proyecto). Para un proyecto, indique su carpeta en el campo "Project folder" (Carpeta del proyecto). Haga clic en "Install 1 skill in 4 agents" (Instalar 1 skill en 4 agentes), o el mismo botón con sus números.
 
 ![Verificar antes de escribir](../assets/screenshots/05-installation.png)
 
 Adónde van los archivos:
 
-- Con "Dossier partagé" (Carpeta compartida) activada, la skill va a `~/.agents/skills/<nombre>`. Los agentes que leen esa carpeta la ven enseguida; la pantalla los nombra, por ejemplo "Lu par Cursor, Gemini CLI" (Leída por Cursor, Gemini CLI). Cada otro agente elegido recibe un enlace a ella, una unión (junction) en Windows.
+- Con "Shared folder" (Carpeta compartida) activada, la skill va a `~/.agents/skills/<nombre>`. Los agentes que leen esa carpeta la ven enseguida; la pantalla los nombra, por ejemplo "Read by Cursor, Gemini CLI" (Leída por Cursor, Gemini CLI). Cada otro agente elegido recibe un enlace a ella, una unión (junction) en Windows.
 - Con la carpeta compartida desactivada, cada agente elegido recibe su propia copia, y no se escribe nada en la carpeta compartida.
 
 Qué puede detener una skill:
 
 | Qué pasa | Qué ve | Qué puede hacer |
 |---|---|---|
-| La verificación encuentra un patrón de riesgo alto | La skill queda retenida: no se escribe nada para ella | Lea el informe. "Installer malgré l'avertissement" (Instalar pese al aviso) la instala |
-| Ya hay una skill con el mismo nombre, copiada a mano o de otra fuente | Un conflicto: no se escribe nada para ella | "Garder l'existant" (Conservar la existente), o "Remplacer (une sauvegarde est faite)" (Reemplazar, se hace una copia de seguridad) |
-| Sin conexión, límite de GitHub, fuente no encontrada | Un mensaje en francés indica cuál | Compruebe la conexión, o espere y vuelva a intentarlo |
+| La verificación encuentra un patrón de riesgo alto | La skill queda retenida: no se escribe nada para ella | Lea el informe. "Install despite the warning" (Instalar pese al aviso) la instala |
+| Ya hay una skill con el mismo nombre, copiada a mano o de otra fuente | Un conflicto: no se escribe nada para ella | "Keep the existing one" (Conservar la existente), o "Replace (a backup is made)" (Reemplazar, se hace una copia de seguridad) |
+| Sin conexión, límite de GitHub, fuente no encontrada | Un mensaje indica cuál | Compruebe la conexión, o espere y vuelva a intentarlo |
 
-**5.5 Leer la guía.** Después de la instalación, la guía indica cuándo usa el agente cada skill y cómo llamarla. Sigue disponible en "Mes skills".
+**5.5 Leer la guía.** Después de la instalación, la guía indica cuándo usa el agente cada skill y cómo llamarla. Sigue disponible en "My skills".
 
-**Resultado esperado:** la skill aparece en "Mes skills" con el estado "À jour" (Al día). Reinicie su agente para que vuelva a leer su carpeta de skills.
+**Resultado esperado:** la skill aparece en "My skills" con el estado "Up to date" (Al día). Reinicie su agente para que vuelva a leer su carpeta de skills.
 
 ## Paso 6 · Gestionar sus skills
 
-"Mes skills" (Mis skills) enumera cada skill, con sus agentes, su estado, el resultado de su verificación y su coste en contexto. Haga clic en el nombre de una skill para abrir su detalle.
+"My skills" (Mis skills) enumera cada skill, con sus agentes, su estado, el resultado de su verificación y su coste en contexto. Haga clic en el nombre de una skill para abrir su detalle.
 
 ![Mis skills con el panel de detalle](../assets/screenshots/06-mes-skills.png)
 
-- **Actualizar.** Haga clic en "Rechercher les mises à jour" (Buscar actualizaciones). Para una skill con actualización, "Ce qui change" (Qué cambia) enumera los archivos añadidos, quitados y modificados, y la verificación de la nueva versión. Después haga clic en "Mettre à jour" (Actualizar). Una nueva versión con un patrón de riesgo alto queda retenida hasta que usted la fuerce. Después de la actualización, los mismos agentes ven la skill.
-- **Desactivar y activar.** El interruptor de la columna "Actif" (Activa) mueve la skill a `~/.skill-advisor/disabled` y la devuelve. Una skill desactivada sigue en el disco, pero el agente deja de cargarla.
-- **Desinstalar.** "Désinstaller" (Desinstalar) pide una confirmación. La casilla "Garder une sauvegarde" (Guardar una copia de seguridad) está marcada por defecto.
-- **Varias a la vez.** Marque varias skills: la barra ofrece "Désactiver", "Activer", "Sauvegarder" y "Désinstaller" (Desactivar, Activar, Guardar copia, Desinstalar).
+- **Actualizar.** Haga clic en "Check for updates" (Buscar actualizaciones). Para una skill con actualización, "What changes" (Qué cambia) enumera los archivos añadidos, quitados y modificados, y la verificación de la nueva versión. Después haga clic en "Update" (Actualizar). Una nueva versión con un patrón de riesgo alto queda retenida hasta que usted la fuerce. Después de la actualización, los mismos agentes ven la skill.
+- **Desactivar y activar.** El interruptor de la columna "Enabled" (Activa) mueve la skill a `~/.skill-advisor/disabled` y la devuelve. Una skill desactivada sigue en el disco, pero el agente deja de cargarla.
+- **Desinstalar.** "Uninstall" (Desinstalar) pide una confirmación. La casilla "Keep a backup" (Guardar una copia de seguridad) está marcada por defecto.
+- **Varias a la vez.** Marque varias skills: la barra ofrece "Disable", "Enable", "Back up" y "Uninstall" (Desactivar, Activar, Guardar copia, Desinstalar).
 
-Una skill copiada a mano ("copie manuelle") no se actualiza: para actualizarla, vuelva a instalarla desde su fuente. Una skill instalada para un proyecto se muestra, pero se gestiona desde la carpeta del proyecto.
+Una skill copiada a mano ("manual copy") no se actualiza: para actualizarla, vuelva a instalarla desde su fuente. Una skill instalada para un proyecto se muestra, pero se gestiona desde la carpeta del proyecto.
 
 **Resultado esperado:** cada acción cambia las carpetas de sus agentes, y la lista muestra el nuevo estado.
 
@@ -201,47 +201,47 @@ Una skill copiada a mano ("copie manuelle") no se actualiza: para actualizarla, 
 > [!WARNING]
 > Restaurar y aplicar una copia de seguridad escriben en las carpetas reales de sus agentes.
 
-**7.1 Hacer una copia de seguridad.** En "Mes skills", marque una o varias skills y haga clic en "Sauvegarder" (Guardar copia). Añada un nombre y una nota si quiere: 80 y 500 caracteres como máximo. Una desinstalación con "Garder une sauvegarde" también hace una copia de seguridad.
+**7.1 Hacer una copia de seguridad.** En "My skills", marque una o varias skills y haga clic en "Back up" (Guardar copia). Añada un nombre y una nota si quiere: 80 y 500 caracteres como máximo. Una desinstalación con "Keep a backup" también hace una copia de seguridad.
 
-**7.2 Leer sus copias de seguridad.** "Sauvegardes" (Copias de seguridad) las enumera, de la más reciente a la más antigua, con su fecha, su origen, su tamaño, sus skills y los resultados de sus verificaciones. Se guardan en `~/.skill-advisor/backups`.
+**7.2 Leer sus copias de seguridad.** "Backups" (Copias de seguridad) las enumera, de la más reciente a la más antigua, con su fecha, su origen, su tamaño, sus skills y los resultados de sus verificaciones. Se guardan en `~/.skill-advisor/backups`.
 
 ![Copias de seguridad](../assets/screenshots/07-sauvegardes.png)
 
-**7.3 Restaurar.** "Restaurer" (Restaurar) devuelve cada copia a su sitio. Cuando ya hay algo en uno de esos sitios, no se escribe nada. Una skill con un patrón de riesgo pide "Restaurer malgré tout" (Restaurar de todos modos).
+**7.3 Restaurar.** "Restore" (Restaurar) devuelve cada copia a su sitio. Cuando ya hay algo en uno de esos sitios, no se escribe nada. Una skill con un patrón de riesgo pide "Restore anyway" (Restaurar de todos modos).
 
-**7.4 Exportar e importar.** "Exporter" (Exportar) guarda la copia de seguridad en un solo archivo llamado `skill-advisor-<id>.tar.gz`. En otra máquina, "Importer une sauvegarde" (Importar una copia de seguridad) lee ese archivo, verifica de nuevo cada skill y la guarda como una nueva copia. Todavía no se instala nada. La importación rechaza un archivo que contenga algo distinto de archivos y carpetas, una ruta que salga de la copia, más de 200 MB o más de 100 000 entradas, un archivo sin un manifiesto válido de Skill Advisor, o un nombre de skill no válido.
+**7.4 Exportar e importar.** "Export" (Exportar) guarda la copia de seguridad en un solo archivo llamado `skill-advisor-<id>.tar.gz`. En otra máquina, "Import a backup" (Importar una copia de seguridad) lee ese archivo, verifica de nuevo cada skill y la guarda como una nueva copia. Todavía no se instala nada. La importación rechaza un archivo que contenga algo distinto de archivos y carpetas, una ruta que salga de la copia, más de 200 MB o más de 100 000 entradas, un archivo sin un manifiesto válido de Skill Advisor, o un nombre de skill no válido.
 
-**7.5 Aplicar a otros agentes.** "Appliquer à d'autres agents" (Aplicar a otros agentes) abre un panel. Elija las skills y después los agentes: los agentes detectados, la carpeta compartida, o cualquier otro agente conocido, buscado por su nombre. Después elija qué pasa cuando un agente ya tiene la skill.
+**7.5 Aplicar a otros agentes.** "Apply to other agents" (Aplicar a otros agentes) abre un panel. Elija las skills y después los agentes: los agentes detectados, la carpeta compartida, o cualquier otro agente conocido, buscado por su nombre. Después elija qué pasa cuando un agente ya tiene la skill.
 
 ![Aplicar a otros agentes](../assets/screenshots/08-appliquer.png)
 
-| Qué tiene el agente | "Passer" (Omitir) | "Remplacer" (Reemplazar) |
+| Qué tiene el agente | "Skip" (Omitir) | "Replace" (Reemplazar) |
 |---|---|---|
 | Nada | La skill se copia | La skill se copia |
 | El mismo contenido | No cambia nada | No cambia nada |
 | Otra versión | Se queda en su sitio | Se guarda una copia y después se reemplaza |
 
-Una skill con un patrón de riesgo solo se aplica si usted marca "Appliquer malgré l'avertissement" (Aplicar pese al aviso).
+Una skill con un patrón de riesgo solo se aplica si usted marca "Apply despite the warning" (Aplicar pese al aviso).
 
-**Resultado esperado:** un mensaje como `safe-notes : 1 application faite, 0 passée, 0 échec` (1 aplicada, 0 omitidas, 0 fallos). La skill aparece en los agentes elegidos en "Mes skills". Cada versión reemplazada tiene su propia copia de seguridad nueva.
+**Resultado esperado:** un mensaje como `safe-notes: 1 copy applied, 0 skipped, 0 failed` (1 aplicada, 0 omitidas, 0 fallos). La skill aparece en los agentes elegidos en "My skills". Cada versión reemplazada tiene su propia copia de seguridad nueva.
 
 ## Paso 8 · Gestionar sus agentes
 
-"Agents" (Agentes) enumera los 78 agentes que Skill Advisor conoce. Los filtros muestran "Tous" (Todos), "Détectés" (Detectados), "Ciblés" (Destinos) y "Masqués" (Ocultos).
+"Agents" (Agentes) enumera los 78 agentes que Skill Advisor conoce. Los filtros muestran "All" (Todos), "Detected" (Detectados), "Targets" (Destinos) y "Hidden" (Ocultos).
 
 ![Agentes](../assets/screenshots/09-agents.png)
 
 - **Destinos.** Los interruptores eligen los agentes que reciben las instalaciones. La carpeta compartida ocupa una línea, con los agentes que la leen.
-- **Añadir un agente a mano.** "Ajouter un agent" (Añadir un agente): indique un nombre y la ruta completa de su carpeta de skills. Ese agente recibe su propia copia de cada skill. No puede recibir una instalación para un solo proyecto.
-- **Ocultar un agente.** "Actions" (Acciones) y después "Masquer" (Ocultar). "Afficher" (Mostrar) lo devuelve.
-- **Vaciar un agente.** "Actions" y después "Retirer tous ses skills" (Quitar todas sus skills), con una copia de seguridad opcional. Para un agente que lee la carpeta compartida, la aplicación nombra todos los agentes que la leen y ofrece "Retirer du dossier partagé pour tous ces agents" (Quitar de la carpeta compartida para todos estos agentes).
-- **Carpeta del proyecto.** El campo "Dossier du projet" (Carpeta del proyecto) también está en esta pantalla.
+- **Añadir un agente a mano.** "Add an agent" (Añadir un agente): indique un nombre y la ruta completa de su carpeta de skills. Ese agente recibe su propia copia de cada skill. No puede recibir una instalación para un solo proyecto.
+- **Ocultar un agente.** "Actions" (Acciones) y después "Hide" (Ocultar). "Show" (Mostrar) lo devuelve.
+- **Vaciar un agente.** "Actions" y después "Remove all its skills" (Quitar todas sus skills), con una copia de seguridad opcional. Para un agente que lee la carpeta compartida, la aplicación nombra todos los agentes que la leen y ofrece "Remove from the shared folder for all these agents" (Quitar de la carpeta compartida para todos estos agentes).
+- **Carpeta del proyecto.** El campo "Project folder" (Carpeta del proyecto) también está en esta pantalla.
 
-**Resultado esperado:** el filtro "Tous" (Todos) cuenta los 78 agentes conocidos.
+**Resultado esperado:** el filtro "All" (Todos) cuenta los 78 agentes conocidos.
 
 ## Paso 9 · Buscar en la base
 
-"Recherche" (Búsqueda) busca entre 1674 de las 92 899 skills que enumera skills.sh, con filtros por tipo de proyecto, instalaciones y avisos. La barra de título muestra la fecha y la fuente de la base: "Base du 24/12/2026 · copie fournie" indica la copia incluida con Skill Advisor. "Ajouter" (Añadir) pone una skill en su selección, lista para el paso 5.4.
+"Search" (Búsqueda) busca entre 1674 de las 92 899 skills que enumera skills.sh, con filtros por tipo de proyecto, instalaciones y avisos. La barra de título muestra la fecha y la fuente de la base: "Database of 2026-12-24 · bundled copy" indica la copia incluida con Skill Advisor. "Add" (Añadir) pone una skill en su selección, lista para el paso 5.4.
 
 ![Búsqueda](../assets/screenshots/10-recherche.png)
 
@@ -263,10 +263,10 @@ node tools/skill-scan.mjs examples/skills
 
 | Veredicto | En la interfaz | Qué hacer |
 |---|---|---|
-| `vert` (verde) | Aucun motif connu (Ningún patrón conocido) | Lea la skill y después decida |
-| `vert-remarques` (verde con notas) | Remarques (Notas) | Lea las notas |
-| `orange` (naranja) | À regarder (Para revisar) | Lea cada hallazgo antes de instalar |
-| `rouge` (rojo) | Motif à risque (Patrón de riesgo) | No la instale salvo que entienda cada línea |
+| `vert` (verde) | No known pattern (Ningún patrón conocido) | Lea la skill y después decida |
+| `vert-remarques` (verde con notas) | Remarks (Notas) | Lea las notas |
+| `orange` (naranja) | To look at (Para revisar) | Lea cada hallazgo antes de instalar |
+| `rouge` (rojo) | Risk pattern (Patrón de riesgo) | No la instale salvo que entienda cada línea |
 
 Para ver cada hallazgo con su archivo y su número de línea, añada `--json`:
 
@@ -298,7 +298,7 @@ Póngalas después de `npm start --`, por ejemplo `npm start -- --no-open --port
 | `--project <carpeta>` | Usar esta carpeta como carpeta del proyecto |
 | `--home <carpeta>` | Solo para pruebas: usar esta carpeta como carpeta personal |
 | `--version` | Mostrar la versión y detenerse |
-| `--help` | Mostrar la ayuda, en francés, y detenerse |
+| `--help` | Mostrar la ayuda, en inglés o en francés, y detenerse |
 
 ## Ejecutar las pruebas
 
@@ -343,8 +343,8 @@ En Windows, borre las carpetas `skill-advisor` y `.skill-advisor` de su perfil d
 | `too old (22.20 or later needed for the application)` | Node.js es anterior a 22.20 | Instale un Node.js más reciente y vuelva a ejecutar el script |
 | `npm failed` en el paso 3 del script | npm no llega a su registro | Compruebe la conexión a internet y vuelva a ejecutar el script |
 | PowerShell rechaza `npm start` | La directiva de ejecución bloquea `npm.ps1` | Ejecute `npm.cmd start` |
-| "Session expirée" (Sesión caducada) | La dirección ya se usó, o tiene más de 10 minutos | Pulse Ctrl+C, vuelva a ejecutar `npm start` y abra la nueva dirección |
-| `Le port <n> est déjà pris` (El puerto ya está ocupado) | Otro programa usa ese puerto | Elija otro con `--port`, o quite la opción |
+| "Session expired" (Sesión caducada) | La dirección ya se usó, o tiene más de 10 minutos | Pulse Ctrl+C, vuelva a ejecutar `npm start` y abra la nueva dirección |
+| `Port <n> is already in use` (El puerto ya está ocupado) | Otro programa usa ese puerto | Elija otro con `--port`, o quite la opción |
 | El terminal no muestra nada más después de la dirección | La aplicación está en marcha | Es lo esperado. Pulse Ctrl+C para detenerla |
 | Una instalación se detiene por un límite de GitHub | GitHub limita las descargas anónimas | Instale git, o espere una hora y vuelva a intentarlo |
 | `Dossier introuvable` (Carpeta no encontrada) con `skill-scan.mjs` | La carpeta indicada no existe | Indique una carpeta que contenga una subcarpeta por skill |

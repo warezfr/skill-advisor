@@ -170,7 +170,7 @@ struct PointCard: View {
             if let asking { confirmation(asking) }
             if let error = model.cardErrors[point.id] {
                 HStack(spacing: 10) {
-                    Text(error.text).font(.title(14)).foregroundStyle(Tone.bad.ink).fixedSize(horizontal: false, vertical: true)
+                    Text(error.text).font(.title(14)).foregroundStyle(Tone.bad.ink).fixedSize(horizontal: false, vertical: true).announced(error.text)
                     if let undo = error.undo { Button(undo.label) { model.perform(undo.gesture) }.buttonStyle(Pill(quiet: true)) }
                 }
             }

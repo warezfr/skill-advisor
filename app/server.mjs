@@ -708,7 +708,7 @@ export function createServer({ lib, token, port = 0, root = ROOT, now = Date.now
       if (pathname === '/' && req.method === 'GET') {
         req.resume();
         // Code neuf : la page porte le jeton. Sinon la même page sans jeton : elle ne contient aucun secret.
-        // Aucun cookie : un cookie irait à tous les ports de 127.0.0.1.
+        // Jeton jamais en cookie : un cookie va à tous les ports de 127.0.0.1.
         const code = url.searchParams.get('c');
         const fresh = codeOk(code);
         let built;

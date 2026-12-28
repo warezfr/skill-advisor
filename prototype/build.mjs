@@ -25,8 +25,9 @@ const ICON_SVG = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'>" 
   "<rect x='26' y='10' width='6' height='12' rx='1' fill='#B5CBF3'/></svg>";
 export const ICON = 'data:image/svg+xml,' + encodeURIComponent(ICON_SVG);
 
-// Thème choisi (localStorage, clé sa-theme), appliqué avant les styles : pas d'éclair au premier affichage.
-const THEME = "<script>try{var t=window.localStorage&&localStorage.getItem('sa-theme');" +
+// Thème choisi (cookie puis localStorage, clé sa-theme), appliqué avant les styles : pas d'éclair au premier affichage.
+const THEME = "<script>try{var t,m;try{m=/(?:^|;\\s*)sa-theme=(light|dark)(?:;|$)/.exec(document.cookie);t=m&&m[1]}catch(e){}" +
+  "if(!t)t=window.localStorage&&localStorage.getItem('sa-theme');" +
   "if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>";
 
 // En mode réel (window.SA_LIVE), l'interface démarre une fois l'état de la machine lu ; sinon tout de suite.

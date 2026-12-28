@@ -22,7 +22,7 @@ Ce manuel vous mène de rien à un skill contrôlé et installé dans vos agents
 | 9 | Chercher dans la base | 2 min | - |
 | 10 | Contrôler un skill depuis le terminal | 2 min | Node.js |
 
-L'interface est en français. Chaque étape reprend les noms tels qu'ils s'affichent à l'écran.
+L'interface est en français et en anglais. Elle suit la langue de votre navigateur : en français s'il est en français, en anglais sinon. Le bouton EN / FR en bas du menu la change. Chaque étape reprend les noms tels qu'ils s'affichent en français.
 
 ---
 
@@ -137,7 +137,7 @@ Pour arrêter l'application, appuyez sur Ctrl+C dans son terminal. Les options d
 
 « Ma machine » compte vos skills et vos agents, les mises à jour disponibles, les skills à relire et le contexte qu'ils coûtent. « Ce qui demande votre attention » liste ce qu'il faut regarder d'abord. Le volet de droite liste les agents qui ont des skills.
 
-![L'écran Ma machine](../assets/screenshots/01-ma-machine.png)
+![L'écran Ma machine](../assets/screenshots/fr/01-ma-machine.png)
 
 Le bas du menu indique « En local · 127.0.0.1 » et la date de la base. « Actualiser » relit vos dossiers. L'application le fait aussi quand vous revenez sur sa fenêtre.
 
@@ -150,19 +150,19 @@ Le bas du menu indique « En local · 127.0.0.1 » et la date de la base. « Act
 
 **5.1 Choisir un objectif.** Cliquez sur « Conseil » dans le menu de gauche. Choisissez un des 17 objectifs, par exemple « Créer un site ». Vous pouvez aussi chercher un scénario en haut de la page, comme une landing page : il mène directement à l'étape 5.3.
 
-![Choisir un objectif](../assets/screenshots/02-objectif.png)
+![Choisir un objectif](../assets/screenshots/fr/02-objectif.png)
 
 **5.2 Répondre aux questions.** Pour un site : type de site, technologie, hébergement, besoins. Le volet de droite se remplit au fil des réponses. Cliquez sur « Voir les recommandations ».
 
-![Les questions](../assets/screenshots/03-questions.png)
+![Les questions](../assets/screenshots/fr/03-questions.png)
 
 **5.3 Lire les recommandations.** Chaque skill a une note sur 100 et une ligne « Pourquoi pour vous ». Les meilleurs sont cochés. Décochez ce que vous ne voulez pas. « Voir le détail » explique la note : popularité 40, réputation de la source 25, fraîcheur 15, sécurité 20. Cliquez sur « Installer ».
 
-![Recommandations](../assets/screenshots/04-recommandations.png)
+![Recommandations](../assets/screenshots/fr/04-recommandations.png)
 
 **5.4 Vérifier avant d'écrire.** L'écran « Vérifiez avant d'écrire » liste les skills, les agents qui les reçoivent, les dossiers qui seront créés et la portée : « Tous les projets » ou « Ce projet seulement ». Pour un projet, donnez son dossier dans le champ « Dossier du projet ». Cliquez sur « Installer 1 skill dans 4 agents », ou le même bouton avec vos nombres.
 
-![Vérifier avant d'écrire](../assets/screenshots/05-installation.png)
+![Vérifier avant d'écrire](../assets/screenshots/fr/05-installation.png)
 
 Où vont les fichiers :
 
@@ -175,7 +175,7 @@ Ce qui peut arrêter un skill :
 |---|---|---|
 | Le contrôle trouve un motif à risque élevé | Le skill est retenu : rien n'est écrit pour lui | Lisez le rapport. « Installer malgré l'avertissement » l'installe |
 | Un skill du même nom est déjà là, copié à la main ou venu d'une autre source | Un conflit : rien n'est écrit pour lui | « Garder l'existant », ou « Remplacer (une sauvegarde est faite) » |
-| Pas de connexion, limite de GitHub, source introuvable | Un message en français dit laquelle | Vérifiez la connexion, ou attendez puis réessayez |
+| Pas de connexion, limite de GitHub, source introuvable | Un message dit laquelle | Vérifiez la connexion, ou attendez puis réessayez |
 
 **5.5 Lire le guide.** Après l'installation, le guide dit quand l'agent se sert de chaque skill et comment l'appeler. Il reste disponible dans « Mes skills ».
 
@@ -185,7 +185,7 @@ Ce qui peut arrêter un skill :
 
 « Mes skills » liste chaque skill, avec ses agents, son état, le résultat de son contrôle et son coût en contexte. Cliquez sur le nom d'un skill pour ouvrir son détail.
 
-![Mes skills avec le volet de détail](../assets/screenshots/06-mes-skills.png)
+![Mes skills avec le volet de détail](../assets/screenshots/fr/06-mes-skills.png)
 
 - **Mettre à jour.** Cliquez sur « Rechercher les mises à jour ». Pour un skill qui a une mise à jour, « Ce qui change » liste les fichiers ajoutés, retirés et modifiés, et le contrôle de la nouvelle version. Cliquez ensuite sur « Mettre à jour ». Une nouvelle version qui contient un motif à risque élevé est retenue jusqu'à ce que vous la forciez. Après la mise à jour, les mêmes agents voient le skill.
 - **Désactiver et activer.** L'interrupteur de la colonne « Actif » range le skill dans `~/.skill-advisor/disabled` et l'en ressort. Un skill désactivé reste sur le disque, mais l'agent ne le charge plus.
@@ -205,7 +205,7 @@ Un skill copié à la main (« copie manuelle ») n'est pas mis à jour : pour l
 
 **7.2 Lire vos sauvegardes.** « Sauvegardes » les liste, de la plus récente à la plus ancienne, avec leur date, leur origine, leur taille, leurs skills et les résultats de leurs contrôles. Elles sont gardées dans `~/.skill-advisor/backups`.
 
-![Sauvegardes](../assets/screenshots/07-sauvegardes.png)
+![Sauvegardes](../assets/screenshots/fr/07-sauvegardes.png)
 
 **7.3 Restaurer.** « Restaurer » remet chaque copie d'où elle vient. Quand quelque chose est déjà à un de ces endroits, rien n'est écrit. Un skill qui contient un motif à risque demande « Restaurer malgré tout ».
 
@@ -213,7 +213,7 @@ Un skill copié à la main (« copie manuelle ») n'est pas mis à jour : pour l
 
 **7.5 Appliquer à d'autres agents.** « Appliquer à d'autres agents » ouvre un volet. Choisissez les skills, puis les agents : les agents détectés, le dossier partagé, ou tout autre agent connu, trouvé par son nom. Choisissez ensuite ce qui se passe quand un agent a déjà le skill.
 
-![Appliquer à d'autres agents](../assets/screenshots/08-appliquer.png)
+![Appliquer à d'autres agents](../assets/screenshots/fr/08-appliquer.png)
 
 | Ce que l'agent contient | « Passer » | « Remplacer » |
 |---|---|---|
@@ -229,7 +229,7 @@ Un skill qui contient un motif à risque n'est appliqué que si vous cochez « A
 
 « Agents » liste les 78 agents que Skill Advisor connaît. Les filtres montrent « Tous », « Détectés », « Ciblés » et « Masqués ».
 
-![Agents](../assets/screenshots/09-agents.png)
+![Agents](../assets/screenshots/fr/09-agents.png)
 
 - **Cibles.** Les interrupteurs choisissent les agents qui reçoivent les installations. Le dossier partagé tient sur une ligne, avec les agents qui le lisent.
 - **Ajouter un agent à la main.** « Ajouter un agent » : donnez un nom et le chemin complet de son dossier de skills. Cet agent reçoit sa propre copie de chaque skill. Il ne peut pas recevoir une installation pour un seul projet.
@@ -243,11 +243,11 @@ Un skill qui contient un motif à risque n'est appliqué que si vous cochez « A
 
 « Recherche » cherche parmi 1 674 des 92 899 skills recensés par skills.sh, avec des filtres par type de projet, installations et avertissements. La barre de titre montre la date et la source de la base : « Base du 24/12/2026 · copie fournie » désigne la copie livrée avec Skill Advisor. « Ajouter » met un skill dans votre sélection, prêt pour l'étape 5.4.
 
-![Recherche](../assets/screenshots/10-recherche.png)
+![Recherche](../assets/screenshots/fr/10-recherche.png)
 
 Le bouton en forme de lune, en bas à gauche, passe au thème sombre. Skill Advisor retient votre choix.
 
-![Thème sombre](../assets/screenshots/11-theme-sombre.png)
+![Thème sombre](../assets/screenshots/fr/11-theme-sombre.png)
 
 ## Étape 10 · Contrôler un skill depuis le terminal
 

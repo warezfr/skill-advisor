@@ -72,7 +72,9 @@ struct PluginsView: View {
     }
 
     @ViewBuilder private var catalogList: some View {
-        if model.pluginCatalog == nil { ProgressView().frame(maxWidth: .infinity, minHeight: 200) }
+        if model.pluginCatalog == nil {
+            if let error = model.pluginError { CatalogError(text: error) } else { ProgressView().frame(maxWidth: .infinity, minHeight: 200) }
+        }
         let list = entries, here = Set(mine.list.flatMap { ($0.ag ?? [:]).values.flatMap { $0 }.compactMap(\.pluginId) })
         ForEach(list.prefix(limit)) { e in
             PickRow(title: e.label, text: e.description ?? e.id, on: entry == e.id) { entry = entry == e.id ? nil : e.id } leading: { ScoreTile(score: e.score?.total) } trailing: {

@@ -54,11 +54,16 @@ window.SA = window.SA || {};
     return /Win/.test(String(n.platform || '') + ' ' + String(n.userAgent || '')) ? 'npm.cmd start' : 'npm start';
   };
 
-  /* Thème choisi (clé sa-theme), appliqué dès le chargement. La page construite le fait déjà dans <head>. */
+  /* Thème choisi (clé sa-theme), appliqué dès le chargement. La page construite le fait déjà dans <head>.
+     Cookie d'abord (commun à tous les ports de 127.0.0.1), puis localStorage (page ouverte en file://). */
   var THEME_KEY = 'sa-theme';
+  function knownTheme(t) { return t === 'light' || t === 'dark' ? t : null; }
+  function themeCookie() {
+    try { var m = /(?:^|;\s*)sa-theme=([^;]*)/.exec(String(document.cookie || '')); return m ? knownTheme(m[1]) : null; } catch (e) { return null; }
+  }
   (function () {
-    var t = sget('localStorage', THEME_KEY), r = document.documentElement;
-    if ((t === 'light' || t === 'dark') && r && r.setAttribute) { try { r.setAttribute('data-theme', t); } catch (e) { /* rien */ } }
+    var t = themeCookie() || knownTheme(sget('localStorage', THEME_KEY)), r = document.documentElement;
+    if (t && r && r.setAttribute) { try { r.setAttribute('data-theme', t); } catch (e) { /* rien */ } }
   })();
 
   /* ------------------------------------------------------------------ helpers */
@@ -1211,6 +1216,7 @@ window.SA = window.SA || {};
       toggleTheme._t = setTimeout(function () { root.classList.remove('theming'); }, 420);
     }
     root.setAttribute('data-theme', nextT);
+    try { document.cookie = THEME_KEY + '=' + nextT + '; path=/; max-age=31536000; SameSite=Strict'; } catch (e) { /* cookie refusé */ }
     sset('localStorage', THEME_KEY, nextT);
     renderTheme();
   }

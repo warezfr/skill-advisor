@@ -38,9 +38,9 @@ struct AgentsView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Heading(tr("Masqués"), hidden.count).padding(.horizontal, 12).padding(.vertical, 6)
                         ForEach(hidden) { a in
-                            PickRow(title: a.name, text: tr("N’apparaît plus dans les autres écrans"), on: false) {} leading: { Image(systemName: "eye.slash").foregroundStyle(Color.inkSoft).frame(width: 36, height: 36) } trailing: {
+                            PickRow(title: a.name, text: tr("N’apparaît plus dans les autres écrans"), on: false, leading: { Image(systemName: "eye.slash").foregroundStyle(Color.inkSoft).frame(width: 36, height: 36) }, trailing: {
                                 Button(tr("Afficher")) { model.perform(.showAgent(id: a.id, name: a.name, shown: true)) }.buttonStyle(Pill(quiet: true, height: 34)).disabled(model.busy != nil)
-                            }
+                            })
                         }
                     }
                     .card(12)
@@ -158,7 +158,7 @@ private struct AgentDetail: View {
             CheckRow(title: tr("Ses skills (\(ownSkills))"), note: universal ? tr("Ils sont dans le dossier partagé, que d’autres agents lisent. Videz-le à part.") : nil, on: $skills).disabled(ownSkills == 0)
             CheckRow(title: tr("Ses serveurs MCP (\(mcp.count))"), note: mcp.isEmpty ? nil : mcp.map(\.name).listed, on: $servers).disabled(mcp.isEmpty)
             ConfirmBox(text: tr("\(agent.name) reste installé, avec ses plugins et ses autres réglages. Les autres agents gardent leurs skills et leurs serveurs."),
-                       keep: (tr("Garder une sauvegarde"), $keep), verb: tr("Remettre à zéro"), destructive: true) {
+                       keep: (tr("Garder une sauvegarde"), $keep), verb: tr("Remettre à zéro"), destructive: true, ready: skills || servers) {
                 guard skills || servers else { return }
                 asking = nil
                 model.perform(.resetAgent(id: agent.id, name: agent.name, skills: skills, servers: servers, backup: keep))
@@ -174,7 +174,16 @@ private struct AgentDetail: View {
             ConfirmBox(text: tr("\(agent.name) disparaît de Skill Advisor. ") + (agent.custom == true ? tr("Son dossier reste sur la machine.") : tr("Le programme lui-même reste installé : désinstallez-le comme d’habitude. Vous retrouverez l’agent dans « Masqués ».")),
                        keep: also ? (tr("Garder une sauvegarde"), $keep) : nil, verb: tr("Supprimer"), destructive: true) {
                 asking = nil
-                if also { model.chain(.resetAgent(id: agent.id, name: agent.name, skills: ownSkills > 0, servers: !mcp.isEmpty, backup: keep)) { _ in gone } } else { model.perform(gone) }
+                if also {
+                    let (id, skills, servers) = (agent.id, ownSkills > 0, !mcp.isEmpty)
+                    // Une remise à zéro partielle ne se voit qu'à ce qui reste : l'agent reste alors affiché.
+                    // Un agent ajouté à la main et retiré ne peut plus rien recevoir : « Restaurer » échouerait, il n'est pas proposé.
+                    model.chain(.resetAgent(id: id, name: agent.name, skills: skills, servers: servers, backup: keep), keepUndo: agent.custom != true, saying: agent.custom == true ? tr("\(agent.name) n’est plus suivi.") : tr("\(agent.name) est masqué."), otherwise: tr("L’agent n’a pas été supprimé : une partie de son contenu est encore là.")) { state in
+                        let skillLeft = skills && state.mine.contains { $0.scope != "project" && $0.ag?[id] != nil }
+                        let serverLeft = servers && state.mcp.list.contains { $0.ref.scope == "global" && $0.ag?[id] != nil }
+                        return skillLeft || serverLeft ? nil : gone
+                    }
+                } else { model.perform(gone) }
             } cancel: { asking = nil }
         }
     }

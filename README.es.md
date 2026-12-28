@@ -6,7 +6,7 @@
 
 [English](README.md) · [Français](README.fr.md) · **Español** · [العربية](README.ar.md)
 
-![Versión 1.3.1](https://img.shields.io/badge/version-1.3.1-2563eb)
+![Versión 1.4.0](https://img.shields.io/badge/version-1.4.0-2563eb)
 ![Licencia: MIT](https://img.shields.io/badge/license-MIT-2563eb)
 ![Node.js 22.20+](https://img.shields.io/badge/node-22.20%2B-16a34a)
 ![Probado por la integración continua en macOS, Ubuntu, Windows](https://img.shields.io/badge/tested-macOS%20%C2%B7%20Ubuntu%20%C2%B7%20Windows-64748b)
@@ -27,7 +27,7 @@ Una Agent Skill es una carpeta con un archivo `SKILL.md` que enseña a un agente
 2. **¿Puedo confiar en esta skill?** Cada skill tiene una puntuación sobre 100. Skill Advisor la descarga y ejecuta una verificación de seguridad estática antes de escribir nada en su disco.
 3. **¿Qué hay instalado en mi máquina?** Una sola pantalla muestra todas las skills, en todos los agentes, con actualizaciones, avisos y copias de seguridad.
 
-La interfaz está en francés. Esta guía da el significado en español del nombre de cada pantalla.
+La interfaz está en inglés y en francés. Sigue el idioma de su navegador o de su Mac: en francés si está en francés, en inglés en los demás casos. Para cambiarlo, use el botón EN / FR al final del menú, o los ajustes de la aplicación para Mac. Esta guía da el nombre en inglés de cada pantalla y su significado en español.
 
 ## Inicio rápido
 
@@ -79,7 +79,7 @@ Póngalas después de `npm start --`, por ejemplo `npm start -- --port 4317`.
 | `--project <carpeta>` | Usar esta carpeta como carpeta del proyecto. |
 | `--home <carpeta>` | Solo para pruebas: usar esta carpeta como carpeta personal. |
 | `--version` | Mostrar la versión y detenerse. |
-| `--help` | Mostrar la ayuda, en francés, y detenerse. |
+| `--help` | Mostrar la ayuda, en inglés o en francés, y detenerse. `SA_LANG=en` o `SA_LANG=fr` elige el idioma de los mensajes del terminal. |
 
 ### A mano
 
@@ -121,13 +121,13 @@ Todas las capturas muestran la aplicación real en una máquina de prueba con cu
 
 ### 1. Mi máquina
 
-"Ma machine" (Mi máquina) cuenta sus skills y agentes, las actualizaciones, las skills que revisar y el contexto que cuestan. La lista de abajo indica qué requiere primero su atención. Cada punto propone acciones, como desactivar, desinstalar, reparar un enlace o conservar su versión. Cuando se publica una versión más reciente de Skill Advisor, un aviso lo indica y muestra los pasos para actualizar. Nada se instala sin usted.
+"My machine" (Mi máquina) cuenta sus skills y agentes, las actualizaciones, las skills que revisar y el contexto que cuestan. La lista de abajo indica qué requiere primero su atención. Cada punto propone acciones, como desactivar, desinstalar, reparar un enlace o conservar su versión. Cuando se publica una versión más reciente de Skill Advisor, un aviso lo indica y muestra los pasos para actualizar. Nada se instala sin usted.
 
 ![Mi máquina](docs/assets/screenshots/01-ma-machine.png)
 
 ### 2. Consejo: un objetivo y unas preguntas
 
-"Conseil" (Consejo) ofrece 17 objetivos: un sitio web, una aplicación, análisis de datos, un backend, pruebas, seguridad, documentos y más. Después hace unas preguntas cortas sobre su proyecto. El panel de la derecha guarda sus respuestas. También puede buscar entre 112 escenarios, como una landing page o una aplicación para macOS.
+"Advice" (Consejo) ofrece 17 objetivos: un sitio web, una aplicación, análisis de datos, un backend, pruebas, seguridad, documentos y más. Después hace unas preguntas cortas sobre su proyecto. El panel de la derecha guarda sus respuestas. También puede buscar entre 112 escenarios, como una landing page o una aplicación para macOS.
 
 | Objetivo | Preguntas |
 |---|---|
@@ -135,38 +135,38 @@ Todas las capturas muestran la aplicación real en una máquina de prueba con cu
 
 ### 3. Recomendaciones ordenadas
 
-Las skills que encajan con sus respuestas, ordenadas por puntuación. Cada tarjeta dice por qué encaja y muestra sus avisos. Las mejores aparecen marcadas. "Voir le détail" (Ver el detalle) explica la puntuación: popularidad 40, reputación de la fuente 25, actualidad 15, seguridad 20.
+Primero vienen las skills hechas para su proyecto, ordenadas por sus respuestas y después por puntuación. Las demás siguen en "Other options" (Otras opciones), cada una con el motivo: otra tecnología, otro tema, o una copia de una skill ya propuesta. Cada tarjeta dice por qué encaja y muestra sus avisos. Las mejores de la primera lista aparecen marcadas; en "Other options" no hay nada marcado. "See details" (Ver el detalle) explica la puntuación: popularidad 40, reputación de la fuente 25, actualidad 15, seguridad 20.
 
 ![Recomendaciones](docs/assets/screenshots/04-recommandations.png)
 
 ### 4. Verificar antes de escribir
 
-"Vérifiez avant d'écrire" (Verifique antes de escribir) enumera lo que se creará, en qué carpetas, para todos los proyectos o para un solo proyecto. Cuando usted confirma, Skill Advisor descarga cada skill en una carpeta temporal y ejecuta primero la verificación de seguridad.
+"Check before writing" (Verifique antes de escribir) enumera lo que se creará, en qué carpetas, para todos los proyectos o para un solo proyecto. Cuando usted confirma, Skill Advisor descarga cada skill en una carpeta temporal y ejecuta primero la verificación de seguridad.
 
-- **Skill retenida.** Una skill con un patrón de riesgo alto queda retenida: no se escribe nada para ella hasta que usted elige "Installer malgré l'avertissement" (Instalar pese al aviso).
+- **Skill retenida.** Una skill con un patrón de riesgo alto queda retenida: no se escribe nada para ella hasta que usted elige "Install despite the warning" (Instalar pese al aviso).
 - **Conflicto.** Cuando ya hay una skill con el mismo nombre, copiada a mano o de otra fuente, no se escribe nada. Usted elige conservarla o reemplazarla: Skill Advisor hace antes una copia de seguridad.
-- **Carpeta compartida.** "Dossier partagé" (Carpeta compartida) es `~/.agents/skills`. Varios agentes la leen, por ejemplo Cursor, Gemini CLI y Codex. La pantalla nombra los lectores encontrados en su máquina. Una skill colocada ahí les llega a todos, y cada otro agente elegido recibe un enlace a ella. Sin la carpeta compartida, cada agente elegido recibe su propia copia.
+- **Carpeta compartida.** "Shared folder" (Carpeta compartida) es `~/.agents/skills`. Varios agentes la leen, por ejemplo Cursor, Gemini CLI y Codex. La pantalla nombra los lectores encontrados en su máquina. Una skill colocada ahí les llega a todos, y cada otro agente elegido recibe un enlace a ella. Sin la carpeta compartida, cada agente elegido recibe su propia copia.
 
 ![Verificar antes de escribir](docs/assets/screenshots/05-installation.png)
 
 ### 5. Mis skills
 
-"Mes skills" (Mis skills) enumera cada skill con sus agentes, su estado, el resultado de su verificación y su coste en contexto. El panel de detalle muestra la puntuación y los avisos.
+"My skills" (Mis skills) enumera cada skill con sus agentes, su estado, el resultado de su verificación y su coste en contexto. El panel de detalle muestra la puntuación y los avisos.
 
-- **Actualizar.** "Rechercher les mises à jour" (Buscar actualizaciones) consulta la fuente de cada skill. Para una skill con actualización, "Ce qui change" (Qué cambia) enumera los archivos añadidos, quitados y modificados, y la verificación de la nueva versión. Una actualización con un patrón de riesgo alto queda retenida hasta que usted la fuerce. Después de una actualización, los mismos agentes ven la skill: ningún agente la gana.
+- **Actualizar.** "Check for updates" (Buscar actualizaciones) consulta la fuente de cada skill. Para una skill con actualización, "What changes" (Qué cambia) enumera los archivos añadidos, quitados y modificados, y la verificación de la nueva versión. Una actualización con un patrón de riesgo alto queda retenida hasta que usted la fuerce. Después de una actualización, los mismos agentes ven la skill: ningún agente la gana.
 - **Desactivar y activar.** El interruptor mueve la skill a `~/.skill-advisor/disabled` y la devuelve. El agente deja de cargarla.
-- **Desinstalar.** La confirmación ofrece "Garder une sauvegarde" (Guardar una copia de seguridad), marcada por defecto.
+- **Desinstalar.** La confirmación ofrece "Keep a backup" (Guardar una copia de seguridad), marcada por defecto.
 
 ![Mis skills con el panel de detalle](docs/assets/screenshots/06-mes-skills.png)
 
 ### 6. Copias de seguridad
 
-"Sauvegardes" (Copias de seguridad) guarda copias de skills tal como estaban, con sus agentes y el resultado de su verificación, en `~/.skill-advisor/backups`.
+"Backups" (Copias de seguridad) guarda copias de skills tal como estaban, con sus agentes y el resultado de su verificación, en `~/.skill-advisor/backups`.
 
-- **Bajo demanda.** Marque skills en "Mes skills" y elija "Sauvegarder" (Guardar copia). Añada un nombre de 80 caracteres y una nota de 500 caracteres como máximo.
+- **Bajo demanda.** Marque skills en "My skills" y elija "Back up" (Guardar copia). Añada un nombre de 80 caracteres y una nota de 500 caracteres como máximo.
 - **Restaurar.** Cada copia vuelve a su sitio. Cuando ya hay algo en ese sitio, no se escribe nada.
 - **Exportar e importar.** Exporte una copia de seguridad como un solo archivo `.tar.gz`. En otra máquina, impórtelo: cada skill se verifica de nuevo y se guarda como una nueva copia. Todavía no se instala nada.
-- **Aplicar a otros agentes.** Copie las skills de una copia de seguridad a cualquier agente conocido o a un agente añadido a mano. Una skill que ya está con el mismo contenido se omite. Para una versión distinta usted elige "Passer" (Omitir) o "Remplacer" (Reemplazar): Reemplazar hace antes una copia de la versión presente.
+- **Aplicar a otros agentes.** Copie las skills de una copia de seguridad a cualquier agente conocido o a un agente añadido a mano. Una skill que ya está con el mismo contenido se omite. Para una versión distinta usted elige "Skip" (Omitir) o "Replace" (Reemplazar): Reemplazar hace antes una copia de la versión presente.
 
 | Copias de seguridad | Aplicar a otros agentes |
 |---|---|
@@ -180,7 +180,7 @@ Skill Advisor conoce 78 agentes y encuentra los que están instalados en su máq
 
 ### 8. Servidores MCP y plugins
 
-"Serveurs MCP" (Servidores MCP) lee los servidores en la configuración de sus agentes. Puede modificarlos, desactivarlos, copiarlos o quitarlos. Los valores reconocidos como secretos se ocultan en la pantalla. "Plugins" muestra lo que aporta cada plugin y los hooks que ejecutan comandos por sí solos. Cada pantalla tiene también un catálogo puntuado.
+"MCP servers" (Servidores MCP) lee los servidores en la configuración de sus agentes. Puede modificarlos, desactivarlos, copiarlos o quitarlos. Los valores reconocidos como secretos se ocultan en la pantalla. "Plugins" muestra lo que aporta cada plugin y los hooks que ejecutan comandos por sí solos. Cada pantalla tiene también un catálogo puntuado.
 
 | Servidores MCP | Plugins |
 |---|---|
@@ -188,7 +188,7 @@ Skill Advisor conoce 78 agentes y encuentra los que están instalados en su máq
 
 ### 9. Búsqueda, en claro u oscuro
 
-"Recherche" (Búsqueda) busca entre 1674 skills, con filtros por tipo de proyecto, instalaciones y avisos. La pantalla muestra la fecha y la fuente de la base: "Base du 24/12/2026 · copie fournie" indica la copia incluida con la aplicación, que se usa cuando no se puede leer la base del día. El botón con forma de luna cambia al tema oscuro.
+"Search" (Búsqueda) busca entre 1674 skills, con filtros por tipo de proyecto, instalaciones y avisos. La pantalla muestra la fecha y la fuente de la base: "Database of 2026-12-24 · bundled copy" indica la copia incluida con la aplicación, que se usa cuando no se puede leer la base del día. El botón con forma de luna cambia al tema oscuro.
 
 | Búsqueda | Tema oscuro |
 |---|---|
@@ -196,13 +196,13 @@ Skill Advisor conoce 78 agentes y encuentra los que están instalados en su máq
 
 ## La carpeta del proyecto
 
-Por defecto, Skill Advisor instala para todos sus proyectos. Para instalar solo para un proyecto, indique su carpeta: inicie con `npm start -- --project <carpeta>`, o escríbala en el campo "Dossier du projet" (Carpeta del proyecto) de la pantalla de instalación o de la pantalla de agentes. Las skills de ese proyecto aparecen entonces en "Mes skills". Gestiónelas desde la carpeta del proyecto: las acciones de la aplicación solo cambian skills instaladas para todos los proyectos.
+Por defecto, Skill Advisor instala para todos sus proyectos. Para instalar solo para un proyecto, indique su carpeta: inicie con `npm start -- --project <carpeta>`, o escríbala en el campo "Project folder" (Carpeta del proyecto) de la pantalla de instalación o de la pantalla de agentes. Las skills de ese proyecto aparecen entonces en "My skills". Gestiónelas desde la carpeta del proyecto: las acciones de la aplicación solo cambian skills instaladas para todos los proyectos.
 
 ## Seguridad y privacidad
 
 - La aplicación escucha solo en `127.0.0.1`. Otras máquinas no pueden alcanzarla.
-- En cada inicio muestra una dirección de un solo uso. La dirección funciona una vez, en los 10 minutos siguientes. La pestaña que la abrió conserva la sesión, y recargar esa pestaña sigue funcionando. Otra pestaña muestra "Session expirée" (Sesión caducada): detenga la aplicación con Ctrl+C y vuelva a ejecutar `npm start`. No comparta esa dirección.
-- Sin cookies. Su configuración queda en `~/.skill-advisor`, legible solo por usted en macOS y Linux.
+- En cada inicio muestra una dirección de un solo uso. La dirección funciona una vez, en los 10 minutos siguientes. La pestaña que la abrió conserva la sesión, y recargar esa pestaña sigue funcionando. Otra pestaña muestra "Session expired" (Sesión caducada): detenga la aplicación con Ctrl+C y vuelva a ejecutar `npm start`. No comparta esa dirección.
+- Sin cookies de seguimiento: una cookie en su equipo guarda su idioma, otra su tema, y nada más. Su configuración queda en `~/.skill-advisor`, legible solo por usted en macOS y Linux.
 - No se envía nada sobre usted a ningún sitio. La aplicación solo se conecta a internet para descargar las skills que usted instala y buscar sus actualizaciones, desde su fuente (GitHub para casi todas las skills), para leer la base pública del día en GitHub, como máximo una vez cada 20 horas, y para pedir a GitHub el número de la última versión de Skill Advisor, como máximo una vez por hora. La página carga sus fuentes desde Google Fonts. La telemetría de la herramienta `skills` está desactivada.
 
 ## La verificación de seguridad
@@ -217,10 +217,10 @@ node tools/skill-scan.mjs examples/skills
 
 | Veredicto | En la interfaz | Significado |
 |---|---|---|
-| `vert` (verde) | Aucun motif connu (Ningún patrón conocido) | No se encontró ningún patrón conocido. |
-| `vert-remarques` (verde con notas) | Remarques (Notas) | Solo hallazgos de gravedad baja. |
-| `orange` (naranja) | À regarder (Para revisar) | Al menos un hallazgo de gravedad media. |
-| `rouge` (rojo) | Motif à risque (Patrón de riesgo) | Un hallazgo grave, o archivos de credenciales junto con un envío de datos al exterior. |
+| `vert` (verde) | No known pattern (Ningún patrón conocido) | No se encontró ningún patrón conocido. |
+| `vert-remarques` (verde con notas) | Remarks (Notas) | Solo hallazgos de gravedad baja. |
+| `orange` (naranja) | To look at (Para revisar) | Al menos un hallazgo de gravedad media. |
+| `rouge` (rojo) | Risk pattern (Patrón de riesgo) | Un hallazgo grave, o archivos de credenciales junto con un envío de datos al exterior. |
 
 Las 11 reglas buscan: comandos que descargan y ejecutan, código oculto, inyección de instrucciones, texto invisible, archivos de credenciales, envío de datos al exterior, comandos privilegiados o destructivos, direcciones sospechosas, scripts que llaman a la red, peticiones de instalar programas, y archivos `.env` o claves de API.
 

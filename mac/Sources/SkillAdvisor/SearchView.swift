@@ -7,8 +7,10 @@ struct SearchView: View {
     @State private var page: SearchPage?
     @State private var limit = 30
     @State private var open: String?
+    @State private var problem: String?
+    @State private var attempt = 0
 
-    private struct Cue: Equatable { var query: SearchQuery, limit: Int, ready: Bool }
+    private struct Cue: Equatable { var query: SearchQuery, limit: Int, ready: Bool, attempt: Int }
 
     var body: some View {
         @Bindable var plan = model.planner
@@ -33,7 +35,13 @@ struct SearchView: View {
             if let error = model.bookError { Empty(error) } else {
                 Split {
                     LazyVStack(alignment: .leading, spacing: 2) {
-                        if let page {
+                        if let problem {
+                            VStack(spacing: 0) {
+                                Empty(problem).announced(problem)
+                                Button(tr("Réessayer")) { attempt += 1 }.buttonStyle(Pill(quiet: true)).padding(.bottom, 24)
+                            }
+                            .frame(maxWidth: .infinity)
+                        } else if let page {
                             Small(page.total == 0 ? tr("Aucun skill ne correspond. Retirez un filtre ou essayez un autre mot.") : page.total.of("skill", "skills") + (plan.search.official ? tr(" de source officielle") : "")).padding(.horizontal, 12).padding(.vertical, 6)
                             ForEach(page.rows) { PickLine(pick: $0, open: $open) }
                             if page.rows.count < page.total { Button(tr("Afficher plus")) { limit += 30 }.buttonStyle(Pill(quiet: true)).padding(12) }
@@ -48,10 +56,16 @@ struct SearchView: View {
         }
         .onChange(of: plan.search) { limit = 30 }
         .onChange(of: plan.openReport, initial: true) { if let id = plan.openReport { plan.openReport = nil; open = id } }
-        .task(id: Cue(query: plan.search, limit: limit, ready: model.advisor != nil && model.book != nil)) {
+        .task(id: Cue(query: plan.search, limit: limit, ready: model.book != nil && model.advisor != nil, attempt: attempt)) {
             try? await Task.sleep(for: .milliseconds(120))
             guard !Task.isCancelled, let advisor = model.advisor else { return }
-            if let new = try? await advisor.search(plan.search, limit: limit), !Task.isCancelled { page = new }
+            do {
+                let new = try await advisor.search(plan.search, limit: limit)
+                if !Task.isCancelled { page = new; problem = nil }
+            } catch {
+                // Les anciens résultats ne répondent pas à cette recherche : ils partent.
+                if !Task.isCancelled { page = nil; problem = (error as? EngineError)?.message ?? tr("Le conseil n’a pas répondu.") }
+            }
         }
     }
 

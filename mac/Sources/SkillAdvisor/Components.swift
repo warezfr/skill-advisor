@@ -261,31 +261,44 @@ struct PickRow<Leading: View, Trailing: View>: View {
     var text: String
     var on: Bool
     var dim = false
-    var open: () -> Void
+    /// Largeur gardée au nom quand la fin de ligne est chargée : elle se serre avant lui.
+    var minTitle: CGFloat?
+    /// Sans action, la ligne n'est pas un bouton.
+    var open: (() -> Void)?
     @ViewBuilder var leading: Leading
     @ViewBuilder var trailing: Trailing
     @State private var over = false
 
     var body: some View {
         HStack(spacing: 11) {
-            leading
-            Button(action: open) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.title(15)).foregroundStyle(Color.ink).lineLimit(1).truncationMode(.middle)
-                    Text(text).font(.body(13)).foregroundStyle(Color.inkSoft).lineLimit(1)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .frame(minHeight: 40)
-                .contentShape(.rect)
+            // Seuls la tête et le nom s'atténuent : à 0,78 le texte reste à 4,68 au moins ; la fin de ligne reste pleine.
+            leading.opacity(faded)
+            Group {
+                if let open {
+                    Button(action: open) { name }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                } else { name.accessibilityElement(children: .combine) }
             }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(on ? .isSelected : [])
+            .opacity(faded)
+            .layoutPriority(minTitle == nil ? 0 : -1)
             trailing
         }
-        .opacity(dim ? 0.72 : 1)
         .padding(.horizontal, 12).padding(.vertical, 7)
         .background(on ? Color.picked : over ? .soft : .clear, in: .rect(cornerRadius: 16, style: .continuous))
         .onHover { over = $0 }
+    }
+
+    private var faded: Double { dim ? 0.78 : 1 }
+
+    private var name: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(title).font(.title(15)).foregroundStyle(Color.ink).lineLimit(1).truncationMode(.middle)
+            Text(text).font(.body(13)).foregroundStyle(Color.inkSoft).lineLimit(1)
+        }
+        .frame(minWidth: minTitle, maxWidth: .infinity, alignment: .leading)
+        .frame(minHeight: 40)
+        .contentShape(.rect)
     }
 }
 
@@ -365,15 +378,21 @@ struct ConfirmBox: View {
     var keep: (label: String, value: Binding<Bool>)?
     var verb: String
     var destructive = false
+    /// Faux tant que rien n'est coché : le bouton principal n'aurait rien à faire.
+    var ready = true
     var confirm: () -> Void
     var cancel: () -> Void
+    @AccessibilityFocusState private var spoken: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 11) {
             Text(text).font(.body(14)).foregroundStyle(Color.ink).wraps()
+                .accessibilityFocused($spoken)
+                // Un instant après l'apparition : avant, VoiceOver ne connaît pas encore le texte.
+                .task { try? await Task.sleep(for: .milliseconds(100)); spoken = true }
             if let keep { Toggle(keep.label, isOn: keep.value).toggleStyle(.checkbox).font(.body(14)).foregroundStyle(Color.ink) }
             Flow(spacing: 8) {
-                Button(verb, action: confirm).buttonStyle(Pill(danger: destructive))
+                Button(verb, action: confirm).buttonStyle(Pill(danger: destructive)).disabled(!ready)
                 Button(tr("Annuler"), action: cancel).buttonStyle(Pill(quiet: true)).keyboardShortcut(.cancelAction)
             }
         }
@@ -407,7 +426,14 @@ struct NoticeView: View {
         .padding(.leading, 16).padding(.trailing, 8).padding(.vertical, 8)
         .background(Color.card, in: .rect(cornerRadius: 22, style: .continuous))
         .accessibilityElement(children: .contain)
-        .onAppear { AccessibilityNotification.Announcement(notice.text).post() }
+        .announced(notice.text)
+    }
+}
+
+extension View {
+    /// Lu par VoiceOver à l'apparition et à chaque nouveau texte, pas à chaque rendu.
+    func announced(_ text: String) -> some View {
+        onChange(of: text, initial: true) { AccessibilityNotification.Announcement(text).post() }
     }
 }
 
@@ -428,7 +454,7 @@ struct FindingList: View {
                     }
                 }
             }
-            if findings.count > 6 { Small("Et \((findings.count - 6).of("autre passage", "autres passages")).") }
+            if findings.count > 6 { Small(tr("Et \((findings.count - 6).of("autre passage", "autres passages")).")) }
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)

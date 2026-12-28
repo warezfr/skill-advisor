@@ -21,12 +21,14 @@ export function assertInHome(home, p) {
 }
 
 // Crée un dossier personnel jetable (chemin réel, sans lien /var -> /private/var).
-export async function makeHome() {
+// Avec le contexte d'un essai (t), le dossier est retiré à la fin de cet essai.
+export async function makeHome(t) {
   const raw = await fs.mkdtemp(path.join(os.tmpdir(), 'sa-test-'));
   const home = await fs.realpath(raw);
   assert.ok(home.startsWith(await fs.realpath(os.tmpdir())), 'dossier jetable hors du dossier temporaire');
   assert.notEqual(home, REAL_HOME);
   for (const d of ['.claude', '.cursor', '.gemini']) await fs.mkdir(path.join(home, d), { recursive: true });
+  if (t?.after) t.after(() => rmHome(home));
   return home;
 }
 

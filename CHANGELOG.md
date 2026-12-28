@@ -4,7 +4,9 @@ All notable changes to Skill Advisor are listed in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.4.0] - 2026-12-28
+
+Skill Advisor now speaks English as well as French, and its advice puts the skills made for your project first.
 
 ### Added
 
@@ -17,6 +19,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Advice: the skills for your project now come first, in a list of their own. The others follow under “Other options”, each with the reason: another technology, another subject, or a copy of a skill already proposed. Nothing in “Other options” is selected in advance. On the 112 scenarios, off-topic proposals among the first ten fall from 35 % to 10 %, and from 6.5 % to 0.9 % among the first three (rated blind by two AI judges, a third one when they disagreed).
 - A shorter list is now possible: only one skill is really made for Electron or Tauri, and the application says so.
 - Scenarios: four skills off the subject and one copy removed from the hand-picked lists, one skill added.
+- READMEs and manuals: new screenshots, in English and in French. The English, Spanish and Arabic pages now give the English name of each screen.
+- Mac application: “Settings…” is in the application menu, with ⌘, like in other applications.
+- Mac application: disabled servers and plugins are easier to read, and a server keeps its name readable in a narrow window.
+
+### Fixed
+
+- Web interface: the theme, and now the language, are kept when Skill Advisor starts again. Each start uses a new address, and the browser forgot the choice. The two choices are now stored in cookies on your machine, which hold nothing else.
+- Mac application: “Start over” and “New advice” no longer empty the selection while an installation is running.
+- Mac application: after you change an answer, the previous recommendations can no longer be opened and installed by mistake.
+- Mac application: when a catalog, a skill sheet or a search cannot be read, the screen says why and offers to try again, instead of showing a wheel without end.
+- Mac application: the result of an MCP server installation is still shown when you have moved to another screen.
+- Mac application: deleting an agent with its content now tells you both results and offers “Restore”. If part of the content could not be removed, the agent stays in the list.
+- Mac application: a network share that does not answer no longer freezes the window.
+- Mac application: when the engine does not start, the message gives the cause instead of the version of Node.js.
+- Mac application, accessibility: VoiceOver reads confirmations and errors when they appear, buttons with nothing to do are disabled, and animations follow “Reduce motion”.
+
+### Tests
+
+- Six new end-to-end journeys in a real browser: preferences after a restart, MCP servers, update of a skill, backup and restore of the whole configuration, engine stopped, new version.
+- Nine new tests of the Mac application, which is now built and tested on every change.
 
 ## [1.3.1] - 2026-12-28
 

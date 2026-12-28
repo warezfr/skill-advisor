@@ -375,6 +375,8 @@ function makeWin(o = {}) {
     console: { log() {}, warn() {}, error(...a) { errors.push(a.map(String).join(' ')); } }
   };
   if (o.noStorage) { delete win.sessionStorage; delete win.localStorage; }
+  /* o.jar : les cookies de 127.0.0.1, communs à tous les ports (null : absents). */
+  if (o.jar) Object.defineProperty(doc, 'cookie', { configurable: true, get: o.jar.get, set: o.jar.set });
   win.window = win; doc.win = win;
   if (o.srv) win.fetch = o.srv.fetch;
   if (o.live) win.SA_LIVE = o.live;
@@ -1143,6 +1145,64 @@ const win0 = (o) => makeWin(Object.assign({ bootCode }, o));
   ok(h3.doc.documentElement.getAttribute('data-theme') === null, 'no stored theme: the system theme stays in charge');
   const h4 = win0({ local: storage({ 'sa-theme': 'rose' }) });
   ok(h4.doc.documentElement.getAttribute('data-theme') === null, 'unknown stored value ignored');
+}
+
+/* =====================================================================================================
+   11 bis. Langue et thème gardés d'un port à l'autre : « npm start » change de port, localStorage repart vide
+   ===================================================================================================== */
+{
+  /* Comme document.cookie : une paire par écriture, lue « a=1; b=2 ». */
+  const jar = (init = {}) => {
+    const m = new Map(Object.entries(init)), writes = [];
+    return { writes, m, get: () => [...m].map(([k, v]) => k + '=' + v).join('; '),
+      set: (text) => { writes.push(text); const [k, v] = text.split(';')[0].split('='); m.set(k.trim(), v); } };
+  };
+  const refused = { getItem() { throw new Error('refusé'); }, setItem() { throw new Error('refusé'); }, removeItem() {} };
+  const theme = (h) => h.doc.documentElement.getAttribute('data-theme');
+  const reloads = (h) => { h.reloaded = 0; h.win.location.reload = () => { h.reloaded++; }; return h; };
+
+  const j = jar();
+  const h = reloads(win0({ jar: j, local: storage() }));
+  await h.ready();
+  h.$('theme-btn').click();
+  ok(j.m.get('sa-theme') === 'dark' && h.local.getItem('sa-theme') === 'dark', 'the chosen theme is written to a cookie and to localStorage');
+  h.SA.setLang('en');
+  ok(j.m.get('sa-lang') === 'en' && h.local.getItem('sa-lang') === 'en' && h.reloaded === 1, 'the chosen language is written to a cookie and to localStorage, then the page reloads');
+  ok(j.writes.length === 2 && j.writes.every((w) => /; path=\/; max-age=31536000; SameSite=Strict$/.test(w)), 'cookie attributes: ' + j.writes.join(' | '));
+  const next = win0({ jar: j, local: storage() });
+  ok(theme(next) === 'dark' && next.SA.lang === 'en', 'new port (empty localStorage): both choices come back from the cookie');
+  const old = win0({ jar: jar({ 'sa-theme': 'light', 'sa-lang': 'fr' }), local: storage({ 'sa-theme': 'dark', 'sa-lang': 'en' }) });
+  ok(theme(old) === 'light' && old.SA.lang === 'fr', 'the cookie comes before localStorage');
+  const bad = win0({ jar: jar({ 'sa-theme': 'rose', 'sa-lang': 'de' }), local: storage({ 'sa-theme': 'dark', 'sa-lang': 'en' }) });
+  ok(theme(bad) === 'dark' && bad.SA.lang === 'en', 'unknown cookie value: localStorage is read');
+
+  const noLocal = reloads(win0({ jar: jar(), local: refused }));
+  noLocal.SA.setLang('en');
+  ok(noLocal.reloaded === 1, 'localStorage refused: the cookie is enough to change the language');
+  const noCookie = reloads(win0({ jar: { get: () => { throw new Error('refusé'); }, set: () => { throw new Error('refusé'); } } }));
+  noCookie.SA.setLang('en');
+  ok(noCookie.reloaded === 1 && noCookie.local.getItem('sa-lang') === 'en', 'cookie refused: localStorage is enough');
+  const nothing = reloads(win0({ jar: { get: () => '', set: () => {} }, local: refused }));
+  nothing.SA.setLang('en');
+  ok(nothing.reloaded === 0, 'nothing keeps the choice: no reload');
+
+  /* Le script d'en-tête de la page construite, exécuté seul. */
+  const head = /<script>(try\{[^\n]*'sa-theme'[^\n]*)<\/script>/.exec(build.render().preview);
+  ok(head, 'head theme script found');
+  const early = (cookie, local) => {
+    let set = null;
+    const document = { documentElement: { setAttribute(k, v) { set = v; } } };
+    if (cookie !== undefined) document.cookie = cookie;
+    const w = { document, localStorage: local };
+    w.window = w;
+    vm.runInContext(head ? head[1] : '', vm.createContext(w));
+    return set;
+  };
+  ok(early('a=1; sa-theme=dark', storage()) === 'dark', 'head script: the cookie is read before the first paint');
+  ok(early('sa-theme=light', storage({ 'sa-theme': 'dark' })) === 'light', 'head script: the cookie comes first');
+  ok(early(undefined, storage({ 'sa-theme': 'dark' })) === 'dark', 'head script: no document.cookie, localStorage is read');
+  ok(early('sa-theme=dark', refused) === 'dark', 'head script: localStorage refused, the cookie still works');
+  ok(early('sa-theme=darkness; xsa-theme=dark', storage()) === null, 'head script: unknown value ignored');
 }
 
 /* =====================================================================================================

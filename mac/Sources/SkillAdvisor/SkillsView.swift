@@ -195,7 +195,7 @@ struct SkillDetail: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
-                if p.files.count > 8 { Small("Et \((p.files.count - 8).of("autre fichier", "autres fichiers")).") }
+                if p.files.count > 8 { Small(tr("Et \((p.files.count - 8).of("autre fichier", "autres fichiers")).")) }
                 HStack { Small(tr("Nouvelle version")); Spacer(); if let v = p.scan?.verdict.flatMap(Verdict.init) { Tag(v.text, v.tone) } }
                 if p.isRisky, let f = p.scan?.findings { FindingList(f) }
                 if forcing {
@@ -233,7 +233,7 @@ private struct FaultLine: View {
             } else {
                 Flow(spacing: 8) {
                     ForEach(point.actions.filter { $0 != .disable && $0 != .uninstall }, id: \.self) { action in
-                        Button(action.label) { if action == .keepCopy || action == .keepRisk { go(action) } else { asking = action } }.buttonStyle(Pill(quiet: action != point.actions.first))
+                        Button(action.label) { if action.needsConfirmation { asking = action } else { go(action) } }.buttonStyle(Pill(quiet: action != point.actions.first))
                     }
                 }
             }

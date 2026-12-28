@@ -357,7 +357,7 @@ export default {
   'Type de serveur inconnu.': 'Unknown server type.',
   'Serveur absent du catalogue.': 'Server not in the catalog.',
   'Les commentaires des réglages de {0} n’ont pas pu être gardés : le fichier a été réécrit.': 'The comments in the settings of {0} could not be kept: the file was rewritten.',
-  'Variables à définir avant le premier lancement : {0}. Elles sont écrites comme références (${NOM}) dans les réglages.': 'Variables to set before the first run: {0}. They are written as references (${NOM}) in the settings.',
+  'Variables à définir avant le premier lancement : {0}. Elles sont écrites comme références (${NOM}) dans les réglages.': 'Variables to set before the first run: {0}. They are written as references (${NAME}) in the settings.',
   'Serveurs MCP : {0}': 'MCP servers: {0}',
   'Agent MCP inconnu.': 'Unknown MCP agent.',
   '{0} n’a pas de réglages MCP de projet.': '{0} has no project MCP settings.',

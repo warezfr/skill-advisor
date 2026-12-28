@@ -182,7 +182,7 @@
   function chips(s) {
     var list = Object.keys(s.ag || {}).map(function (a) {
       var es = s.ag[a] || [], on = es.some(function (e) { return e.on; }), stash = es.some(function (e) { return e.stash; });
-      var state = on ? 'actif' : stash ? T('désactivé') : T('désactivé dans ses réglages');
+      var state = on ? T('actif') : stash ? T('désactivé') : T('désactivé dans ses réglages');
       return { name: agentName(a), state: state, on: on };
     }).sort(function (x, y) { return byName(x.name, y.name); });
     return '<ul class="mc-ag" aria-label="' + T('Agents qui ont ce serveur') + '">' + list.map(function (c) {

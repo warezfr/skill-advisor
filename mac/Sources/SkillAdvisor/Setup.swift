@@ -55,7 +55,8 @@ extension AppModel {
     func lookAround() {
         guard let wizard else { return }
         wizard.spot = Self.spot()
-        volumes = Volume.mounted()
+        // À part : un disque lent ne retarde pas la vérification des outils.
+        Task { await readVolumes() }
         Task {
             if case .missing = wizard.node { wizard.node = .looking }
             do {
@@ -168,6 +169,15 @@ extension AppModel {
 extension AppModel {
     var locations: [Location] { Location.list(volumes: volumes, known: known, home: Keep.home ?? NSHomeDirectory(), denied: state.denied) }
 
+    /// Hors du fil principal : un partage réseau muet ne fige pas la fenêtre.
+    /// Une seule lecture à la fois : les suivants attendent la même, un partage muet ne bloque qu'un fil.
+    func readVolumes() async {
+        let read = volumeRead ?? Task.detached { Volume.mounted() }
+        volumeRead = read
+        volumes = await read.value
+        if volumeRead == read { volumeRead = nil }
+    }
+
     /// Vraie lecture du lieu, demandée par un clic : c'est elle qui fait apparaître la question de macOS.
     @discardableResult
     func verify(_ path: String) async -> Access? {
@@ -176,7 +186,7 @@ extension AppModel {
         defer { checking.remove(path) }
         do {
             let access = try await read { try await $0.access(path) }
-            volumes = Volume.mounted()
+            await readVolumes()
             let network = volumes.first { $0.path == path }?.network ?? known.first { $0.path == path }?.network ?? false
             known = known.filter { $0.path != path } + [Known(path: path, access: access, network: network, at: .now)]
             if access == .ok { awaited.remove(path) }
@@ -212,10 +222,10 @@ extension AppModel {
 
     /// Retour sur l'application : seulement les lieux pour lesquels la personne est partie dans Réglages.
     func comeBack() {
-        volumes = Volume.mounted()
-        if wizard?.step == .needs, wizard?.working == nil { lookAround() }
-        guard !awaited.isEmpty else { return }
         Task {
+            await readVolumes()
+            if wizard?.step == .needs, wizard?.working == nil { lookAround() }
+            guard !awaited.isEmpty else { return }
             var opened = false
             for path in awaited { if await verify(path) == .ok { opened = true } }
             if opened, wizard == nil { refresh() }

@@ -122,7 +122,7 @@
     return '<li class="cf-ag cf-shared">' + sw(sharedOn(), T('Installer dans le dossier partagé'), 'data-cf-shared', false) +
       '<p class="cf-ag-n">' + T('Dossier partagé') + '</p>' +
       '<p class="cf-ag-p mono mut">' + SA.esc(sharedDir()) + '</p>' +
-      '<p class="cf-ag-r sub">' + T('Lu par {0}', SA.esc(names(list))) + (list.length > 1 ? ' ' + T(': ils le lisent ensemble.') : '.') + '</p></li>';
+      '<p class="cf-ag-r sub">' + T('Lu par {0}', SA.esc(names(list))) + (list.length > 1 ? T(' : ils le lisent ensemble.') : '.') + '</p></li>';
   }
   function agentRow(a) {
     var on = !!SA.state.agents[a.id], off = !usable(a), dir = agentDir(a);

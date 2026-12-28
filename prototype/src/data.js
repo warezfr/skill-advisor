@@ -19,14 +19,14 @@
     site: {
       title: 'Créer un site',
       short: 'Site',
-      hint: 'Vitrine, boutique, blog ou page d’atterrissage.',
+      hint: 'Vitrine, boutique, blog ou landing page.',
       tag: 'site',
       qs: [
         { id: 'type', q: 'Quel type de site ?', opts: [
           ['vitrine', 'Site vitrine'],
           ['boutique', 'Boutique en ligne'],
           ['blog', 'Blog'],
-          ['landing', 'Page d’atterrissage'],
+          ['landing', 'Landing page'],
           ['webapp', 'Application web']
         ] },
         { id: 'tech', q: 'Avec quelle technologie ?', opts: [

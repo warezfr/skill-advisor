@@ -6,7 +6,7 @@
 
 **English** · [Français](README.fr.md) · [Español](README.es.md) · [العربية](README.ar.md)
 
-![Version 1.3.1](https://img.shields.io/badge/version-1.3.1-2563eb)
+![Version 1.4.0](https://img.shields.io/badge/version-1.4.0-2563eb)
 ![License: MIT](https://img.shields.io/badge/license-MIT-2563eb)
 ![Node.js 22.20+](https://img.shields.io/badge/node-22.20%2B-16a34a)
 ![Tested by CI on macOS, Ubuntu, Windows](https://img.shields.io/badge/tested-macOS%20%C2%B7%20Ubuntu%20%C2%B7%20Windows-64748b)
@@ -27,7 +27,7 @@ An Agent Skill is a folder with a `SKILL.md` file that teaches an AI agent how t
 2. **Can I trust this skill?** Each skill has a score out of 100. Skill Advisor downloads it and runs a static security check before it writes anything to your disk.
 3. **What is installed on my machine?** One screen shows every skill, in every agent, with updates, warnings and backups.
 
-The interface is in French. This guide gives the English meaning of each screen name.
+The interface is in English and in French. It follows the language of your browser or of your Mac: French when it is in French, English otherwise. To change it, use the EN / FR button at the bottom of the menu, or Settings in the Mac application.
 
 ## Quick start
 
@@ -79,7 +79,7 @@ Pass them after `npm start --`, for example `npm start -- --port 4317`.
 | `--project <folder>` | Use this folder as the project folder. |
 | `--home <folder>` | For tests only: use this folder as the home folder. |
 | `--version` | Print the version, then stop. |
-| `--help` | Print the help, in French, then stop. |
+| `--help` | Print the help, then stop. `SA_LANG=en` or `SA_LANG=fr` chooses the language of the terminal messages. |
 
 ### By hand
 
@@ -121,13 +121,13 @@ All screenshots show the real application on a test machine with four agents: Cl
 
 ### 1. My machine
 
-"Ma machine" counts your skills and agents, the updates, the skills to review and the context they cost. The list below says what needs your attention first. Each point offers actions, such as disable, uninstall, repair a link or keep your version. When a newer version of Skill Advisor is published, a banner says so and gives the steps to update. Nothing is installed without you.
+"My machine" counts your skills and agents, the updates, the skills to review and the context they cost. The list below says what needs your attention first. Each point offers actions, such as disable, uninstall, repair a link or keep your version. When a newer version of Skill Advisor is published, a banner says so and gives the steps to update. Nothing is installed without you.
 
 ![My machine](docs/assets/screenshots/01-ma-machine.png)
 
 ### 2. Advice: a goal, then a few questions
 
-"Conseil" (Advice) offers 17 goals: a website, an application, data analysis, a backend, tests, security, documents and more. Then it asks a few short questions about your project. The panel on the right keeps your answers. You can also search 112 scenarios, such as a landing page or a macOS app.
+"Advice" offers 17 goals: a website, an application, data analysis, a backend, tests, security, documents and more. Then it asks a few short questions about your project. The panel on the right keeps your answers. You can also search 112 scenarios, such as a landing page or a macOS app.
 
 | Goal | Questions |
 |---|---|
@@ -135,38 +135,38 @@ All screenshots show the real application on a test machine with four agents: Cl
 
 ### 3. Ranked recommendations
 
-The skills that match your answers, ranked by score. Each card says why it fits and shows any warning. The best ones are ticked for you. "Voir le détail" (See the detail) explains the score: popularity 40, reputation of the source 25, freshness 15, security 20.
+The skills made for your project come first, ranked by your answers, then by score. The others follow under "Other options", each with the reason: another technology, another subject, or a copy of a skill already proposed. Each card says why it fits and shows any warning. The best ones of the first list are ticked for you; nothing in "Other options" is. "See details" explains the score: popularity 40, reputation of the source 25, freshness 15, security 20.
 
 ![Recommendations](docs/assets/screenshots/04-recommandations.png)
 
 ### 4. Check before writing
 
-"Vérifiez avant d'écrire" (Check before writing) lists what will be created, in which folders, for all projects or for one project. When you confirm, Skill Advisor downloads each skill into a temporary folder and runs the security check first.
+"Check before writing" lists what will be created, in which folders, for all projects or for one project. When you confirm, Skill Advisor downloads each skill into a temporary folder and runs the security check first.
 
-- **Held skill.** A skill with a high-risk pattern is held: nothing is written for it until you choose "Installer malgré l'avertissement" (Install despite the warning).
+- **Held skill.** A skill with a high-risk pattern is held: nothing is written for it until you choose "Install despite the warning".
 - **Conflict.** When a skill of the same name is already there, copied by hand or from another source, nothing is written. You choose to keep it, or to replace it: Skill Advisor then makes a backup first.
-- **Shared folder.** "Dossier partagé" (Shared folder) is `~/.agents/skills`. Several agents read it, for example Cursor, Gemini CLI and Codex. The screen names the readers found on your machine. A skill placed there reaches all of them, and each other chosen agent gets a link to it. Without the shared folder, each chosen agent gets its own copy.
+- **Shared folder.** "Shared folder" is `~/.agents/skills`. Several agents read it, for example Cursor, Gemini CLI and Codex. The screen names the readers found on your machine. A skill placed there reaches all of them, and each other chosen agent gets a link to it. Without the shared folder, each chosen agent gets its own copy.
 
 ![Check before writing](docs/assets/screenshots/05-installation.png)
 
 ### 5. My skills
 
-"Mes skills" (My skills) lists every skill with its agents, its state, its check result and its cost in context. The detail panel shows the score and the warnings.
+"My skills" lists every skill with its agents, its state, its check result and its cost in context. The detail panel shows the score and the warnings.
 
-- **Update.** "Rechercher les mises à jour" (Check for updates) asks the source of each skill. For a skill with an update, "Ce qui change" (What changes) lists the added, removed and changed files and the check of the new version. An update with a high-risk pattern is held until you force it. After an update, the same agents see the skill: no agent gains it.
+- **Update.** "Check for updates" asks the source of each skill. For a skill with an update, "What changes" lists the added, removed and changed files and the check of the new version. An update with a high-risk pattern is held until you force it. After an update, the same agents see the skill: no agent gains it.
 - **Disable and enable.** The switch moves the skill to `~/.skill-advisor/disabled` and back. The agent no longer loads it.
-- **Uninstall.** The confirmation offers "Garder une sauvegarde" (Keep a backup), ticked by default.
+- **Uninstall.** The confirmation offers "Keep a backup", ticked by default.
 
 ![My skills with the detail panel](docs/assets/screenshots/06-mes-skills.png)
 
 ### 6. Backups
 
-"Sauvegardes" (Backups) keeps copies of skills as they were, with their agents and their check result, in `~/.skill-advisor/backups`.
+"Backups" keeps copies of skills as they were, with their agents and their check result, in `~/.skill-advisor/backups`.
 
-- **On demand.** Select skills in "Mes skills" and choose "Sauvegarder" (Back up). Add a label of 80 characters and a note of 500 characters at most.
+- **On demand.** Select skills in "My skills" and choose "Back up". Add a label of 80 characters and a note of 500 characters at most.
 - **Restore.** Each copy goes back where it came from. When something already sits there, nothing is written.
 - **Export and import.** Export a backup as one `.tar.gz` file. On another machine, import it: every skill is checked again and stored as a new backup. Nothing is installed yet.
-- **Apply to other agents.** Copy the skills of a backup to any known agent or to an agent you added by hand. A skill that is already there with the same content is skipped. For a different version you choose "Passer" (Skip) or "Remplacer" (Replace): Replace backs up the present version first.
+- **Apply to other agents.** Copy the skills of a backup to any known agent or to an agent you added by hand. A skill that is already there with the same content is skipped. For a different version you choose "Skip" or "Replace": Replace backs up the present version first.
 - **MCP copies.** Before writing an agent's MCP settings, a private copy of the file, keys included, is kept in `~/.skill-advisor/mcp-copies` (the last 40). To erase a removed key, delete these copies by hand.
 
 | Backups | Apply to other agents |
@@ -181,7 +181,7 @@ Skill Advisor knows 78 agents and finds the ones installed on your machine. Choo
 
 ### 8. MCP servers and plugins
 
-"Serveurs MCP" (MCP servers) reads the servers in the settings of your agents. You can edit, disable, copy or remove them. Values recognised as secrets are masked on screen. "Plugins" shows what each plugin brings, and the hooks that run commands on their own. Each screen also has a rated catalogue.
+"MCP servers" reads the servers in the settings of your agents. You can edit, disable, copy or remove them. Values recognised as secrets are masked on screen. "Plugins" shows what each plugin brings, and the hooks that run commands on their own. Each screen also has a rated catalogue.
 
 | MCP servers | Plugins |
 |---|---|
@@ -189,7 +189,7 @@ Skill Advisor knows 78 agents and finds the ones installed on your machine. Choo
 
 ### 9. Search, in light or dark
 
-"Recherche" (Search) looks among 1,674 skills, with filters by project type, installs and warnings. The screen shows the date and the source of the base: "Base du 24/12/2026 · copie fournie" means the copy shipped with the application, used when the base of the day cannot be read. The moon button switches to the dark theme.
+"Search" looks among 1,674 skills, with filters by project type, installs and warnings. The screen shows the date and the source of the base: "Database of 2026-12-24 · bundled copy" means the copy shipped with the application, used when the base of the day cannot be read. The moon button switches to the dark theme.
 
 | Search | Dark theme |
 |---|---|
@@ -197,13 +197,13 @@ Skill Advisor knows 78 agents and finds the ones installed on your machine. Choo
 
 ## The project folder
 
-By default, Skill Advisor installs for all your projects. To install for one project only, give the project folder: start with `npm start -- --project <folder>`, or type it in the field "Dossier du projet" (Project folder) on the installation screen or on the Agents screen. The skills of that project then appear in "Mes skills". Manage them from the project folder: the actions of the application change skills installed for all projects only.
+By default, Skill Advisor installs for all your projects. To install for one project only, give the project folder: start with `npm start -- --project <folder>`, or type it in the field "Project folder" on the installation screen or on the Agents screen. The skills of that project then appear in "My skills". Manage them from the project folder: the actions of the application change skills installed for all projects only.
 
 ## Safety and privacy
 
 - The application listens on `127.0.0.1` only. Other machines cannot reach it.
-- At each start it prints a one-time address. The address works once, within 10 minutes. The browser tab that opened it keeps the session, and a reload of that tab still works. Another tab shows "Session expirée" (Session expired): stop the application with Ctrl+C and run `npm start` again. Do not share that address.
-- No cookie. Your settings stay in `~/.skill-advisor`, readable by you only on macOS and Linux.
+- At each start it prints a one-time address. The address works once, within 10 minutes. The browser tab that opened it keeps the session, and a reload of that tab still works. Another tab shows "Session expired": stop the application with Ctrl+C and run `npm start` again. Do not share that address.
+- No tracking cookie: one cookie on your machine keeps your language, another your theme, and nothing else. Your settings stay in `~/.skill-advisor`, readable by you only on macOS and Linux.
 - Nothing about you is sent anywhere. The application goes online only to download the skills you install and check their updates, from their source (GitHub for almost every skill), to read the public base of the day on GitHub, at most once every 20 hours, and to ask GitHub for the number of the latest version of Skill Advisor, at most once an hour. The page loads its fonts from Google Fonts. The telemetry of the `skills` tool is off.
 
 ## The security check
@@ -218,10 +218,10 @@ node tools/skill-scan.mjs examples/skills
 
 | Verdict | In the interface | Meaning |
 |---|---|---|
-| `vert` (green) | Aucun motif connu (No known pattern) | No known pattern found. |
-| `vert-remarques` (green with notes) | Remarques (Notes) | Low-severity findings only. |
-| `orange` | À regarder (To review) | At least one medium-severity finding. |
-| `rouge` (red) | Motif à risque (Risky pattern) | A high-severity finding, or credential files together with data sent outside. |
+| `vert` (green) | No known pattern | No known pattern found. |
+| `vert-remarques` (green with notes) | Remarks | Low-severity findings only. |
+| `orange` | To look at | At least one medium-severity finding. |
+| `rouge` (red) | Risk pattern | A high-severity finding, or credential files together with data sent outside. |
 
 The 11 rules look for: download-and-run commands, hidden code, prompt injection, invisible text, credential files, data sent outside, privileged or destructive commands, suspicious addresses, scripts that call the network, requests to install programs, and `.env` files or API keys.
 

@@ -1,20 +1,44 @@
 import Foundation
+import os
 import Testing
 @testable import SkillAdvisorKit
 
 /// Vrai moteur, vrais fichiers, dossier personnel jetable créé par Tests/fixture.mjs. Aucun réseau.
 let mac = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
+/// Node des essais : celui de SA_TEST_NODE (intégration continue), sinon celui que l'application trouverait.
+func testNode() async throws -> URL {
+    let asked = ProcessInfo.processInfo.environment["SA_TEST_NODE"].map { URL(filePath: $0) }
+    let node = try await NodeFinder.find(bundled: asked)
+    if let asked { try #require(node == asked, "SA_TEST_NODE n’est pas utilisable : \(asked.path)") }
+    return node
+}
+
+/// Attend qu'un état soit atteint, avec une limite de temps. Rend `false` si elle est dépassée.
+func waitUntil(_ limit: Duration = .seconds(20), isolation: isolated (any Actor)? = #isolation, _ done: () async throws -> Bool) async throws -> Bool {
+    let end = ContinuousClock.now + limit
+    while try await !done() {
+        if ContinuousClock.now >= end { return false }
+        try await Task.sleep(for: .milliseconds(50))
+    }
+    return true
+}
+
 func fixture(_ args: String...) async throws -> String {
-    let node = try await NodeFinder.find(bundled: nil)
-    let p = Process(), out = Pipe()
-    p.executableURL = node
+    let p = Process(), out = Pipe(), err = Pipe()
+    p.executableURL = try await testNode()
     p.arguments = [mac.appending(path: "Tests/fixture.mjs").path] + args
     p.standardOutput = out
+    p.standardError = err
     try p.run()
+    // Un script bloqué est arrêté : ses tuyaux se ferment et la lecture se termine.
+    let watchdog = DispatchWorkItem { p.terminate() }
+    DispatchQueue.global().asyncAfter(deadline: .now() + 90, execute: watchdog)
+    defer { watchdog.cancel() }
     let data = out.fileHandleForReading.readDataToEndOfFile()
+    let trouble = String(decoding: err.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
     p.waitUntilExit()
-    #expect(p.terminationStatus == 0)
+    try #require(p.terminationStatus == 0, "fixture.mjs a échoué : \(trouble)")
     return String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
 }
 
@@ -23,7 +47,7 @@ func withEngine(_ args: String..., isolation: isolated (any Actor)? = #isolation
     // Garde-fou : jamais le vrai dossier personnel.
     try #require(home.contains("/sa-test-") && home != NSHomeDirectory())
     let engine = Engine()
-    let setup = EngineSetup(node: try await NodeFinder.find(bundled: nil), root: mac.deletingLastPathComponent(), guardian: mac.appending(path: "Support/parent-watch.mjs"), home: home, extra: ["SA_CATALOG_DATA": "off", "SA_PLUGIN_CLI": "off"])
+    let setup = EngineSetup(node: try await testNode(), root: mac.deletingLastPathComponent(), guardian: mac.appending(path: "Support/parent-watch.mjs"), home: home, extra: ["SA_CATALOG_DATA": "off", "SA_PLUGIN_CLI": "off"])
     do {
         let client = try await engine.start(setup) {}
         try await body(client, home)
@@ -45,7 +69,7 @@ struct EngineTests {
             try await client.checkUpdates()
             // Le moteur enregistre le résultat juste après sa réponse.
             var s = try await client.state()
-            for _ in 0..<20 where !s.mine.contains(where: \.hasUpdate) { try await Task.sleep(for: .milliseconds(100)); s = try await client.state() }
+            #expect(try await waitUntil { s = try await client.state(); return s.mine.contains(where: \.hasUpdate) })
             #expect(s.points().map(\.kind) == [.risk, .link, .copy, .updates])
 
             func row(_ name: String) throws -> Row { try #require(s.mine.first { $0.name == name }) }
@@ -168,16 +192,19 @@ struct EngineTests {
     func diesWithParent() async throws {
         let home = try await fixture("--empty")
         let p = Process(), life = Pipe(), out = Pipe()
-        p.executableURL = try await NodeFinder.find(bundled: nil)
+        p.executableURL = try await testNode()
         p.arguments = ["--import", mac.appending(path: "Support/parent-watch.mjs").absoluteString, mac.deletingLastPathComponent().appending(path: "app/server.mjs").path, "--no-open", "--home", home]
         p.environment = ProcessInfo.processInfo.environment.merging(["SA_CATALOG_DATA": "off", "SA_PLUGIN_CLI": "off"]) { $1 }
         p.standardInput = life
         p.standardOutput = out
         try p.run()
-        #expect(!out.fileHandleForReading.availableData.isEmpty)
+        let spoke = OSAllocatedUnfairLock(initialState: false)
+        out.fileHandleForReading.readabilityHandler = { handle in
+            if handle.availableData.isEmpty { handle.readabilityHandler = nil } else { spoke.withLock { $0 = true } }
+        }
+        #expect(try await waitUntil { spoke.withLock { $0 } }, "le moteur n’a rien dit")
         try life.fileHandleForWriting.close()
-        for _ in 0..<50 where p.isRunning { try await Task.sleep(for: .milliseconds(100)) }
-        #expect(!p.isRunning)
+        #expect(try await waitUntil { !p.isRunning }, "le moteur tourne encore")
         if p.isRunning { p.terminate() }
         _ = try await fixture("--remove", home)
     }
