@@ -14,7 +14,7 @@
 
   /* catalogue:début (écrit par prototype/tools/make-scenarios.mjs, ne pas modifier à la main) */
   var CATALOG = [
-    ["page-web","Sites et pages","Page web simple","site",["nextlevelbuilder/ui-ux-pro-max-skill/ui-ux-pro-max","vercel-labs/agent-skills/web-design-guidelines","emilkowalski/skills/apple-design","wshobson/agents/web-component-design","github/awesome-copilot/web-design-reviewer"]],
+    ["page-web","Sites et pages","Page web simple","site",["nextlevelbuilder/ui-ux-pro-max-skill/ui-ux-pro-max","vercel-labs/agent-skills/web-design-guidelines","emilkowalski/skills/apple-design","github/awesome-copilot/web-design-reviewer"]],
     ["landing-page","Sites et pages","Landing page","site",["anthropics/skills/frontend-design","coreyhaines31/marketingskills/copywriting","coreyhaines31/marketingskills/cro"]],
     ["site-vitrine","Sites et pages","Site vitrine d’entreprise","site",["anthropics/skills/frontend-design","vercel-labs/agent-skills/web-design-guidelines"]],
     ["portfolio","Sites et pages","Portfolio","site",["anthropics/skills/frontend-design","mengto/skills/editorial-portfolio-chapters","mengto/skills/build-awwwards-quality-sites","juliobsz/skills/awwwards","juliobsz/skills/jury","motionsites-ai/claude-skill/motionsites-web-builder"]],
@@ -67,15 +67,15 @@
     ["back-go","Serveur et API","Service Go","backend",["samber/cc-skills-golang/golang-code-style","samber/cc-skills-golang/golang-testing","samber/cc-skills-golang/golang-error-handling","samber/cc-skills-golang/golang-design-patterns","samber/cc-skills-golang/golang-concurrency"]],
     ["back-rust","Serveur et API","Service Rust","backend",["affaan-m/ecc/rust-testing","affaan-m/ecc/rust-patterns","wshobson/agents/rust-async-patterns","apollographql/skills/rust-best-practices","jeffallan/claude-skills/rust-engineer","leonardomso/rust-skills/rust-skills"]],
     ["back-rails","Serveur et API","Application Ruby on Rails","backend",["affaan-m/ecc/rails-patterns","affaan-m/ecc/rails-security","midudev/autoskills/ruby-on-rails-best-practices","mindrally/skills/ruby-rails","pproenca/dot-skills/rails-hotwire"]],
-    ["microservices","Serveur et API","Microservices et événements","backend",["wshobson/agents/microservices-patterns","wshobson/agents/saga-orchestration","tech-leads-club/agent-skills/nestjs-modular-monolith","rohitg00/awesome-claude-code-toolkit/microservices-design","zxkane/aws-skills/aws-serverless-eda"]],
+    ["microservices","Serveur et API","Microservices et événements","backend",["wshobson/agents/microservices-patterns","wshobson/agents/saga-orchestration","rohitg00/awesome-claude-code-toolkit/microservices-design","zxkane/aws-skills/aws-serverless-eda"]],
     ["webhooks","Serveur et API","Intégrations et webhooks","backend",["jezweb/claude-skills/stripe-payments","aj-geddes/useful-ai-prompts/webhook-integration"]],
     ["base-postgres","Données","Base Postgres ou Supabase","database",["supabase/agent-skills/supabase-postgres-best-practices","prisma/skills/prisma-postgres-setup","neondatabase/agent-skills/neon-postgres","supabase/agent-skills/supabase","prisma/skills/prisma-postgres-upgrade"]],
     ["base-nosql","Données","Base MongoDB ou Redis","database",["mongodb/agent-skills/mongodb-connection","mongodb/agent-skills/mongodb-query-optimizer","mongodb/agent-skills/mongodb-search-and-ai","redis/agent-skills/redis-core"]],
-    ["migration-base","Données","Migration de base de données","database",["affaan-m/ecc/database-migrations","wshobson/agents/database-migration","prisma/skills/prisma-postgres-upgrade"]],
+    ["migration-base","Données","Migration de base de données","database",["affaan-m/ecc/database-migrations","wshobson/agents/database-migration"]],
     ["analyse-donnees","Données","Analyse de données","data",["jeffallan/claude-skills/pandas-pro","davila7/claude-code-templates/senior-data-scientist","mindrally/skills/data-analysis-jupyter","mindrally/skills/pandas-best-practices","mindrally/skills/data-analyst"]],
     ["rapport-tableur","Données","Rapport ou tableur","documents",["anthropics/skills/xlsx","wshobson/agents/startup-financial-modeling","claude-office-skills/skills/xlsx-manipulation","claude-office-skills/skills/financial-modeling"]],
     ["dataviz","Données","Graphiques et visualisation","data",["openai/plugins/d3-data-visualization","community-access/accessibility-agents/data-visualization-accessibility","lyndonkl/claude/d3-visualization","calesthio/generative-media-skills/d3-animated-data-visualization","ntcoding/claude-skillz/data-visualization"]],
-    ["pipeline-data","Données","Pipeline de données (ETL)","data",["wshobson/agents/airflow-dag-patterns","wshobson/agents/dbt-transformation-patterns","davila7/claude-code-templates/senior-data-engineer","alirezarezvani/claude-skills/senior-data-engineer","astronomer/agents/authoring-dags","astronomer/agents/testing-dags"]],
+    ["pipeline-data","Données","Pipeline de données (ETL)","data",["wshobson/agents/airflow-dag-patterns","wshobson/agents/dbt-transformation-patterns","davila7/claude-code-templates/senior-data-engineer","astronomer/agents/authoring-dags","astronomer/agents/testing-dags"]],
     ["scraping","Données","Collecte de pages web","data",["firecrawl/cli/firecrawl-scrape","firecrawl/skills/firecrawl-build-scrape","apify/agent-skills/apify-ultimate-scraper","firecrawl/skills/firecrawl-scrape","parcadei/continuous-claude-v3/firecrawl-scrape"]],
     ["modele-ml","Données","Modèle d’apprentissage","data",["midudev/autoskills/machine-learning","beita6969/scienceclaw/scikit-learn-ml","ericrisco/rsc-harness/machine-learning","aj-geddes/useful-ai-prompts/ml-model-training"]],
     ["recherche-sci","Données","Recherche scientifique","data",["k-dense-ai/scientific-agent-skills/literature-review","bytedance/deer-flow/academic-paper-review","davila7/claude-code-templates/literature-review","kalarislabs/research-agent-skills/bgpt-paper-search","leonchaox/qinyan-academic-skills/literature-review"]],
@@ -96,7 +96,7 @@
     ["refactoring","Qualité","Refonte de code existant","methode",["wondelai/skills/refactoring-patterns","wondelai/skills/working-with-legacy-code","wondelai/skills/architecture-optimization"]],
     ["audit-securite","Qualité","Audit de sécurité","securite",["addyosmani/agent-skills/security-and-hardening","onewave-ai/claude-skills/code-review-pro"]],
     ["rgpd","Qualité","Conformité et RGPD","securite",["github/awesome-copilot/gdpr-compliant","wshobson/agents/gdpr-data-handling","alirezarezvani/claude-skills/gdpr-dsgvo-expert","davila7/claude-code-templates/gdpr-dsgvo-expert","phuryn/pm-skills/privacy-policy"]],
-    ["docker","Mise en ligne","Docker et conteneurs","devops",["affaan-m/ecc/docker-patterns","github/awesome-copilot/multi-stage-dockerfile","github/awesome-copilot/containerize-aspnetcore","docker/skills/docker-compose-patterns"]],
+    ["docker","Mise en ligne","Docker et conteneurs","devops",["affaan-m/ecc/docker-patterns","github/awesome-copilot/multi-stage-dockerfile","docker/skills/docker-compose-patterns"]],
     ["kubernetes","Mise en ligne","Kubernetes","devops",["affaan-m/ecc/kubernetes-patterns","wshobson/agents/gitops-workflow","aws/agent-toolkit-for-aws/aws-containers","wshobson/agents/helm-chart-scaffolding"]],
     ["ci-cd","Mise en ligne","Intégration continue","devops",["github/awesome-copilot/create-github-action-workflow-specification","wshobson/agents/github-actions-templates"]],
     ["infra-code","Mise en ligne","Infrastructure en code","devops",["wshobson/agents/terraform-module-library","hashicorp/agent-skills/terraform-style-guide","hashicorp/agent-skills/terraform-test","hashicorp/agent-skills/terraform-stacks","hashicorp/agent-skills/terraform-search-import"]],
@@ -122,7 +122,7 @@
     ["embarque-iot","Domaines spécialisés","Embarqué et objets connectés","backend",["alirezarezvani/claude-skills/embedded-iot-mentor","actionbook/rust-skills/domain-embedded","magnus919/agent-skills/esp32-development","travisjneuman/.claude/embedded-iot"]],
     ["domotique","Domaines spécialisés","Domotique","backend",["aahl/skills/mcp-hass","sammcj/agentic-coding/home-assistant","claude-office-skills/skills/home-assistant-automation"]],
     ["automatisation","Domaines spécialisés","Automatisation de tâches","methode",["davila7/claude-code-templates/workflow-automation","proffesor-for-testing/agentic-qe/n8n-workflow-testing-fundamentals","sundial-org/awesome-openclaw-skills/n8n-workflow-automation"]],
-    ["cahier-charges","Méthode","Cahier des charges et plan","methode",["bmad-code-org/bmad-method/bmad-brainstorming","anthropics/knowledge-work-plugins/product-brainstorming","sickn33/agentic-awesome-skills/brainstorming","nexu-io/open-design/brainstorming","snarktank/ralph/prd","asyrafhussin/agent-skills/prd-writing"]],
+    ["cahier-charges","Méthode","Cahier des charges et plan","methode",["mattpocock/skills/to-spec","bmad-code-org/bmad-method/bmad-brainstorming","anthropics/knowledge-work-plugins/product-brainstorming","sickn33/agentic-awesome-skills/brainstorming","nexu-io/open-design/brainstorming","snarktank/ralph/prd","asyrafhussin/agent-skills/prd-writing"]],
     ["git-equipe","Méthode","Git et travail d’équipe","methode",["addyosmani/agent-skills/git-workflow-and-versioning","github/awesome-copilot/git-commit"]],
     ["documentation","Méthode","Documentation d’un projet","methode",["anthropics/skills/doc-coauthoring","mattpocock/skills/perfect-docs","anthropics/knowledge-work-plugins/documentation"]],
     ["gestion-projet","Méthode","Gestion de projet","methode",["rampstackco/claude-skills/integration-orchestrator","seb1n/awesome-ai-agent-skills/project-management"]]
@@ -130,17 +130,17 @@
   /* catalogue:fin */
 
   var HAND = {
-    'page-web': ['Une page en HTML et CSS, sans framework.', 'vitrine html nsp design', '=web-design|=html', 'page web|web page|simple page|page html|une page|one page|page statique|site internet|formulaire|formulaire de contact|sondage|questionnaire|quiz'],
-    'landing-page': ['Une page unique pour présenter une offre et faire agir le visiteur.', 'landing nsp nsp design,contenu', '=landing|=cro|conversion', 'landing page|lp|page d’atterrissage|page de vente|page produit|one pager|squeeze page'],
-    'site-vitrine': ['Quelques pages pour présenter une entreprise, un commerce ou un artisan.', 'vitrine nsp nsp design', '=frontend-design', 'site vitrine|site d’entreprise|site de resto|site restaurant|site artisan|business website|corporate site|site pro|site internet|site web|site d’association'],
-    'portfolio': ['Montrer vos réalisations avec une mise en page soignée.', 'vitrine nsp nsp design', 'portfolio|awwwards', 'portfolio|book|cv en ligne|site personnel|personal website|showcase|resume builder|cv'],
+    'page-web': ['Une page en HTML et CSS, sans framework.', 'vitrine html nsp design', '=web-design|=html|=frontend-design|=design-taste-frontend|=ui-ux-pro-max', 'page web|web page|simple page|page html|une page|one page|page statique|site internet|formulaire|formulaire de contact|sondage|questionnaire|quiz'],
+    'landing-page': ['Une page unique pour présenter une offre et faire agir le visiteur.', 'landing nsp nsp design,contenu', '=landing|=cro|conversion|=frontend-design|=design-taste-frontend|=ui-ux-pro-max', 'landing page|lp|page d’atterrissage|page de vente|page produit|one pager|squeeze page'],
+    'site-vitrine': ['Quelques pages pour présenter une entreprise, un commerce ou un artisan.', 'vitrine nsp nsp design', '=frontend-design|=design-taste-frontend|=ui-ux-pro-max', 'site vitrine|site d’entreprise|site de resto|site restaurant|site artisan|business website|corporate site|site pro|site internet|site web|site d’association'],
+    'portfolio': ['Montrer vos réalisations avec une mise en page soignée.', 'vitrine nsp nsp design', 'portfolio|awwwards|=frontend-design|=design-taste-frontend|=ui-ux-pro-max', 'portfolio|book|cv en ligne|site personnel|personal website|showcase|resume builder|cv'],
     'blog': ['Publier des articles et les faire trouver.', 'blog nsp nsp contenu', '=blog', 'blog|magazine|journal en ligne|articles|media en ligne|news site'],
     'site-doc': ['Documenter un produit ou une bibliothèque, avec navigation et recherche.', 'vitrine nsp nsp contenu', 'vitepress|docusaurus|mintlify', 'site de documentation|docs site|documentation site|docusaurus|mintlify|vitepress|centre d’aide'],
-    'site-evenement': ['Annoncer un lancement, une conférence ou une fête, avec inscription.', 'landing nsp nsp design,contenu', '=launch|=event', 'page evenement|event page|launch page|page de lancement|conference|mariage|coming soon|teaser'],
+    'site-evenement': ['Annoncer un lancement, une conférence ou une fête, avec inscription.', 'landing nsp nsp design,contenu', '=launch|=event|=frontend-design|=design-taste-frontend|=ui-ux-pro-max', 'page evenement|event page|launch page|page de lancement|conference|mariage|coming soon|teaser'],
     'wordpress': ['Thèmes, blocs et extensions pour un site WordPress.', 'wordpress nsp nsp', 'wordpress|woocommerce|=wp', 'wordpress|wp|theme wordpress|plugin wordpress|gutenberg|elementor|woocommerce'],
     'webflow-framer': ['Composer ou automatiser un site dans Webflow ou Framer.', 'vitrine nsp nsp design', 'webflow|=framer', 'webflow|framer|no code site|site sans code'],
     'multilingue': ['Traduire un site et gérer les langues, les dates et les formats.', 'webapp nsp nsp contenu', 'i18n|localization|localisation', 'site multilingue|traduction|traduire un site|i18n|internationalisation|localization|plusieurs langues'],
-    'refonte': ['Reprendre le design et l’ergonomie d’un site qui existe.', 'vitrine nsp nsp design', 'redesign|=audit', 'refonte de site|redesign|moderniser un site|refaire mon site|relooking|ui audit'],
+    'refonte': ['Reprendre le design et l’ergonomie d’un site qui existe.', 'vitrine nsp nsp design', 'redesign|=audit|=frontend-design|=design-taste-frontend|=ui-ux-pro-max|=web-design', 'refonte de site|redesign|moderniser un site|refaire mon site|relooking|ui audit'],
 
     'front-react': ['Composants, état et rendu avec React.', 'react nsp nsp', '=react', 'front react|react|reactjs|composants react|spa react|vite react'],
     'front-next': ['Routes, rendu côté serveur et cache avec Next.js.', 'next nsp nsp', 'next.js|nextjs', 'front next|nextjs|next.js|app router|react ssr'],
@@ -245,7 +245,7 @@
     'presentation': ['Créer des diapositives en PowerPoint ou en HTML.', 'pptx create nsp', 'pptx|slides|presentation', 'presentation|powerpoint|diapos|slides|pitch deck|keynote|diaporama|cours|formation|cours en ligne|support de cours|exposé'],
     'document-word': ['Produire et lire des fichiers Word et PDF.', 'pdf create nsp', '=docx|=pdf', 'word|pdf|docx|document|courrier|rapport pdf|contrat|contrat de location|contrat de travail|bail|extraire un pdf|facture|invoice|resumer un pdf|lettre de motivation|cv|devis|attestation'],
 
-    'jeu-2d-3d': ['Un jeu en 2D ou 3D, avec Unity, Godot ou le navigateur.', 'nsp game nsp', '=unity|=godot|game development', 'jeu|jeu video|game|unity|godot|jeu 2d|jeu 3d|game dev|make a game'],
+    'jeu-2d-3d': ['Un jeu en 2D ou 3D, avec Unity, Godot ou le navigateur.', 'nsp game nsp', '=unity|=godot|=game', 'jeu|jeu video|game|unity|godot|jeu 2d|jeu 3d|game dev|make a game'],
     'scene-3d': ['Afficher des objets en 3D dans une page avec Three.js.', 'three scene nsp', 'three.js|threejs|webgl', 'three js|threejs|webgl|scene 3d|3d dans le navigateur|modele 3d web'],
 
     'blockchain': ['Écrire et vérifier des contrats sur une chaîne.', 'nsp nsp nsp', 'solidity|web3|smart contract', 'blockchain|solidity|smart contract|web3|ethereum|crypto|nft'],
@@ -253,7 +253,7 @@
     'domotique': ['Automatiser une maison avec Home Assistant.', 'nsp nsp nsp', 'home assistant|home-assistant', 'domotique|home assistant|maison connectee|smart home|automatiser la maison'],
     'automatisation': ['Enchaîner des tâches répétitives, par exemple avec n8n.', 'nsp nsp', 'n8n|workflow automation|workflow-automation', 'automatisation|automatiser des taches|n8n|zapier|make|workflow|robot de taches'],
 
-    'cahier-charges': ['Clarifier le besoin et écrire le plan avant de coder.', 'plan research', '=prd|brainstorming', 'cahier des charges|specifications|prd|plan de projet|brainstorming|cadrage|idee de projet'],
+    'cahier-charges': ['Clarifier le besoin et écrire le plan avant de coder.', 'plan research', '=prd|brainstorming|=to-spec|=writing-plans', 'cahier des charges|specifications|prd|plan de projet|brainstorming|cadrage|idee de projet'],
     'git-equipe': ['Commits, branches et pull requests à plusieurs.', 'git nsp', '=git|git-workflow|git-commit', 'git|github|travail d’equipe|pull request|branches|commits|gitflow'],
     'documentation': ['Écrire le README, les guides et les décisions d’un projet.', 'docs nsp', 'documentation|doc-coauthoring', 'documentation|readme|guide utilisateur|adr|documenter un projet|docs'],
     'gestion-projet': ['Suivre les tâches et le travail d’une équipe.', 'nsp meeting', 'project management|project-management|=jira', 'gestion de projet|project management|linear|jira|taches|kanban|suivi d’equipe|scrum']

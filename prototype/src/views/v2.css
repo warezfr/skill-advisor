@@ -427,3 +427,5 @@ tr.gs-r.was-held > :first-child::before { opacity: 0; animation: dt-unheld 600ms
 /* Résultats d'un scénario : son nom et le retour aux réponses, au-dessus de la liste. */
 .rs-scen { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 12px 0 0; }
 .rs-few { margin: 12px 0 16px; }
+.rs-other { margin-top: 40px; }
+.rs-other .h2 { margin: 0 0 6px; }

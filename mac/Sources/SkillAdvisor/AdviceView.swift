@@ -205,7 +205,16 @@ private struct PickStep: View {
                 VStack(spacing: 2) {
                     if advice.dropped { note("Vos réponses s’éloignent du scénario de départ : le classement suit maintenant vos réponses.") }
                     if advice.thin { note("Peu de skills fiables sur ce sujet. Les suivants s’en approchent.") }
-                    ForEach(advice.skills) { PickLine(pick: $0, reasons: true, open: $open) }
+                    ForEach(advice.skills.filter { $0.weak == nil }) { PickLine(pick: $0, reasons: true, open: $open) }
+                    let others = advice.skills.filter { $0.weak != nil }
+                    if !others.isEmpty {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Autres pistes").font(.title(15)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+                            Small("Bien notées, mais plus loin de votre projet. Rien n’y est coché d’office.")
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10).padding(.top, 16).padding(.bottom, 6)
+                        ForEach(others) { PickLine(pick: $0, reasons: true, open: $open) }
+                    }
                     if advice.skills.count < advice.total {
                         Button("Afficher plus, \((advice.total - advice.skills.count).grouped) restants") { model.moreAdvice() }.buttonStyle(Pill(quiet: true)).padding(.top, 8)
                     }
@@ -298,8 +307,7 @@ struct PickLine: View {
     private var line: String {
         var parts = [pick.source, pick.installs.grouped + " installations"]
         if reasons {
-            if let why = pick.why, !why.isEmpty { parts.insert("Répond à : " + why.joined(separator: ", "), at: 0) } else if let base = pick.base { parts.insert(base, at: 0) }
-            if let off = pick.off, !off.isEmpty { parts.insert("Plutôt pour : " + off.joined(separator: ", "), at: 0) }
+            if let weak = pick.weak { parts.insert(weak.hasSuffix(".") ? String(weak.dropLast()) : weak, at: 0) } else if let why = pick.why, !why.isEmpty { parts.insert("Répond à : " + why.joined(separator: ", "), at: 0) } else if let base = pick.base { parts.insert(base, at: 0) }
         }
         return parts.joined(separator: " · ")
     }

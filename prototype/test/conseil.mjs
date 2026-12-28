@@ -149,11 +149,13 @@ const stubGo = (SA) => { SA.go = (n) => { SA.wentTo.push(n); return true; }; SA.
       for (const k of good) ok(n.indexOf(k) > -1 && n.indexOf(k) < n.indexOf(r), `1: ${tag}: ${k} comes before ${r}`);
     }
     for (const k of good) ok(l.some((x) => x.it[1] === k && !off(x)), `1: ${tag}: ${k} is not marked as tied to another option`);
-    /* Ordre : tous les « hors sujet » après les autres ; dans chaque groupe, points puis note, puis installations. */
+    /* Ordre : tous les « hors sujet » après les autres ; dans chaque groupe, les autres pistes ensuite, puis points et note, puis installations. */
     const firstOff = l.findIndex(off);
     ok(firstOff === -1 || l.slice(firstOff).every(off), `1: ${tag}: every skill tied to another option comes last`);
     for (let i = 1; i < l.length; i++) {
       if (off(l[i - 1]) !== off(l[i])) continue;
+      ok(!l[i - 1].weak || l[i].weak, `1: ${tag}: ${l[i].id} comes after another lead`);
+      if (!l[i - 1].weak !== !l[i].weak) continue;
       const a0 = l[i - 1], b0 = l[i];
       ok(key(a0) > key(b0) || (key(a0) === key(b0) && a0.it[3] >= b0.it[3]), `1: ${tag}: order broken between ${a0.id} (${key(a0)}) and ${b0.id} (${key(b0)})`);
     }

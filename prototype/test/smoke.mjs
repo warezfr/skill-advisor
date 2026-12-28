@@ -171,12 +171,13 @@ for (const g of goals) {
     if (r.length < 12) fail(`reco/${g} fewer than 12 for ${JSON.stringify(a)}: ${r.length}`);
     if (r.slice(0, 12).filter((x) => x.why.length).length < 6) thin++;
     for (const x of r.slice(0, 12)) if (x.it[6] == null) fail(`reco/${g} proposes an unrated skill: ${x.id}`);
-    // constat 90 : ordre du classement. Les skills d'une autre option à la fin ; sinon points × 12 + note, puis installations.
+    // constat 90 : ordre du classement. Les autres pistes après, les skills d'une autre option à la fin ; sinon points × 12 + note, puis installations.
     for (let i = 1; i < r.length; i++) {
-      const p = r[i - 1], q = r[i], po = p.off.length > 0, qo = q.off.length > 0;
+      const p = r[i - 1], q = r[i], po = p.off.length > 0, qo = q.off.length > 0, pw = !!p.weak, qw = !!q.weak;
       const kp = p.rel * 12 + p.it[6], kq = q.rel * 12 + q.it[6];
       if (po && !qo) { fail(`reco/${g} ${JSON.stringify(a)}: ${q.id} comes after a skill tied to another option`); break; }
-      if (po === qo && (kp < kq || (kp === kq && p.it[3] < q.it[3]))) { fail(`reco/${g} ${JSON.stringify(a)}: order broken between ${p.id} and ${q.id}`); break; }
+      if (pw && !qw) { fail(`reco/${g} ${JSON.stringify(a)}: ${q.id} comes after another lead`); break; }
+      if (po === qo && pw === qw && (kp < kq || (kp === kq && p.it[3] < q.it[3]))) { fail(`reco/${g} ${JSON.stringify(a)}: order broken between ${p.id} and ${q.id}`); break; }
     }
     if (r.slice(0, 3).some((x) => x.off.length)) offTop++;
   }
@@ -195,7 +196,17 @@ for (const g of goals) {
   if (SA.cart.count() !== 3) fail(`resultats/${g} preselects ${SA.cart.count()} skills, expected 3`);
   for (const id of SA.cart.list()) {
     const r = SA.reco.rank(g, fullAnswers(g)).find((x) => x.id === id);
-    if (!r || r.off.length || SA.reco.manual(id)) fail(`resultats/${g} preselects ${id}, tied to another option or not installable`);
+    if (!r || r.weak || SA.reco.manual(id)) fail(`resultats/${g} preselects ${id}, one of the other leads or not installable`);
+  }
+  /* Deux listes : le titre compte les skills du projet, les autres pistes viennent après, une seule fois, à toute longueur de page. */
+  const all = SA.reco.rank(g, fullAnswers(g)), own = all.filter((r) => !r.weak).length;
+  for (const shown of [12, own, own + 12]) {
+    set({ ...common, dbReady: true, recoShown: shown });
+    const h = check(`resultats/${g}/page-${shown}`, V.resultats) || '';
+    const title = ((h.match(/<h1[\s\S]*?<\/h1>/) || [''])[0]).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    if (!title.includes(own + (own > 1 ? ' skills' : ' skill') + ' pour votre projet')) fail(`resultats/${g} title does not count ${own}`);
+    if ((h.match(/class="rs-row/g) || []).length !== Math.min(shown, all.length)) fail(`resultats/${g} shows a wrong number of rows for ${shown}`);
+    if ((h.match(/id="rs-other-t"/g) || []).length !== (Math.min(shown, all.length) > own ? 1 : 0)) fail(`resultats/${g} splits the lists wrongly for ${shown}`);
   }
   if (html && !/Pourquoi pour vous/.test(html)) fail(`resultats/${g} has no "pourquoi pour vous"`);
   set({ ...common, dbReady: true, cart: top(g, 5), recoShown: 36 }); check(`resultats/${g}/plus`, V.resultats);

@@ -205,7 +205,10 @@
   "retirer": [
    "addyosmani/agent-skills/deprecation-and-migration"
   ],
-  "ajouter": []
+  "ajouter": [],
+  "horsSujet": [
+   "prisma/skills/prisma-postgres-upgrade"
+  ]
  },
  "agent-ia": {
   "retirer": [
@@ -272,6 +275,40 @@
   "ajouter": [
    "anthropics/skills/frontend-design",
    "leonxlnx/taste-skill/high-end-visual-design"
+  ]
+ },
+ "pipeline-data": {
+  "retirer": [],
+  "ajouter": [],
+  "horsSujet": [
+   "alirezarezvani/claude-skills/senior-data-engineer"
+  ]
+ },
+ "page-web": {
+  "retirer": [],
+  "ajouter": [],
+  "horsSujet": [
+   "wshobson/agents/web-component-design"
+  ]
+ },
+ "microservices": {
+  "retirer": [],
+  "ajouter": [],
+  "horsSujet": [
+   "tech-leads-club/agent-skills/nestjs-modular-monolith"
+  ]
+ },
+ "docker": {
+  "retirer": [],
+  "ajouter": [],
+  "horsSujet": [
+   "github/awesome-copilot/containerize-aspnetcore"
+  ]
+ },
+ "cahier-charges": {
+  "retirer": [],
+  "ajouter": [
+   "mattpocock/skills/to-spec"
   ]
  }
 }

@@ -3,7 +3,6 @@
   "nextlevelbuilder/ui-ux-pro-max-skill/ui-ux-pro-max",
   "vercel-labs/agent-skills/web-design-guidelines",
   "emilkowalski/skills/apple-design",
-  "wshobson/agents/web-component-design",
   "github/awesome-copilot/web-design-reviewer"
  ],
  "landing-page": [
@@ -323,7 +322,6 @@
  "microservices": [
   "wshobson/agents/microservices-patterns",
   "wshobson/agents/saga-orchestration",
-  "tech-leads-club/agent-skills/nestjs-modular-monolith",
   "rohitg00/awesome-claude-code-toolkit/microservices-design",
   "zxkane/aws-skills/aws-serverless-eda"
  ],
@@ -346,8 +344,7 @@
  ],
  "migration-base": [
   "affaan-m/ecc/database-migrations",
-  "wshobson/agents/database-migration",
-  "prisma/skills/prisma-postgres-upgrade"
+  "wshobson/agents/database-migration"
  ],
  "analyse-donnees": [
   "jeffallan/claude-skills/pandas-pro",
@@ -373,7 +370,6 @@
   "wshobson/agents/airflow-dag-patterns",
   "wshobson/agents/dbt-transformation-patterns",
   "davila7/claude-code-templates/senior-data-engineer",
-  "alirezarezvani/claude-skills/senior-data-engineer",
   "astronomer/agents/authoring-dags",
   "astronomer/agents/testing-dags"
  ],
@@ -508,7 +504,6 @@
  "docker": [
   "affaan-m/ecc/docker-patterns",
   "github/awesome-copilot/multi-stage-dockerfile",
-  "github/awesome-copilot/containerize-aspnetcore",
   "docker/skills/docker-compose-patterns"
  ],
  "kubernetes": [
@@ -666,6 +661,7 @@
   "sundial-org/awesome-openclaw-skills/n8n-workflow-automation"
  ],
  "cahier-charges": [
+  "mattpocock/skills/to-spec",
   "bmad-code-org/bmad-method/bmad-brainstorming",
   "anthropics/knowledge-work-plugins/product-brainstorming",
   "sickn33/agentic-awesome-skills/brainstorming",
