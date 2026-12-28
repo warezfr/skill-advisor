@@ -9,6 +9,7 @@ struct SkillAdvisorApp: App {
     var body: some Scene {
         Window("Skill Advisor", id: "main") {
             RootView()
+                .id(model.tongue)
                 .environment(model)
                 .frame(minWidth: 1040, minHeight: 700)
         }
@@ -18,7 +19,7 @@ struct SkillAdvisorApp: App {
         .commands { AppCommands(model: model) }
 
         MenuBarExtra {
-            StatusMenu().environment(model)
+            StatusMenu().id(model.tongue).environment(model)
         } label: {
             // Le nombre de points à voir, comme dans la fenêtre. Rien quand tout est en ordre.
             Image(systemName: "square.stack.3d.up.fill")
@@ -31,12 +32,14 @@ struct AppCommands: Commands {
     @Bindable var model: AppModel
 
     var body: some Commands {
+        // Lue pour que les menus changent avec elle.
+        let _ = model.tongue
         CommandGroup(replacing: .newItem) {}
         CommandGroup(after: .appInfo) {
-            Button("Chercher une nouvelle version…") { model.screen = .settings; model.checkRelease(now: true) }.disabled(model.wizard != nil || model.client == nil)
+            Button(tr("Chercher une nouvelle version…")) { model.screen = .settings; model.checkRelease(now: true) }.disabled(model.wizard != nil || model.client == nil)
         }
         CommandGroup(before: .sidebar) {
-            Picker("Écran", selection: $model.screen) {
+            Picker(tr("Écran"), selection: $model.screen) {
                 ForEach(AppModel.Screen.docked) { screen in
                     Text(screen.title).keyboardShortcut(screen.key).tag(screen)
                 }
@@ -44,21 +47,22 @@ struct AppCommands: Commands {
             .pickerStyle(.inline)
             .labelsHidden()
             .disabled(model.wizard != nil)
-            Button("Nouveautés") { model.screen = .news }.keyboardShortcut("n").disabled(model.wizard != nil)
+            Button(tr("Nouveautés")) { model.screen = .news }.keyboardShortcut("n").disabled(model.wizard != nil)
             Divider()
-            Picker("Apparence", selection: $model.look) { ForEach(Look.allCases) { Text($0.title).tag($0) } }
+            Picker(tr("Apparence"), selection: $model.look) { ForEach(Look.allCases) { Text($0.title).tag($0) } }
+            Picker(tr("Langue"), selection: $model.tongue) { ForEach(Speech.allCases) { Text($0.title).tag($0) } }.disabled(model.busy != nil)
             Divider()
         }
-        CommandMenu("Machine") {
+        CommandMenu(tr("Machine")) {
             Group {
-                Button("Actualiser") { model.refresh() }.keyboardShortcut("r")
-                Button("Chercher des mises à jour") { model.checkUpdates() }.keyboardShortcut("u")
+                Button(tr("Actualiser")) { model.refresh() }.keyboardShortcut("r")
+                Button(tr("Chercher des mises à jour")) { model.checkUpdates() }.keyboardShortcut("u")
             }
             .disabled(model.wizard != nil)
         }
         CommandGroup(replacing: .help) {
-            Link("Skill Advisor sur GitHub", destination: URL(string: "https://github.com/warezfr/skill-advisor")!)
-            Link("Donner mon avis", destination: ReleaseCard.feedback)
+            Link(tr("Skill Advisor sur GitHub"), destination: URL(string: "https://github.com/warezfr/skill-advisor")!)
+            Link(tr("Donner mon avis"), destination: ReleaseCard.feedback)
         }
     }
 }
@@ -68,16 +72,16 @@ struct StatusMenu: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Text(model.wizard == nil ? model.speech.replacing("\n", with: " ") : "Configuration en cours")
+        Text(model.wizard == nil ? model.speech.replacing("\n", with: " ") : tr("Configuration en cours"))
         Divider()
-        Button("Ouvrir Skill Advisor") {
+        Button(tr("Ouvrir Skill Advisor")) {
             openWindow(id: "main")
             NSApp.activate()
         }
-        Button("Actualiser") { model.refresh() }.disabled(model.wizard != nil)
-        if let version = model.release?.offer { Button("Télécharger la version \(version)") { model.downloadRelease() } }
+        Button(tr("Actualiser")) { model.refresh() }.disabled(model.wizard != nil)
+        if let version = model.release?.offer { Button(tr("Télécharger la version \(version)")) { model.downloadRelease() } }
         Divider()
-        Button("Quitter Skill Advisor") { NSApp.terminate(nil) }
+        Button(tr("Quitter Skill Advisor")) { NSApp.terminate(nil) }
     }
 }
 

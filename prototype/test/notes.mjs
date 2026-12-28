@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const w = { console }; w.window = w;
 const ctx = vm.createContext(w);
-for (const f of ['data', 'search-data', 'reco', 'scenarios']) vm.runInContext(fs.readFileSync(path.join(root, 'src', f + '.js'), 'utf8'), ctx, { filename: f });
+for (const f of ['i18n', 'en', 'data', 'search-data', 'reco', 'scenarios']) vm.runInContext(fs.readFileSync(path.join(root, 'src', f + '.js'), 'utf8'), ctx, { filename: f });
 const SA = w.SA, { cases } = JSON.parse(fs.readFileSync(path.join(root, 'test', 'conseil-notes.json'), 'utf8'));
 
 let fails = 0, checks = 0;

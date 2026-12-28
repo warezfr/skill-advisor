@@ -5,12 +5,13 @@ import { deleteBackup } from './backups.mjs';
 import { rawPlaces, writeMcpBackup } from './mcp-backups.mjs';
 import { mcpRemove, mcpState } from './mcp.mjs';
 import { fail, homeOf } from './util.mjs';
+import { T } from './lang.mjs';
 
 // opts : { agent, skills, mcp, backup }. Rend { skills: { removed, backups, failed }, mcp: { removed, backups, failed } }.
 // Portée globale seulement : les réglages d'un projet appartiennent au projet.
 export async function resetAgent(opts = {}) {
   const home = homeOf(opts);
-  if (!opts.skills && !opts.mcp) throw fail('BAD_INPUT', 'Choisissez ce qui doit être remis à zéro.');
+  if (!opts.skills && !opts.mcp) throw fail('BAD_INPUT', T('Choisissez ce qui doit être remis à zéro.'));
   const none = () => ({ removed: [], backups: [], failed: [] });
   const mcp = none();
   let servers = [], saved = null;
@@ -21,7 +22,7 @@ export async function resetAgent(opts = {}) {
       const items = [];
       for (const name of servers) {
         const places = (await rawPlaces(home, null, name, 'global', st) || []).filter((p) => p.agent === opts.agent);
-        if (!places.length) throw fail('BACKUP_FAILED', 'Sauvegarde impossible : ' + name + ' n’a pas pu être lu. Rien n’a été retiré.');
+        if (!places.length) throw fail('BACKUP_FAILED', T('Sauvegarde impossible : {0} n’a pas pu être lu. Rien n’a été retiré.', name));
         items.push({ name, scope: 'global', places });
       }
       saved = await writeMcpBackup({ home, items, secrets: true, origin: 'remove' });
@@ -42,7 +43,7 @@ export async function resetAgent(opts = {}) {
       const r = await mcpRemove({ home, name, scope: 'global', agents: [opts.agent] });
       if (r.done.length) mcp.removed.push(name);
       for (const f of r.failed) mcp.failed.push({ name, agent: f.agent, message: f.message });
-    } catch (e) { mcp.failed.push({ name, agent: opts.agent, message: e.code ? e.message : 'Écriture impossible.' }); }
+    } catch (e) { mcp.failed.push({ name, agent: opts.agent, message: e.code ? e.message : T('Écriture impossible.') }); }
   }
   return { skills, mcp };
 }

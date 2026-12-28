@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cachedCatalog, freshCatalog } from './catalog-data.mjs';
 import { homeOf, renameRetry } from './util.mjs';
+import { T } from './lang.mjs';
 
 const BUNDLED = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'catalog', 'catalog.json');
 const MAX_AGE = 10 * 60 * 1000;
@@ -42,7 +43,7 @@ async function online(url, timeoutMs) {
 async function bundled(file) {
   let c = null;
   try { c = JSON.parse(await readFile(file, 'utf8')); } catch {}
-  if (!usable(c)) throw Object.assign(new Error('Catalogue introuvable ou illisible. Réinstallez Skill Advisor.'), { code: 'NOT_FOUND' });
+  if (!usable(c)) throw Object.assign(new Error(T('Catalogue introuvable ou illisible. Réinstallez Skill Advisor.')), { code: 'NOT_FOUND' });
   return c;
 }
 
@@ -165,7 +166,7 @@ export function toSearch(cat, idx) {
     };
   }
   const search = { generatedAt: cat.generatedAt, total: cat.totalSkillsListed, cats, items, details };
-  if (!validSearch(search)) throw new Error('résultat');
+  if (!validSearch(search)) throw new Error(T('résultat'));
   return search;
 }
 
@@ -218,7 +219,7 @@ async function writeCache(home, value) {
 async function download(base, fetchImpl, timeoutMs) {
   // Minuterie active, pas AbortSignal.timeout : sous Node 22 sa minuterie ne retient pas le processus.
   const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(new Error('délai dépassé')), timeoutMs);
+  const timer = setTimeout(() => ac.abort(new Error(T('délai dépassé'))), timeoutMs);
   try { return await fetchBoth(base, fetchImpl, ac.signal); } finally { clearTimeout(timer); }
 }
 

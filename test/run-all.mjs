@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST_TEST = path.join('app', 'test', 'dist.test.mjs');
 // Suites d'interface : scripts autonomes, dans cet ordre.
-const UI = ['smoke', 'live', 'remedes', 'agents', 'mcp-ui', 'plugins-ui', 'backups-ui', 'conseil', 'scenarios', 'notes', 'shell'].map((n) => path.join('prototype', 'test', n + '.mjs'));
+const UI = ['smoke', 'live', 'remedes', 'agents', 'mcp-ui', 'plugins-ui', 'backups-ui', 'conseil', 'scenarios', 'notes', 'anglais', 'shell'].map((n) => path.join('prototype', 'test', n + '.mjs'));
 
 // Fichiers *.test.mjs d'un dossier, triés : chemins explicites, valables sous Node 22 comme 26.
 function testFiles(dir, pattern = /\.test\.mjs$/) {
@@ -24,6 +24,8 @@ function env(net) {
   const e = { ...process.env };
   delete e.SA_NET;
   delete e.CATALOG_URL;
+  // Les tests lisent les textes français, quelle que soit la langue du système.
+  e.SA_LANG = 'fr';
   // Catalogues MCP et plugins en ligne (branche catalog-data) : jamais pendant les tests, sauf --net.
   if (!net) e.SA_CATALOG_DATA = 'off';
   if (net) e.SA_NET = '1';
@@ -55,6 +57,7 @@ if (mode === '--e2e') {
   const unit = [...testFiles('app/test'), ...testFiles('tools/test')].filter((f) => f !== DIST_TEST);
   run('node --test app/test tools/test', ['--test', ...unit]);
   for (const f of UI) run(f.split(path.sep).join('/'), [f]);
+  run('prototype/test/smoke.mjs --en', [UI[0], '--en']);
   run('prototype/dist à jour', ['--test', DIST_TEST]);
 }
 

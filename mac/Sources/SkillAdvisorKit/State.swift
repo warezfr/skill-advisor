@@ -31,8 +31,8 @@ public struct MachineState: Decodable, Sendable, Equatable {
         mine = try c.decode([Row].self, forKey: .mine)
         backups = try c.decode([Backup].self, forKey: .backups)
         // Une surprise dans ces parties ne doit pas cacher les skills : l'écran concerné dit qu'il n'a pas pu lire.
-        mcp = (try? c.decodeIfPresent(McpInventory.self, forKey: .mcp)) ?? McpInventory(error: "Les serveurs MCP n’ont pas pu être lus.")
-        plugins = (try? c.decodeIfPresent(PluginInventory.self, forKey: .plugins)) ?? PluginInventory(error: "Les plugins n’ont pas pu être lus.")
+        mcp = (try? c.decodeIfPresent(McpInventory.self, forKey: .mcp)) ?? McpInventory(error: tr("Les serveurs MCP n’ont pas pu être lus."))
+        plugins = (try? c.decodeIfPresent(PluginInventory.self, forKey: .plugins)) ?? PluginInventory(error: tr("Les plugins n’ont pas pu être lus."))
         project = (try? c.decodeIfPresent(String.self, forKey: .project)) ?? nil
         catalog = (try? c.decodeIfPresent(CatalogInfo.self, forKey: .catalog)) ?? nil
         denied = (try? c.decodeIfPresent([Denied].self, forKey: .denied)) ?? []
@@ -53,7 +53,7 @@ public struct MachineState: Decodable, Sendable, Equatable {
     }
 
     public func agentName(_ id: String) -> String {
-        if id == "shared" { return "Dossier partagé" }
+        if id == "shared" { return tr("Dossier partagé") }
         return agents.first { $0.id == id }?.name ?? id
     }
 }
@@ -88,6 +88,8 @@ public struct Agent: Decodable, Sendable, Equatable, Identifiable {
 /// Un skill installé.
 public struct Row: Decodable, Sendable, Equatable, Identifiable {
     public struct Finding: Decodable, Sendable, Equatable {
+        /// Ce que le contrôle a vu, dans la langue en cours. Le moteur le garde en français.
+        public var title: String? { label.map { tr(any: $0) } ?? rule }
         public var label: String?
         public var rule: String?
         public var file: String?

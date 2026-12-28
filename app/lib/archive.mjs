@@ -6,6 +6,7 @@ import zlib from 'node:zlib';
 import * as tar from 'tar';
 import { RESERVED, VERDICTS, VERDICT_TEXT, backupKind, defaultLabel, loadMeta, normalizeMeta, placeOf, pub, slugOf, stamp, validCopy } from './backups.mjs';
 import { AGENT_RE, COPY_LIMIT, MAX_ENTRIES, backupsDir, copyTree, fail, fsMessage, homeOf, isFolderName, isTrackedSource, renameRetry, rmOpts, safeJoin, scanOf, sweepTmp, tmpDir } from './util.mjs';
+import { N, T } from './lang.mjs';
 
 export const FORMAT = 'skill-advisor/backup/1';
 export const MANIFEST = 'skill-advisor-backup.json';
@@ -54,8 +55,8 @@ export async function exportBackup(opts = {}) {
     for await (const c of pack) chunks.push(c);
     return Object.assign(Buffer.concat(chunks), cleaned ? { cleaned } : {});
   } catch (e) {
-    if (e.code === 'BACKUP_FAILED') throw fail('BACKUP_FAILED', 'La sauvegarde dépasse ' + Math.round(archiveLimits.size / 1048576) + ' Mo. Export refusé.');
-    throw fail('BACKUP_FAILED', 'L’export de la sauvegarde a échoué : ' + fsMessage(e) + '.');
+    if (e.code === 'BACKUP_FAILED') throw fail('BACKUP_FAILED', T('La sauvegarde dépasse {0} Mo. Export refusé.', Math.round(archiveLimits.size / 1048576)));
+    throw fail('BACKUP_FAILED', T('L’export de la sauvegarde a échoué : {0}.', fsMessage(e)));
   } finally {
     await fs.rm(stage, rmOpts()).catch(() => {});
   }
@@ -65,15 +66,15 @@ export async function exportBackup(opts = {}) {
 
 // Découpe et vérifie le chemin d'une entrée. Rend les segments (vide pour la racine).
 function entryPath(p) {
-  if (typeof p !== 'string' || !p.length || p.length > 4096) throw bad('Archive refusée : chemin vide ou trop long.');
-  if (/[\u0000-\u001f\u007f]/.test(p)) throw bad('Archive refusée : un nom contient un caractère de contrôle.');
-  if (p.startsWith('/') || /^[A-Za-z]:/.test(p)) throw bad('Archive refusée : chemin absolu (' + p.slice(0, 80) + ').');
+  if (typeof p !== 'string' || !p.length || p.length > 4096) throw bad(T('Archive refusée : chemin vide ou trop long.'));
+  if (/[\u0000-\u001f\u007f]/.test(p)) throw bad(T('Archive refusée : un nom contient un caractère de contrôle.'));
+  if (p.startsWith('/') || /^[A-Za-z]:/.test(p)) throw bad(T('Archive refusée : chemin absolu ({0}).', p.slice(0, 80)));
   // Barre oblique inverse : séparateur sous Windows, nom trompeur ailleurs.
-  if (p.includes('\\')) throw bad('Archive refusée : un chemin contient une barre oblique inverse (' + p.slice(0, 80) + ').');
+  if (p.includes('\\')) throw bad(T('Archive refusée : un chemin contient une barre oblique inverse ({0}).', p.slice(0, 80)));
   const parts = p.split('/').filter((s) => s !== '' && s !== '.');
-  if (parts.some((s) => s === '..')) throw bad('Archive refusée : chemin qui sort du dossier (' + p.slice(0, 80) + ').');
+  if (parts.some((s) => s === '..')) throw bad(T('Archive refusée : chemin qui sort du dossier ({0}).', p.slice(0, 80)));
   // Deux-points : flux caché d'un fichier sous Windows.
-  if (process.platform === 'win32' && parts.some((s) => s.includes(':'))) throw bad('Archive refusée : nom invalide sous Windows (' + p.slice(0, 80) + ').');
+  if (process.platform === 'win32' && parts.some((s) => s.includes(':'))) throw bad(T('Archive refusée : nom invalide sous Windows ({0}).', p.slice(0, 80)));
   return parts;
 }
 
@@ -89,27 +90,27 @@ function extract(data, root) {
       if (settled) return;
       settled = true;
       z.destroy();
-      reject(e && e.code === 'BAD_ARCHIVE' ? e : bad('Archive illisible ou abîmée.'));
+      reject(e && e.code === 'BAD_ARCHIVE' ? e : bad(T('Archive illisible ou abîmée.')));
     };
     const open = (entry) => {
-      if (++count > archiveLimits.entries) throw bad('Archive refusée : plus de ' + archiveLimits.entries + ' entrées.');
+      if (++count > archiveLimits.entries) throw bad(T('Archive refusée : plus de {0} entrées.', archiveLimits.entries));
       total += entry.size || 0;
-      if (total > archiveLimits.size) throw bad('Archive refusée : elle dépasse ' + Math.round(archiveLimits.size / 1048576) + ' Mo.');
-      if (entry.type !== 'File' && entry.type !== 'Directory') throw bad('Archive refusée : elle contient un lien ou un fichier spécial (' + String(entry.path).slice(0, 80) + ').');
+      if (total > archiveLimits.size) throw bad(T('Archive refusée : elle dépasse {0} Mo.', Math.round(archiveLimits.size / 1048576)));
+      if (entry.type !== 'File' && entry.type !== 'Directory') throw bad(T('Archive refusée : elle contient un lien ou un fichier spécial ({0}).', String(entry.path).slice(0, 80)));
       const parts = entryPath(entry.path);
       const at = parts.length ? safeJoinAll(root, parts) : root;
       try {
         if (entry.type === 'Directory') { fsSync.mkdirSync(at, { recursive: true }); return null; }
-        if (!parts.length) throw bad('Archive refusée : fichier sans nom.');
+        if (!parts.length) throw bad(T('Archive refusée : fichier sans nom.'));
         fsSync.mkdirSync(path.dirname(at), { recursive: true });
-      } catch (e) { throw e.code === 'BAD_ARCHIVE' ? e : bad('Archive refusée : ' + fsMessage(e) + '.'); }
+      } catch (e) { throw e.code === 'BAD_ARCHIVE' ? e : bad(T('Archive refusée : {0}.', fsMessage(e))); }
       // Droits : exécutable si l'archive le dit (scripts du skill), sinon lecture seule pour les autres.
       return { at, name: parts.join('/'), mode: (entry.mode & 0o111) ? 0o755 : 0o644, chunks: [] };
     };
     const close = () => {
       if (!file) return;
       try { fsSync.writeFileSync(file.at, Buffer.concat(file.chunks), { flag: 'wx', mode: file.mode }); } catch {
-        throw bad('Archive refusée : fichier en double ou mal placé (' + file.name.slice(0, 80) + ').');
+        throw bad(T('Archive refusée : fichier en double ou mal placé ({0}).', file.name.slice(0, 80)));
       }
       file = null;
     };
@@ -123,14 +124,14 @@ function extract(data, root) {
       }
     };
     // Seulement du gzip : la décompression reste bornée ici.
-    if (data.length < 2 || data[0] !== 0x1f || data[1] !== 0x8b) { stop(bad('Le fichier n’est pas une archive .tar.gz.')); return; }
+    if (data.length < 2 || data[0] !== 0x1f || data[1] !== 0x8b) { stop(bad(T('Le fichier n’est pas une archive .tar.gz.'))); return; }
     // Décompression faite ici, bornée en octets produits : la garde de tar (1000 pour 1) refuserait un gros fichier répétitif.
     const cap = archiveLimits.size + (archiveLimits.entries + 16) * 2048 + 8 * 1048576;
     let out = 0;
     z.on('data', (c) => {
       if (settled) return;
       out += c.length;
-      if (out > cap) { stop(bad('Archive refusée : elle dépasse ' + Math.round(archiveLimits.size / 1048576) + ' Mo.')); return; }
+      if (out > cap) { stop(bad(T('Archive refusée : elle dépasse {0} Mo.', Math.round(archiveLimits.size / 1048576)))); return; }
       try { parser.push(c); read(); } catch (e) { stop(e); }
     });
     z.on('end', () => {
@@ -195,7 +196,7 @@ const isFile = async (p) => { try { const l = await fs.lstat(p); return l.isFile
 // Lit et vérifie le manifeste. Rend { label, note, items, warnings } prêts à copier.
 async function readManifest(root) {
   const file = path.join(root, MANIFEST);
-  const missing = () => bad('Archive refusée : manifeste ' + MANIFEST + ' absent ou invalide.');
+  const missing = () => bad(T('Archive refusée : manifeste {0} absent ou invalide.', MANIFEST));
   if (!(await isFile(file)) || (await fs.stat(file)).size > 4 * 1024 * 1024) throw missing();
   let man;
   try { man = JSON.parse(await fs.readFile(file, 'utf8')); } catch { throw missing(); }
@@ -206,7 +207,7 @@ async function readManifest(root) {
 // Vérifie le meta (version 2) d'une sauvegarde de skills extraite dans root : noms, copies présentes, sources et verrous.
 // Sert aussi à la partie skills/ d'une sauvegarde complète. Rend { label, note, items, warnings }.
 export async function checkSkillsMeta(root, m) {
-  const missing = () => bad('Archive refusée : manifeste ' + MANIFEST + ' absent ou invalide.');
+  const missing = () => bad(T('Archive refusée : manifeste {0} absent ou invalide.', MANIFEST));
   if (!isObj(m)) throw missing();
   const list = m.version === 2 ? m.items : null;
   if (!Array.isArray(list) || !list.length || list.length > 1000) throw missing();
@@ -214,28 +215,28 @@ export async function checkSkillsMeta(root, m) {
   for (const it of list) {
     const name = isObj(it) ? it.name : undefined;
     if (!isFolderName(name) || RESERVED.has(name)) {
-      throw bad('Archive refusée : nom de skill invalide (' + String(name).slice(0, 80) + ').');
+      throw bad(T('Archive refusée : nom de skill invalide ({0}).', String(name).slice(0, 80)));
     }
-    if (seen.has(name)) throw bad('Archive refusée : le skill ' + name + ' apparaît deux fois.');
+    if (seen.has(name)) throw bad(T('Archive refusée : le skill {0} apparaît deux fois.', name));
     seen.add(name);
-    if (!(await isFile(path.join(root, name, 'SKILL.md')))) throw bad('Archive refusée : le skill ' + name + ' manque dans l’archive.');
+    if (!(await isFile(path.join(root, name, 'SKILL.md')))) throw bad(T('Archive refusée : le skill {0} manque dans l’archive.', name));
     const places = Array.isArray(it.places) && it.places.length ? it.places : [{ agent: 'universal', off: false, copy: name }];
     if (places.length > 1000) throw missing();
     for (const p of places) {
-      if (!isObj(p) || typeof p.agent !== 'string' || !AGENT_RE.test(p.agent) || !validCopy(p.copy, name)) throw bad('Archive refusée : emplacement invalide pour ' + name + '.');
-      if (!(await isFile(path.join(root, ...p.copy.split('/'), 'SKILL.md')))) throw bad('Archive refusée : une copie de ' + name + ' manque dans l’archive.');
+      if (!isObj(p) || typeof p.agent !== 'string' || !AGENT_RE.test(p.agent) || !validCopy(p.copy, name)) throw bad(T('Archive refusée : emplacement invalide pour {0}.', name));
+      if (!(await isFile(path.join(root, ...p.copy.split('/'), 'SKILL.md')))) throw bad(T('Archive refusée : une copie de {0} manque dans l’archive.', name));
     }
     // Source ou verrou invérifiable : retiré, le skill est gardé.
     let src = typeof it.src === 'string' ? it.src : '';
-    if (src && !validSrc(src)) { warnings.push('Skill Advisor ignore la source du skill ' + name + ' : elle est invalide.'); src = ''; }
+    if (src && !validSrc(src)) { warnings.push(T('Skill Advisor ignore la source du skill {0} : elle est invalide.', name)); src = ''; }
     // Le verrou doit pointer vers la source affichée.
     let lock = cleanLock(it.lock);
     if (lock && src && lock.source !== src) lock = null;
     if (it.lock !== null && it.lock !== undefined && !lock) {
-      warnings.push('Skill Advisor importe le skill ' + name + ' sans sa source : il ne peut pas la vérifier. Ce skill ne sera pas mis à jour.');
+      warnings.push(T('Skill Advisor importe le skill {0} sans sa source : il ne peut pas la vérifier. Ce skill ne sera pas mis à jour.', name));
     }
     // Source gardée : l'archive décide d'où viendront les mises à jour. L'utilisateur doit le savoir.
-    if (lock) warnings.push('Les mises à jour du skill ' + name + ' viendront de ' + lock.source + '. Vérifiez que vous faites confiance à cette source.');
+    if (lock) warnings.push(T('Les mises à jour du skill {0} viendront de {1}. Vérifiez que vous faites confiance à cette source.', name, lock.source));
     items.push({
       name, src,
       agents: Array.isArray(it.agents) ? [...new Set(it.agents.filter((a) => typeof a === 'string' && AGENT_RE.test(a)))] : [],
@@ -270,14 +271,14 @@ export async function stageSkills(root, man, fresh) {
   for (const it of man.items) {
     const scan = scanOf(path.join(fresh, it.name));
     const verdict = scan ? scan.verdict : null;
-    const say = (v) => '« ' + (VERDICT_TEXT[v] || 'Contrôle impossible') + ' »';
-    if (verdict === 'rouge') warnings.push('Le contrôle trouve un motif à risque dans le skill ' + it.name + '. Ne l’appliquez que si vous lui faites confiance.');
-    else if (it.before && verdict !== it.before) warnings.push('Le contrôle du skill ' + it.name + ' a changé : ' + say(verdict) + ' au lieu de ' + say(it.before) + '.');
+    const say = (v) => T('« {0} »', T(VERDICT_TEXT[v] || N('Contrôle impossible')));
+    if (verdict === 'rouge') warnings.push(T('Le contrôle trouve un motif à risque dans le skill {0}. Ne l’appliquez que si vous lui faites confiance.', it.name));
+    else if (it.before && verdict !== it.before) warnings.push(T('Le contrôle du skill {0} a changé : {1} au lieu de {2}.', it.name, say(verdict), say(it.before)));
     // Les autres copies vont aussi dans des dossiers d'agents à la restauration : chacune est vérifiée.
     for (const copy of new Set(it.places.map((p) => p.copy).filter((c) => c !== it.name))) {
       const s = scanOf(path.join(fresh, ...copy.split('/')));
-      if (!s) warnings.push('Skill Advisor n’a pas pu vérifier une autre copie du skill ' + it.name + '.');
-      else if (s.verdict === 'rouge') warnings.push('Le contrôle trouve un motif à risque dans une autre copie du skill ' + it.name + '. Ne la restaurez que si vous lui faites confiance.');
+      if (!s) warnings.push(T('Skill Advisor n’a pas pu vérifier une autre copie du skill {0}.', it.name));
+      else if (s.verdict === 'rouge') warnings.push(T('Le contrôle trouve un motif à risque dans une autre copie du skill {0}. Ne la restaurez que si vous lui faites confiance.', it.name));
     }
     const { before, ...rest } = it;
     items.push({ ...rest, verdict });
@@ -299,7 +300,7 @@ export async function sizeOf(dir) {
 export async function importBackup(opts = {}) {
   const home = homeOf(opts);
   const data = opts.data;
-  if (!Buffer.isBuffer(data) || !data.length) throw bad('Le fichier envoyé est vide ou n’est pas une archive.');
+  if (!Buffer.isBuffer(data) || !data.length) throw bad(T('Le fichier envoyé est vide ou n’est pas une archive.'));
   const stage = await workDir(home, 'import-');
   try {
     const root = path.join(stage, 'x');
@@ -345,7 +346,7 @@ export async function importBackup(opts = {}) {
     }
   } catch (e) {
     if (e.code === 'BAD_ARCHIVE' || e.code === 'BACKUP_FAILED') throw e;
-    throw fail('BACKUP_FAILED', 'L’import de la sauvegarde a échoué : ' + fsMessage(e) + '.');
+    throw fail('BACKUP_FAILED', T('L’import de la sauvegarde a échoué : {0}.', fsMessage(e)));
   } finally {
     await fs.rm(stage, rmOpts()).catch(() => {});
   }

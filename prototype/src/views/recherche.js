@@ -3,17 +3,17 @@
    Filtres sur une ligne, résultats dès le premier écran, touche « / », bouton d'ajout à la sélection. */
 (function () {
   window.SA = window.SA || {};
-  var SA = window.SA;
+  var SA = window.SA, T = SA.t;
   SA.views = SA.views || {};
 
   var PAGE = 30;
-  var MINS = [[0, 'Installations'], [10000, '10 k et plus'], [100000, '100 k et plus'], [1000000, '1 M et plus']];
-  var WARNS = [['tous', 'Avertissements'], ['sans-eleve', 'Sans avert. élevé'], ['aucun', 'Aucun avert.']];
-  var SORTS = [['note', 'Tri : note'], ['installs', 'Tri : installations'], ['tendance', 'Tri : tendance']];
+  var MINS = [[0, T('Installations')], [10000, T('10 k et plus')], [100000, T('100 k et plus')], [1000000, T('1 M et plus')]];
+  var WARNS = [['tous', T('Avertissements')], ['sans-eleve', T('Sans avert. élevé')], ['aucun', T('Aucun avert.')]];
+  var SORTS = [['note', T('Tri : note')], ['installs', T('Tri : installations')], ['tendance', T('Tri : tendance')]];
   var SHORT = {
-    'site-design': 'Design web', frontend: 'Front', mobile: 'Mobile', backend: 'Backend', database: 'Base de données',
-    data: 'Données', ia: 'IA', tests: 'Tests', devops: 'DevOps', securite: 'Sécurité', marketing: 'Marketing',
-    documents: 'Documents', ux: 'UX', ecommerce: 'E-commerce', methode: 'Méthode', 'desktop-jeu': 'Bureau et jeux'
+    'site-design': T('Design web'), frontend: T('Front'), mobile: T('Mobile'), backend: T('Backend'), database: T('Base de données'),
+    data: T('Données'), ia: 'IA', tests: T('Tests'), devops: 'DevOps', securite: T('Sécurité'), marketing: T('Marketing'),
+    documents: T('Documents'), ux: 'UX', ecommerce: 'E-commerce', methode: T('Méthode'), 'desktop-jeu': T('Bureau et jeux')
   };
   var typeT = null, loadT = null, hay = null;
 
@@ -64,18 +64,18 @@
 
   function rowHtml(it) {
     var d = db(), man = SA.reco.manual(it[0]), inst = !!SA.mineRow(it[0]);
-    var tags = it[4].slice(0, 2).map(function (i) { return '<span class="tag">' + esc(SHORT[d.cats[i].id] || d.cats[i].label) + '</span>'; }).join('');
+    var tags = it[4].slice(0, 2).map(function (i) { return '<span class="tag">' + esc(SHORT[d.cats[i].id] || T(d.cats[i].label)) + '</span>'; }).join('');
     return '<li class="sr-row" data-row>' +
       '<div class="sr-main"><p class="sr-l1"><button type="button" class="sr-name mono" data-detail="' + esc(it[0]) + '">' + esc(it[1]) + '</button>' +
-        '<span class="sr-src mono mut">' + esc(it[2]) + (it[5] ? ' · officielle' : '') + '</span></p>' +
-        '<p class="sr-tags">' + tags + SA.detail.badge(it[7], it[0]) + (inst || !man ? '' : '<span class="bdg no">Installation à la main</span>') + '</p>' +
+        '<span class="sr-src mono mut">' + esc(it[2]) + (it[5] ? ' · ' + T('officielle') : '') + '</span></p>' +
+        '<p class="sr-tags">' + tags + SA.detail.badge(it[7], it[0]) + (inst || !man ? '' : '<span class="bdg no">' + T('Installation à la main') + '</span>') + '</p>' +
         (man && !inst ? '<p class="sr-man sub">' + esc(man) + '</p>' : '') + '</div>' +
-      '<p class="sr-inst mono"><span class="num">' + SA.short(it[3]) + '</span><span class="mut sr-u">installations</span></p>' +
-      '<p class="sr-score">' + (it[6] != null ? '<span class="num">' + it[6] + '</span><span class="sr-u mut">sur 100</span>' : '<span class="sr-u mut">pas encore noté</span>') + '</p>' +
+      '<p class="sr-inst mono"><span class="num">' + SA.short(it[3]) + '</span><span class="mut sr-u">' + T('installations') + '</span></p>' +
+      '<p class="sr-score">' + (it[6] != null ? '<span class="num">' + it[6] + '</span><span class="sr-u mut">' + T('sur 100') + '</span>' : '<span class="sr-u mut">' + T('pas encore noté') + '</span>') + '</p>' +
       /* « Installation à la main » : le badge est dans la ligne, la colonne d'action garde un seul lien court vers skills.sh
          (SA.addBtn n'est pas appelé pour ces lignes : il ajouterait un second badge et un second lien). */
       '<div class="sr-act">' + (man && !inst
-        ? '<a class="btn quiet sr-man-l" href="https://skills.sh/' + esc(it[0]) + '" target="_blank" rel="noopener" aria-label="Ouvrir la page de ' + esc(it[1]) + ' sur skills.sh">skills.sh</a>'
+        ? '<a class="btn quiet sr-man-l" href="https://skills.sh/' + esc(it[0]) + '" target="_blank" rel="noopener" aria-label="' + T('Ouvrir la page de {0} sur skills.sh', esc(it[1])) + '">' + T('skills.sh') + '</a>'
         : SA.addBtn(it[0])) + '</div></li>';
   }
 
@@ -83,11 +83,11 @@
     var r = results(), f = st(), shown = r.slice(0, f.shown);
     return {
       count: r.length,
-      status: SA.nb(r.length) + (r.length > 1 ? ' résultats' : ' résultat') + ' · ' + baseLine().replace(/^Base/, 'base'),
+      status: SA.nb(r.length) + (SA.many(r.length) ? ' ' + T('résultats') : ' ' + T('résultat')) + ' · ' + baseLine().replace(/^Base/, 'base'),
       /* Vide : le skill peut exister hors de cette liste. Le bouton « Effacer les filtres » est déjà dans la barre d'état. */
       html: shown.length ? shown.map(rowHtml).join('')
-        : '<li class="sr-none"><p class="sub">Aucun résultat parmi ces ' + SA.nb(db().items.length) + ' skills. Le skill existe peut-être sur skills.sh, qui en recense ' + SA.nb(db().total) + '.</p>' +
-          '<p class="empty-a"><a class="btn" href="https://skills.sh/" target="_blank" rel="noopener">Chercher sur skills.sh</a></p></li>',
+        : '<li class="sr-none"><p class="sub">' + T('Aucun résultat parmi ces {0} skills. Le skill existe peut-être sur skills.sh, qui en recense {1}.', SA.nb(db().items.length), SA.nb(db().total)) + '</p>' +
+          '<p class="empty-a"><a class="btn" href="https://skills.sh/" target="_blank" rel="noopener">' + T('Chercher sur skills.sh') + '</a></p></li>',
       more: r.length > f.shown
     };
   }
@@ -110,32 +110,32 @@
   }
 
   function skeleton() {
-    var one = '<li class="sr-row" aria-hidden="true"><div class="sr-main"><p class="skl sr-skl-a">nom du skill</p><p class="skl sr-skl-b">catégories</p></div><p class="skl sr-skl-c">000</p><p class="skl sr-skl-c">00</p><p class="skl sr-skl-d">Ajouter</p></li>';
+    var one = '<li class="sr-row" aria-hidden="true"><div class="sr-main"><p class="skl sr-skl-a">' + T('nom du skill') + '</p><p class="skl sr-skl-b">' + T('catégories') + '</p></div><p class="skl sr-skl-c">000</p><p class="skl sr-skl-c">00</p><p class="skl sr-skl-d">' + T('Ajouter') + '</p></li>';
     return one + one + one + one + one + one;
   }
 
   SA.views.recherche = {
     render: function () {
       var f = st(), d = db(), ready = SA.state.dbReady, L = ready ? listing() : null;
-      return '<p class="eye" data-st>Recherche</p>' +
-        SA.h1('Chercher parmi ' + SA.nb(d.items.length) + ' skills') +
-        '<p class="sr-sub sub" data-st>Sur ' + SA.nb(d.total) + ' skills recensés par skills.sh. ' + esc(baseLine()) + '.</p>' +
-        (SA.offline() ? '<div class="note note-warn" role="status" data-st><p class="note-t">Hors ligne</p><p class="sub">Pas de réseau. La recherche continue dans la base déjà chargée.</p></div>' : '') +
-        '<div class="sr-qbox" data-st><label class="vh" for="sr-q">Nom, source, technologie ou description</label>' +
-          '<input id="sr-q" class="fld sr-q" type="search" placeholder="Nom, source, technologie ou description" autocomplete="off" spellcheck="false" value="' + esc(f.q) + '">' +
+      return '<p class="eye" data-st>' + T('Recherche') + '</p>' +
+        SA.h1(T('Chercher parmi {0} skills', SA.nb(d.items.length))) +
+        '<p class="sr-sub sub" data-st>' + T('Sur {0} skills recensés par skills.sh. {1}.', SA.nb(d.total), esc(baseLine())) + '</p>' +
+        (SA.offline() ? '<div class="note note-warn" role="status" data-st><p class="note-t">' + T('Hors ligne') + '</p><p class="sub">' + T('Pas de réseau. La recherche continue dans la base déjà chargée.') + '</p></div>' : '') +
+        '<div class="sr-qbox" data-st><label class="vh" for="sr-q">' + T('Nom, source, technologie ou description') + '</label>' +
+          '<input id="sr-q" class="fld sr-q" type="search" placeholder="' + T('Nom, source, technologie ou description') + '" autocomplete="off" spellcheck="false" value="' + esc(f.q) + '">' +
           '<span class="kbd sr-qk" aria-hidden="true">/</span></div>' +
         '<div class="sr-filters" data-st>' +
-          select('sr-cat', 'Type de projet', [['', 'Type de projet']].concat(d.cats.map(function (c) { return [c.id, c.label]; })), f.cat) +
-          select('sr-min', 'Installations', MINS, f.min) +
-          select('sr-warn', 'Avertissements', WARNS, f.warn) +
-          '<span class="sr-offbox"><button type="button" class="sw" role="switch" aria-checked="' + String(!!f.off) + '" aria-labelledby="sr-l-off" data-sr-off></button><span id="sr-l-off">Officielles</span></span>' +
-          select('sr-sort', 'Tri', SORTS, f.sort) +
+          select('sr-cat', T('Type de projet'), [['', T('Type de projet')]].concat(d.cats.map(function (c) { return [c.id, T(c.label)]; })), f.cat) +
+          select('sr-min', T('Installations'), MINS, f.min) +
+          select('sr-warn', T('Avertissements'), WARNS, f.warn) +
+          '<span class="sr-offbox"><button type="button" class="sw" role="switch" aria-checked="' + String(!!f.off) + '" aria-labelledby="sr-l-off" data-sr-off></button><span id="sr-l-off">' + T('Officielles') + '</span></span>' +
+          select('sr-sort', T('Tri'), SORTS, f.sort) +
         '</div>' +
-        '<p class="sr-statusbar" data-st><span class="sr-status mono mut" id="sr-status" aria-live="polite">' + (ready ? L.status : 'Lecture de la base…') + '</span>' +
-          '<button type="button" class="lnk" id="sr-resetbtn" data-sr-reset' + (active(f) ? '' : ' hidden') + '>Effacer les filtres</button></p>' +
+        '<p class="sr-statusbar" data-st><span class="sr-status mono mut" id="sr-status" aria-live="polite">' + (ready ? L.status : T('Lecture de la base…')) + '</span>' +
+          '<button type="button" class="lnk" id="sr-resetbtn" data-sr-reset' + (active(f) ? '' : ' hidden') + '>' + T('Effacer les filtres') + '</button></p>' +
         '<ul class="ledger sr-list" id="sr-list" data-st>' + (ready ? L.html : skeleton()) + '</ul>' +
-        '<p class="sr-morebox"><button type="button" class="btn" id="sr-more"' + (ready && L.more ? '' : ' hidden') + '>Afficher ' + PAGE + ' de plus</button></p>' +
-        '<p class="sr-foot mut">' + SA.nb(d.items.length) + ' skills se cherchent ici : les plus installés de skills.sh, plus ceux retenus par scénario. ' + SA.nb(Object.keys(d.details).length) + ' sont notés et contrôlés, et leur description est cherchée aussi. Installations et audits : skills.sh. Étoiles : GitHub. Un avertissement n’empêche pas l’installation : il est affiché et vous décidez.</p>';
+        '<p class="sr-morebox"><button type="button" class="btn" id="sr-more"' + (ready && L.more ? '' : ' hidden') + '>' + T('Afficher {0} de plus', PAGE) + '</button></p>' +
+        '<p class="sr-foot mut">' + T('{0} skills se cherchent ici : les plus installés de skills.sh, plus ceux retenus par scénario. {1} sont notés et contrôlés, et leur description est cherchée aussi. Installations et audits : skills.sh. Étoiles : GitHub. Un avertissement n’empêche pas l’installation : il est affiché et vous décidez.', SA.nb(d.items.length), SA.nb(Object.keys(d.details).length)) + '</p>';
     },
 
     mount: function (root) {

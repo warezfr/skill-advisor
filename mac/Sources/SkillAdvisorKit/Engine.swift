@@ -39,7 +39,7 @@ public actor Engine {
         p.arguments = ["--import", setup.guardian.absoluteString, setup.root.appending(path: "app/server.mjs").path, "--no-open"]
             + (setup.home.map { ["--home", $0] } ?? [])
         p.currentDirectoryURL = setup.root
-        p.environment = Self.environment(node: setup.node).merging(setup.extra) { $1 }
+        p.environment = Self.environment(node: setup.node).merging(["SA_LANG": Lang.current.rawValue]) { $1 }.merging(setup.extra) { $1 }
         p.standardInput = life
         p.standardOutput = out
         p.standardError = err
@@ -59,7 +59,7 @@ public actor Engine {
         }
         p.terminationHandler = { _ in onExit() }
         do { try p.run() } catch {
-            throw EngineError(code: "START", message: "Impossible de lancer Node.js (\(setup.node.path)).")
+            throw EngineError(code: "START", message: tr("Impossible de lancer Node.js (\(setup.node.path))."))
         }
         process = p
         lifeline = life
@@ -75,7 +75,7 @@ public actor Engine {
             }
         }
         let detail = trouble.withLock { $0 }.split(separator: "\n").last.map(String.init)
-        throw EngineError(code: "START", message: "Le moteur de Skill Advisor n’a pas démarré." + (detail.map { " " + $0 } ?? ""))
+        throw EngineError(code: "START", message: tr("Le moteur de Skill Advisor n’a pas démarré.") + (detail.map { " " + $0 } ?? ""))
     }
 
     /// Détail technique du dernier échec noté pour ce skill, ou sous ce code d'erreur.
@@ -123,8 +123,8 @@ public enum NodeFinder {
             if isRecent(version) { return url }
             found = found ?? version
         }
-        let need = "Skill Advisor a besoin de Node.js 22.20 ou plus récent. "
-        throw EngineError(code: "NODE", message: need + (found.map { "La version trouvée est \($0)." } ?? "Installez-le depuis nodejs.org, puis réessayez."))
+        let need = tr("Skill Advisor a besoin de Node.js 22.20 ou plus récent. ")
+        throw EngineError(code: "NODE", message: need + (found.map { tr("La version trouvée est \($0).") } ?? tr("Installez-le depuis nodejs.org, puis réessayez.")))
     }
 
     static func candidates(bundled: URL?, home: String) -> [URL] {

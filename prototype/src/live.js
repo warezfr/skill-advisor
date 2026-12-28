@@ -6,7 +6,7 @@
   'use strict';
   if (!window.SA_LIVE) return;
   window.SA = window.SA || {};
-  var SA = window.SA;
+  var SA = window.SA, T = SA.t;
   SA.data = SA.data || {};
 
   /* ---------- stockage de la session : jamais d'exception, même stockage refusé ---------- */
@@ -28,8 +28,8 @@
   /* Commande de démarrage (constat 38) : sous Windows, « npm.cmd start ». core.js expose la même règle (SA.npmStart). */
   var NAV = window.navigator || {};
   var NPM = /Win/.test(String(NAV.platform || '') + ' ' + String(NAV.userAgent || '')) ? 'npm.cmd start' : 'npm start';
-  var OFF = 'Le serveur local ne répond pas. Relancez Skill Advisor dans le terminal (' + NPM + '), puis ouvrez la nouvelle adresse.';
-  var EXPIRED = 'Relancez Skill Advisor (' + NPM + '), puis ouvrez la nouvelle adresse.';
+  var OFF = T('Le serveur local ne répond pas. Relancez Skill Advisor dans le terminal ({0}), puis ouvrez la nouvelle adresse.', NPM);
+  var EXPIRED = T('Relancez Skill Advisor ({0}), puis ouvrez la nouvelle adresse.', NPM);
   var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ESC[c]; }); }
   function fail(message, code, status) { var e = new Error(message); e.code = code; e.status = status || 0; return e; }
@@ -56,13 +56,13 @@
     });
   }
   function row(r) {
-    var o = Object.assign({}, r, { src: r.src || 'copie manuelle', ag: Object.assign({}, r.ag || {}) });
+    var o = Object.assign({}, r, { src: r.src || T('copie manuelle'), ag: Object.assign({}, r.ag || {}) });
     if (o.st === 'ng' && !o.kind) o.kind = 'manuel';
     if (o.warn == null) o.warn = 0;
     var f = (r.scan && r.scan.findings) || [];
     if (!o.local && f.length) {
       o.local = f.map(function (x) {
-        return { label: x.label || x.rule || 'Motif à risque', file: x.file || '', line: x.line == null ? '' : x.line, excerpt: x.excerpt || '' };
+        return { label: x.label || x.rule || T('Motif à risque'), file: x.file || '', line: x.line == null ? '' : x.line, excerpt: x.excerpt || '' };
       });
     }
     return o;
@@ -87,7 +87,7 @@
   function backup(b) {
     var items = Array.isArray(b.items) && b.items.length ? b.items : [{ name: b.name, src: b.src || null, agents: b.agents || [], verdict: b.verdict || null }];
     items = items.map(function (i) { return Object.assign({}, i, { agents: (i.agents || []).slice() }); });
-    return Object.assign({}, b, { src: b.src || 'copie manuelle', agents: (b.agents || []).slice(), items: items });
+    return Object.assign({}, b, { src: b.src || T('copie manuelle'), agents: (b.agents || []).slice(), items: items });
   }
   function copy(r) { return Object.assign({}, r, { ag: Object.assign({}, r.ag) }); }
 
@@ -98,7 +98,7 @@
   /* Remplace l'état connu. Après le premier chargement, ne touche qu'aux lignes et aux sauvegardes :
      le parcours, la sélection et l'installation en cours restent. */
   function apply(st) {
-    if (!st || !Array.isArray(st.mine) || !Array.isArray(st.agents)) throw fail('Réponse inattendue du serveur local.', 'BAD_STATE');
+    if (!st || !Array.isArray(st.mine) || !Array.isArray(st.agents)) throw fail(T('Réponse inattendue du serveur local.'), 'BAD_STATE');
     var home = String(st.home || '');
     lastState = Date.now();
     SA.live.state = st;
@@ -170,7 +170,7 @@
   /* ---------- pied du menu : serveur joignable ou arrêté ---------- */
   function paintRail() {
     var net = one('.rail-net'), pip = one('.rail-pip');
-    var txt = SA.live.down ? 'Serveur arrêté' : 'En local · 127.0.0.1';
+    var txt = SA.live.down ? T('Serveur arrêté') : T('En local · 127.0.0.1');
     if (net && net.textContent !== txt) net.textContent = txt;
     if (pip && pip.classList) { pip.classList.toggle('is-down', !!SA.live.down); pip.classList.remove('is-off'); }
     var sample = one('.rail-sample'), base = SA.baseLabel ? SA.baseLabel() : '';
@@ -208,16 +208,16 @@
     if (old && old.cloneNode && old.parentNode && old.parentNode.replaceChild) {
       try { old.parentNode.replaceChild(old.cloneNode(false), old); } catch (e) { /* on garde l'ancien */ }
     }
-    try { document.title = 'Session expirée · Skill Advisor'; } catch (e) { /* rien */ }
-    var v = screen('<p class="eye">' + (refusedByServer ? 'Accès refusé' : 'Skill Advisor') + '</p>' +
-      '<h1 class="d d-s" tabindex="-1">Session expirée</h1>' +
+    try { document.title = T('Session expirée · Skill Advisor'); } catch (e) { /* rien */ }
+    var v = screen('<p class="eye">' + (refusedByServer ? T('Accès refusé') : 'Skill Advisor') + '</p>' +
+      '<h1 class="d d-s" tabindex="-1">' + T('Session expirée') + '</h1>' +
       '<p class="lede" role="alert">' + esc(EXPIRED) + '</p>');
     focusTitle(v);
   }
 
   /* ---------- appels ---------- */
   function send(path, opts) {
-    if (SA.live.expired || !token) return Promise.reject(fail('Session expirée. ' + EXPIRED, 'forbidden', 403));
+    if (SA.live.expired || !token) return Promise.reject(fail(T('Session expirée. {0}', EXPIRED), 'forbidden', 403));
     var req;
     inflight++;
     var done = function () { inflight = Math.max(0, inflight - 1); };
@@ -240,9 +240,9 @@
       if (res.status === 403) {
         /* Jeton refusé : le serveur a été relancé, ou la page vient d'ailleurs. */
         expire(true);
-        m = 'Session expirée. ' + EXPIRED;
+        m = T('Session expirée. {0}', EXPIRED);
       }
-      if (!m) m = 'Le serveur local a refusé la demande (code ' + res.status + ').';
+      if (!m) m = T('Le serveur local a refusé la demande (code {0}).', res.status);
       var e = fail(m, (data && data.error) || 'HTTP', res.status);
       /* Les skills en cause (refus ROUGE) et les agents qui lisent le dossier partagé (refus SHARED). */
       if (data && Array.isArray(data.names)) e.names = data.names.slice(0, 1000);
@@ -259,7 +259,7 @@
     });
   }
   function call(method, path, body) {
-    var opts = { method: method, headers: { 'X-SA-Token': token } };
+    var opts = { method: method, headers: { 'X-SA-Token': token, 'X-SA-Lang': SA.lang } };
     if (body !== undefined) {
       opts.headers['Content-Type'] = 'application/json';
       opts.body = JSON.stringify(body);
@@ -268,11 +268,11 @@
   }
   /* Envoie un fichier tel quel (l'archive d'une sauvegarde), sans le lire en JavaScript. */
   function upload(path, data, type) {
-    return send(path, { method: 'POST', headers: { 'X-SA-Token': token, 'Content-Type': type }, body: data }).then(reply);
+    return send(path, { method: 'POST', headers: { 'X-SA-Token': token, 'X-SA-Lang': SA.lang, 'Content-Type': type }, body: data }).then(reply);
   }
   /* Télécharge une réponse binaire : rend { blob, name }. Le nom vient de Content-Disposition. */
   function download(path) {
-    return send(path, { method: 'GET', headers: { 'X-SA-Token': token } }).then(function (res) {
+    return send(path, { method: 'GET', headers: { 'X-SA-Token': token, 'X-SA-Lang': SA.lang } }).then(function (res) {
       if (!res.ok) return refused(res);
       var cd = (res.headers && res.headers.get && res.headers.get('content-disposition')) || '';
       var m = /filename="?([^";]+)"?/i.exec(cd);
@@ -316,8 +316,8 @@
     manualBusy = true;
     var b = el('refresh-btn');
     if (b) b.setAttribute('aria-busy', 'true');
-    say('Actualisation…');
-    refresh().then(function () { say('État de la machine actualisé.'); }, function (e) {
+    say(T('Actualisation…'));
+    refresh().then(function () { say(T('État de la machine actualisé.')); }, function (e) {
       if (!SA.live.expired) say(e && e.message ? e.message : OFF);
     }).then(function () {
       manualBusy = false;
@@ -331,10 +331,10 @@
 
   /* ---------- écrans d'attente et d'erreur, avant SA.start() ---------- */
   function showError(e) {
-    var v = screen('<p class="eye">Skill Advisor</p><h1 class="d d-s" tabindex="-1">Impossible de lire votre machine</h1>' +
+    var v = screen('<p class="eye">' + T('Skill Advisor') + '</p><h1 class="d d-s" tabindex="-1">' + T('Impossible de lire votre machine') + '</h1>' +
       '<div class="note note-bad" role="alert"><p class="note-t">' + esc(e && e.message ? e.message : OFF) + '</p>' +
-      '<p class="sub">Rien n’a été modifié.</p></div>' +
-      '<p class="empty-a"><button type="button" class="btn primary" data-live-retry>Réessayer</button></p>');
+      '<p class="sub">' + T('Rien n’a été modifié.') + '</p></div>' +
+      '<p class="empty-a"><button type="button" class="btn primary" data-live-retry>' + T('Réessayer') + '</button></p>');
     var b = v && v.querySelector ? v.querySelector('[data-live-retry]') : null;
     if (b && b.addEventListener) b.addEventListener('click', function () {
       load().then(function (ok) { if (ok && SA.start) SA.start(); });
@@ -343,8 +343,8 @@
   }
   function loading() {
     boot(true);
-    screen('<p class="eye">Skill Advisor</p><h1 class="d d-s">Lecture de votre machine…</h1>' +
-      '<p class="lede" role="status">Inventaire des agents et des skills installés. Cela prend quelques secondes.</p>');
+    screen('<p class="eye">' + T('Skill Advisor') + '</p><h1 class="d d-s">' + T('Lecture de votre machine…') + '</h1>' +
+      '<p class="lede" role="status">' + T('Inventaire des agents et des skills installés. Cela prend quelques secondes.') + '</p>');
   }
   /* Rend true quand l'état est chargé, false quand un écran d'erreur est affiché. Ne rejette jamais. */
   function load() {
@@ -362,7 +362,7 @@
   /* ---------- nouvelle version de Skill Advisor : lue après l'affichage, jamais bloquante ---------- */
   function release(force) {
     return (force ? call('POST', '/api/release/check', {}) : call('GET', '/api/release')).then(function (r) {
-      if (!r || typeof r.current !== 'string') throw fail('Réponse inattendue du serveur local.', 'BAD_STATE');
+      if (!r || typeof r.current !== 'string') throw fail(T('Réponse inattendue du serveur local.'), 'BAD_STATE');
       SA.live.release = r;
       if (SA.live.onRelease) SA.live.onRelease();
       return r;

@@ -10,6 +10,7 @@ import { describe } from './mcp-mask.mjs';
 import { codexEnvVars } from './mcp-convert.mjs';
 import { keyPathOf, readEntry, writeEntry } from './mcp-write.mjs';
 import { fail, homeOf, readJson, saDir, writePrivate } from './util.mjs';
+import { N, T } from './lang.mjs';
 
 // Identifiant add-mcp → identifiant skills, quand ils diffèrent. Deux fichiers peuvent viser le même agent
 // (extension VS Code et CLI de Cline ; Copilot dans VS Code et Copilot CLI).
@@ -28,12 +29,12 @@ export const MCP_ONLY = new Set(['claude-desktop', 'mastracode', 'mcporter']);
 
 export const agentOf = (mcpId) => MCP_TO_AGENT[mcpId] || mcpId;
 
-export const MCP_MESSAGE = 'La lecture des réglages MCP a échoué. Le détail est dans le terminal de Skill Advisor.';
+export const MCP_MESSAGE = N('La lecture des réglages MCP a échoué. Le détail est dans le terminal de Skill Advisor.');
 const MCP_ID_RE = /^[a-z][a-z0-9-]{0,63}$/;
 
 // Nom de serveur : texte de 1 à 200 caractères, sans caractère de contrôle.
 export function checkServerName(name) {
-  if (typeof name !== 'string' || !name || name.length > 200 || /[\u0000-\u001f\u007f]/.test(name)) throw fail('BAD_NAME', 'Nom de serveur MCP invalide.');
+  if (typeof name !== 'string' || !name || name.length > 200 || /[\u0000-\u001f\u007f]/.test(name)) throw fail('BAD_NAME', T('Nom de serveur MCP invalide.'));
   return name;
 }
 
@@ -124,8 +125,8 @@ export async function mcpState(opts = {}) {
 // Fichiers où Skill Advisor n'écrit pas de nouveau serveur : emplacement ancien ou non vérifié.
 // Retirer, désactiver ou réactiver un serveur déjà présent y reste possible (édition sur place).
 export const INSTALL_BLOCKED = {
-  cline: 'Ancien emplacement de Cline (extension VS Code) : Skill Advisor écrit dans ~/.cline, lu aussi par l’extension.',
-  windsurf: 'Windsurf est devenu Devin Desktop et ses réglages MCP ont changé de place : Skill Advisor ne les modifie pas encore.',
+  cline: N('Ancien emplacement de Cline (extension VS Code) : Skill Advisor écrit dans ~/.cline, lu aussi par l’extension.'),
+  windsurf: N('Windsurf est devenu Devin Desktop et ses réglages MCP ont changé de place : Skill Advisor ne les modifie pas encore.'),
 };
 
 // Identifiants add-mcp d'un agent de skills, parmi ceux détectés ; à défaut, le premier connu.
@@ -143,10 +144,10 @@ export function mcpIdsFor(agent, detectedMcp = []) {
 export async function mcpUpsert(opts = {}) {
   const home = homeOf(opts);
   const name = checkServerName(opts.name);
-  if (!MCP_ID_RE.test(opts.mcpId || '')) throw fail('BAD_INPUT', 'Agent MCP inconnu.');
+  if (!MCP_ID_RE.test(opts.mcpId || '')) throw fail('BAD_INPUT', T('Agent MCP inconnu.'));
   if (INSTALL_BLOCKED[opts.mcpId]) throw fail('UNSUPPORTED', INSTALL_BLOCKED[opts.mcpId]);
   const local = opts.scope === 'project';
-  if (local && !opts.project) throw fail('BAD_INPUT', 'Aucun projet ouvert.');
+  if (local && !opts.project) throw fail('BAD_INPUT', T('Aucun projet ouvert.'));
   const cwd = local ? opts.project : home;
   const p = await call('prepare', [{ mcpId: opts.mcpId, name, config: opts.config, local, cwd }], { home, cwd, worker: 'mcp', timeoutMs: 30000 });
   const entry = opts.mcpId === 'codex' ? codexEnvVars(p.entry) : p.entry;
@@ -160,21 +161,21 @@ export async function targets(opts) {
   const home = homeOf(opts);
   const name = checkServerName(opts.name);
   const scope = opts.scope === 'project' ? 'project' : 'global';
-  if (scope === 'project' && !opts.project) throw fail('BAD_INPUT', 'Aucun projet ouvert.');
+  if (scope === 'project' && !opts.project) throw fail('BAD_INPUT', T('Aucun projet ouvert.'));
   const st = await mcpState({ home, project: opts.project });
   const row = st.servers.find((s) => s.name === name && s.scope === scope);
-  if (!row) throw fail('NOT_FOUND', 'Serveur MCP introuvable : ' + name + '.');
+  if (!row) throw fail('NOT_FOUND', T('Serveur MCP introuvable : {0}.', name));
   const want = Array.isArray(opts.agents) && opts.agents.length ? new Set(opts.agents) : null;
   const list = [];
   for (const [agent, entries] of Object.entries(row.ag)) {
     if (want && !want.has(agent)) continue;
     for (const e of entries) list.push({ agent, ...e });
   }
-  if (!list.length) throw fail('NOT_FOUND', 'Aucun des agents choisis n’a ce serveur.');
+  if (!list.length) throw fail('NOT_FOUND', T('Aucun des agents choisis n’a ce serveur.'));
   return { home, name, scope, project: scope === 'project' ? opts.project : null, row, list };
 }
 
-export const failure = (t, e) => ({ agent: t.agent, mcpId: t.mcpId, code: e.code || 'WRITE_FAILED', message: e.code ? e.message : 'Écriture impossible.' });
+export const failure = (t, e) => ({ agent: t.agent, mcpId: t.mcpId, code: e.code || 'WRITE_FAILED', message: e.code ? e.message : T('Écriture impossible.') });
 
 // Désactive : met l'entrée brute de côté (0600), puis la retire du fichier. Un échec de retrait efface la mise de côté.
 export async function mcpDisable(opts = {}) {
@@ -184,9 +185,9 @@ export async function mcpDisable(opts = {}) {
     try {
       const keyPath = keyPathOf(e.key);
       const raw = await readEntry(e.path, e.format, keyPath, t.name);
-      if (raw === undefined) throw fail('NOT_FOUND', 'Serveur absent du fichier de réglages.');
+      if (raw === undefined) throw fail('NOT_FOUND', T('Serveur absent du fichier de réglages.'));
       const file = stashFile(t.home, e.mcpId, t.scope, t.project, t.name);
-      if (await fs.stat(file).then(() => true, () => false)) throw fail('EXISTS', 'Une copie désactivée de ce serveur existe déjà pour cet agent.');
+      if (await fs.stat(file).then(() => true, () => false)) throw fail('EXISTS', T('Une copie désactivée de ce serveur existe déjà pour cet agent.'));
       await writePrivate(file, JSON.stringify({ v: 1, name: t.name, mcpId: e.mcpId, scope: t.scope, project: t.project, path: e.path, key: e.key, format: e.format, entry: raw, at: new Date().toISOString() }) + '\n');
       try {
         const w = await writeEntry({ home: t.home, file: e.path, format: e.format, keyPath, name: t.name, value: undefined });
@@ -208,9 +209,9 @@ export async function mcpEnable(opts = {}) {
     const file = stashFile(t.home, e.mcpId, t.scope, t.project, t.name);
     try {
       const d = await readJson(file, null);
-      if (!d || d.entry === undefined) throw fail('NOT_FOUND', 'Copie désactivée introuvable.');
+      if (!d || d.entry === undefined) throw fail('NOT_FOUND', T('Copie désactivée introuvable.'));
       const w = await writeEntry({ home: t.home, file: d.path, format: d.format, keyPath: keyPathOf(d.key), name: t.name, value: d.entry, newMode: t.scope === 'project' ? 0o644 : undefined })
-        .catch((err) => { throw err.code === 'EXISTS' ? fail('EXISTS', 'Un serveur de ce nom a été ajouté entre-temps dans les réglages de cet agent.') : err; });
+        .catch((err) => { throw err.code === 'EXISTS' ? fail('EXISTS', T('Un serveur de ce nom a été ajouté entre-temps dans les réglages de cet agent.')) : err; });
       await fs.rm(file, { force: true });
       done.push({ agent: e.agent, mcpId: e.mcpId, lossy: w.lossy });
     } catch (err) { failed.push(failure(e, err)); }

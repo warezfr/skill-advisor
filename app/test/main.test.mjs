@@ -62,7 +62,7 @@ async function listAll(dir) {
 // Lance node app/server.mjs. Rend { child, out, err, exit } ; exit : promesse du code de sortie.
 function launch(args, decoy) {
   assert.ok(decoy && decoy !== REAL_HOME, 'leurre absent');
-  const env = { ...process.env, HOME: decoy, USERPROFILE: decoy, CATALOG_URL: '' };
+  const env = { ...process.env, HOME: decoy, USERPROFILE: decoy, CATALOG_URL: '', SA_LANG: 'fr' };
   const child = spawn(process.execPath, [SERVER, ...args], { env, stdio: ['ignore', 'pipe', 'pipe'] });
   children.push(child);
   const run = { child, out: '', err: '' };

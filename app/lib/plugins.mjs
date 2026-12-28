@@ -12,6 +12,7 @@ import path from 'node:path';
 import TOML from '@iarna/toml';
 import * as jsonc from 'jsonc-parser';
 import { homeOf, within } from './util.mjs';
+import { T } from './lang.mjs';
 
 export const PLUGIN_AGENTS = {
   'claude-code': 'Claude Code', codex: 'Codex', 'gemini-cli': 'Gemini CLI', 'github-copilot': 'GitHub Copilot CLI', antigravity: 'Antigravity',
@@ -209,7 +210,7 @@ export async function pluginState(opts = {}) {
     let r;
     try { r = await read(home, project); } catch { r = { found: true, error: true, list: [] }; }
     if (!r.found) continue;
-    agents.push({ id: agent, name: PLUGIN_AGENTS[agent], count: r.list.filter((x) => !x.other).length, error: r.error ? 'Fichier des plugins illisible.' : null });
+    agents.push({ id: agent, name: PLUGIN_AGENTS[agent], count: r.list.filter((x) => !x.other).length, error: r.error ? T('Fichier des plugins illisible.') : null });
     for (const e of r.list) {
       // Un même plugin chez deux agents (superpowers@place chez Claude Code, superpowers chez Antigravity) : une seule ligne.
       let row = rows.get(e.name);

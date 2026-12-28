@@ -1,6 +1,7 @@
 // meta.json d'une sauvegarde de serveurs MCP (kind: "mcp") : lecture vérifiée et forme publique.
 // Les entrées elles-mêmes sont dans servers.json, à côté (0600), jamais dans meta.json ni dans l'état.
 import { AGENT_RE } from './util.mjs';
+import { T } from './lang.mjs';
 
 export const MCP_KIND = 'mcp';
 const ORIGINS = ['remove', 'manual', 'import', 'replace'];
@@ -37,7 +38,7 @@ export function normalizeMcpMeta(raw, id) {
 export function mcpLabel(names) {
   const head = names.slice(0, 2).join(', ');
   const rest = names.length - 2;
-  return ('Serveurs MCP : ' + head + (rest > 0 ? ' et ' + rest + (rest > 1 ? ' autres' : ' autre') : '')).slice(0, 80);
+  return (T('Serveurs MCP : {0}', head) + (rest > 0 ? ' ' + (rest > 1 ? T('et {0} autres', rest) : T('et 1 autre')) : '')).slice(0, 80);
 }
 
 // Forme publique (Backup), comme celle des skills, avec kind: "mcp".

@@ -32,28 +32,28 @@ struct SkillsView: View {
     private var open: Row? { model.state.mine.first { $0.id == model.openSkill } }
 
     var body: some View {
-        Page(title: "Mes skills", detail: model.state.mine.count.of("skill", "skills") + " dans " + model.state.presentAgents.count.of("agent", "agents")) {
-            Button("Chercher des mises à jour", systemImage: "arrow.triangle.2.circlepath") { model.checkUpdates() }.buttonStyle(Pill()).disabled(model.busy != nil)
+        Page(title: tr("Mes skills"), detail: tr("\(model.state.mine.count.of("skill", "skills")) dans \(model.state.presentAgents.count.of("agent", "agents"))")) {
+            Button(tr("Chercher des mises à jour"), systemImage: "arrow.triangle.2.circlepath") { model.checkUpdates() }.buttonStyle(Pill()).disabled(model.busy != nil)
         } content: {
             HStack {
                 Filters(options: Filter.allCases.compactMap { f in
                     let n = model.state.mine.count(where: f.keeps)
-                    return f == .all || n > 0 || f == filter ? (f, "\(f.rawValue) \(n)") : nil
+                    return f == .all || n > 0 || f == filter ? (f, "\(tr(any: f.rawValue)) \(n)") : nil
                 }, pick: $filter)
-                if let id = model.skillsOf { Button("Chez \(model.state.agentName(id))", systemImage: "xmark") { model.skillsOf = nil }.buttonStyle(Pill()).help("Montrer les skills de tous les agents") }
+                if let id = model.skillsOf { Button(tr("Chez \(model.state.agentName(id))"), systemImage: "xmark") { model.skillsOf = nil }.buttonStyle(Pill()).help(tr("Montrer les skills de tous les agents")) }
                 Spacer()
-                SearchField(prompt: "Chercher un skill", text: $query).frame(width: 250)
+                SearchField(prompt: tr("Chercher un skill"), text: $query).frame(width: 250)
             }
             Split(pinned: open != nil) {
                 LazyVStack(alignment: .leading, spacing: 2) {
                     ForEach(rows) { row($0) }
-                    if rows.isEmpty { Empty(model.state.mine.isEmpty ? "Aucun skill sur cette machine. Le conseil vous aide à choisir le premier." : "Aucun skill ne correspond.") }
+                    if rows.isEmpty { Empty(model.state.mine.isEmpty ? tr("Aucun skill sur cette machine. Le conseil vous aide à choisir le premier.") : tr("Aucun skill ne correspond.")) }
                 }
                 .card(10)
                 if !selection.isEmpty { bulk }
             } detail: {
                 if let open { SkillDetail(row: open).id(open.id) } else {
-                    VStack(alignment: .leading, spacing: 8) { Heading("Un skill, en détail"); Small("Ouvrez un skill pour voir où il est, ce que le contrôle a relevé et ce qu’une mise à jour changerait.") }.card(18)
+                    VStack(alignment: .leading, spacing: 8) { Heading(tr("Un skill, en détail")); Small(tr("Ouvrez un skill pour voir où il est, ce que le contrôle a relevé et ce qu’une mise à jour changerait.")) }.card(18)
                 }
             }
         }
@@ -62,13 +62,13 @@ struct SkillsView: View {
     }
 
     private func row(_ row: Row) -> some View {
-        PickRow(title: row.name, text: row.desc ?? "Sans description", on: model.openSkill == row.id, dim: !row.isOn) { model.openSkill = model.openSkill == row.id ? nil : row.id } leading: {
-            Toggle("Choisir \(row.name)", isOn: Binding(get: { picked.contains(row.id) }, set: { if $0 { picked.insert(row.id) } else { picked.remove(row.id) } }))
+        PickRow(title: row.name, text: row.desc ?? tr("Sans description"), on: model.openSkill == row.id, dim: !row.isOn) { model.openSkill = model.openSkill == row.id ? nil : row.id } leading: {
+            Toggle(tr("Choisir \(row.name)"), isOn: Binding(get: { picked.contains(row.id) }, set: { if $0 { picked.insert(row.id) } else { picked.remove(row.id) } }))
                 .labelsHidden().toggleStyle(.checkbox).disabled(!row.isWritable)
         } trailing: {
             let tag = row.tag
             Tag(tag.0, tag.1)
-            Switch(label: "Actif : \(row.name)", on: row.isOn) { on in
+            Switch(label: tr("Actif : \(row.name)"), on: row.isOn) { on in
                 guard let folder = row.folder else { return }
                 model.perform(on ? .enable(name: row.name, folder: folder, agents: nil) : .disable(row))
             }
@@ -79,18 +79,18 @@ struct SkillsView: View {
     private var bulk: some View {
         VStack(alignment: .leading, spacing: 10) {
             if removing {
-                ConfirmBox(text: "\(selection.map(\.name).listed) : retirés de tous vos agents.", keep: ("Garder une sauvegarde", $keep), verb: "Désinstaller", destructive: true) {
+                ConfirmBox(text: tr("\(selection.map(\.name).listed) : retirés de tous vos agents."), keep: (tr("Garder une sauvegarde"), $keep), verb: tr("Désinstaller"), destructive: true) {
                     removing = false; model.perform(.uninstallAll(selection, backup: keep))
                 } cancel: { removing = false }
             } else {
                 HStack(spacing: 8) {
                     Text(selection.count.of("skill choisi", "skills choisis")).font(.title(14.5)).foregroundStyle(Color.ink)
                     Spacer()
-                    Button("Sauvegarder") { model.perform(.backupSkills(selection, label: nil)) }.buttonStyle(Pill(quiet: true))
-                    if selection.contains(where: \.isOn) { Button("Désactiver") { model.perform(.disableAll(selection.filter(\.isOn))) }.buttonStyle(Pill(quiet: true)) } else {
-                        Button("Réactiver") { model.perform(.enableAll(folders: selection.compactMap(\.folder))) }.buttonStyle(Pill(quiet: true))
+                    Button(tr("Sauvegarder")) { model.perform(.backupSkills(selection, label: nil)) }.buttonStyle(Pill(quiet: true))
+                    if selection.contains(where: \.isOn) { Button(tr("Désactiver")) { model.perform(.disableAll(selection.filter(\.isOn))) }.buttonStyle(Pill(quiet: true)) } else {
+                        Button(tr("Réactiver")) { model.perform(.enableAll(folders: selection.compactMap(\.folder))) }.buttonStyle(Pill(quiet: true))
                     }
-                    Button("Désinstaller") { keep = true; removing = true }.buttonStyle(Pill(quiet: true, danger: true))
+                    Button(tr("Désinstaller")) { keep = true; removing = true }.buttonStyle(Pill(quiet: true, danger: true))
                 }
                 .disabled(model.busy != nil)
             }
@@ -101,14 +101,14 @@ struct SkillsView: View {
 
 extension Row {
     var tag: (String, Tone) {
-        if !isOn { return ("Désactivé", .plain) }
-        if isRisky { return needsReview ? ("Motif à risque", .bad) : ("Relu", .plain) }
-        if hasBrokenLink { return ("Lien cassé", .link) }
-        if isUnreadable { return ("Accès refusé", .warn) }
-        if hasOtherCopy { return ("Copie différente", .warn) }
-        if hasUpdate { return ("Mise à jour", .info) }
-        if warn == 1 { return ("À regarder", .warn) }
-        return ("En ordre", .ok)
+        if !isOn { return (tr("Désactivé"), .plain) }
+        if isRisky { return needsReview ? (tr("Motif à risque"), .bad) : (tr("Relu"), .plain) }
+        if hasBrokenLink { return (tr("Lien cassé"), .link) }
+        if isUnreadable { return (tr("Accès refusé"), .warn) }
+        if hasOtherCopy { return (tr("Copie différente"), .warn) }
+        if hasUpdate { return (tr("Mise à jour"), .info) }
+        if warn == 1 { return (tr("À regarder"), .warn) }
+        return (tr("En ordre"), .ok)
     }
 }
 
@@ -126,7 +126,7 @@ struct SkillDetail: View {
         Pinned { about } foot: { foot }.disabled(model.busy != nil)
         .task(id: row.hasUpdate) {
             guard row.hasUpdate, let folder = row.folder else { return }
-            do { preview = try await model.read { try await $0.preview(update: folder) } } catch { problem = (error as? EngineError)?.message ?? "L’aperçu n’a pas pu être lu." }
+            do { preview = try await model.read { try await $0.preview(update: folder) } } catch { problem = (error as? EngineError)?.message ?? tr("L’aperçu n’a pas pu être lu.") }
         }
     }
 
@@ -137,13 +137,13 @@ struct SkillDetail: View {
                 Spacer(minLength: 6)
                 Tag(row.tag.0, row.tag.1)
             }
-            Text(row.desc ?? "Sans description").font(.body(14)).foregroundStyle(Color.ink).wraps()
+            Text(row.desc ?? tr("Sans description")).font(.body(14)).foregroundStyle(Color.ink).wraps()
             Small(places)
             if row.hasUpdate { update }
             perAgent
             ForEach(faults) { FaultLine(point: $0) }
-            if row.scan?.findings?.isEmpty == false { Small("Relevé par le contrôle"); FindingList(row: row) }
-            if row.isRisky, row.needsReview, row.mark?.risk != nil, row.isWritable { Button("Relu, je le garde") { model.perform(.keepRisk(row)) }.buttonStyle(Pill(quiet: true)) }
+            if row.scan?.findings?.isEmpty == false { Small(tr("Relevé par le contrôle")); FindingList(row: row) }
+            if row.isRisky, row.needsReview, row.mark?.risk != nil, row.isWritable { Button(tr("Relu, je le garde")) { model.perform(.keepRisk(row)) }.buttonStyle(Pill(quiet: true)) }
             CodeBox(model.tilde(row.path))
             if guide { GuideLine(name: row.name); GuideText() }
         }
@@ -152,14 +152,14 @@ struct SkillDetail: View {
 
     @ViewBuilder private var foot: some View {
         if removing {
-            ConfirmBox(text: model.uninstallText(row), keep: ("Garder une sauvegarde", $keep), verb: "Désinstaller", destructive: true) { removing = false; model.perform(.uninstall(row, backup: keep)) } cancel: { removing = false }
+            ConfirmBox(text: model.uninstallText(row), keep: (tr("Garder une sauvegarde"), $keep), verb: tr("Désinstaller"), destructive: true) { removing = false; model.perform(.uninstall(row, backup: keep)) } cancel: { removing = false }
         } else {
             Flow(spacing: 8) {
-                Button("Ouvrir le dossier") { Panels.reveal(row.path) }.buttonStyle(Pill(quiet: true))
-                Button(guide ? "Fermer le guide" : "Guide") { guide.toggle() }.buttonStyle(Pill(quiet: true))
+                Button(tr("Ouvrir le dossier")) { Panels.reveal(row.path) }.buttonStyle(Pill(quiet: true))
+                Button(guide ? tr("Fermer le guide") : tr("Guide")) { guide.toggle() }.buttonStyle(Pill(quiet: true))
                 if row.isWritable {
-                    Button("Sauvegarder") { model.perform(.backupSkills([row], label: nil)) }.buttonStyle(Pill(quiet: true))
-                    Button("Désinstaller") { keep = true; removing = true }.buttonStyle(Pill(quiet: true, danger: true))
+                    Button(tr("Sauvegarder")) { model.perform(.backupSkills([row], label: nil)) }.buttonStyle(Pill(quiet: true))
+                    Button(tr("Désinstaller")) { keep = true; removing = true }.buttonStyle(Pill(quiet: true, danger: true))
                 }
             }
         }
@@ -171,9 +171,9 @@ struct SkillDetail: View {
         if row.isWritable, row.isOn, let folder = row.folder, (row.ag ?? [:]).count + (row.offAgents ?? []).count > 1, !own.isEmpty {
             ForEach(own) { a in
                 HStack {
-                    Text("Actif chez \(a.name)").font(.body(14)).foregroundStyle(Color.ink)
+                    Text(tr("Actif chez \(a.name)")).font(.body(14)).foregroundStyle(Color.ink)
                     Spacer(minLength: 4)
-                    Switch(label: "Actif chez \(a.name)", on: row.ag?[a.id] != nil) { model.perform(.switchSkill(name: row.name, folder: folder, agent: a.id, on: $0)) }
+                    Switch(label: tr("Actif chez \(a.name)"), on: row.ag?[a.id] != nil) { model.perform(.switchSkill(name: row.name, folder: folder, agent: a.id, on: $0)) }
                 }
             }
         }
@@ -184,7 +184,7 @@ struct SkillDetail: View {
 
     @ViewBuilder private var update: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Ce qui change").font(.title(15)).foregroundStyle(Color.ink)
+            Text(tr("Ce qui change")).font(.title(15)).foregroundStyle(Color.ink)
             if let p = preview {
                 ForEach(p.files.prefix(8), id: \.path) { f in
                     HStack(spacing: 6) {
@@ -196,17 +196,17 @@ struct SkillDetail: View {
                     .accessibilityElement(children: .combine)
                 }
                 if p.files.count > 8 { Small("Et \((p.files.count - 8).of("autre fichier", "autres fichiers")).") }
-                HStack { Small("Nouvelle version"); Spacer(); if let v = p.scan?.verdict.flatMap(Verdict.init) { Tag(v.text, v.tone) } }
+                HStack { Small(tr("Nouvelle version")); Spacer(); if let v = p.scan?.verdict.flatMap(Verdict.init) { Tag(v.text, v.tone) } }
                 if p.isRisky, let f = p.scan?.findings { FindingList(f) }
                 if forcing {
-                    ConfirmBox(text: "La nouvelle version contient un motif à risque. Vos agents pourront suivre ces instructions.", keep: ("Garder une copie de la version actuelle", $keep), verb: "Installer malgré tout", destructive: true) { forcing = false; model.perform(.update([row], backup: keep, force: true)) } cancel: { forcing = false }
+                    ConfirmBox(text: tr("La nouvelle version contient un motif à risque. Vos agents pourront suivre ces instructions."), keep: (tr("Garder une copie de la version actuelle"), $keep), verb: tr("Installer malgré tout"), destructive: true) { forcing = false; model.perform(.update([row], backup: keep, force: true)) } cancel: { forcing = false }
                 } else {
-                    Toggle("Garder une copie de la version actuelle", isOn: $keep).toggleStyle(.checkbox).font(.body(13.5)).foregroundStyle(Color.ink)
+                    Toggle(tr("Garder une copie de la version actuelle"), isOn: $keep).toggleStyle(.checkbox).font(.body(13.5)).foregroundStyle(Color.ink)
                     Flow(spacing: 8) {
-                        Button("Mettre à jour") { if p.isRisky { forcing = true } else { model.perform(.update([row], backup: keep)) } }.buttonStyle(Pill())
-                        if let hash = p.hash { Button("Garder ma version") { model.perform(.keepVersion(row, hash: hash)) }.buttonStyle(Pill(quiet: true)) }
+                        Button(tr("Mettre à jour")) { if p.isRisky { forcing = true } else { model.perform(.update([row], backup: keep)) } }.buttonStyle(Pill())
+                        if let hash = p.hash { Button(tr("Garder ma version")) { model.perform(.keepVersion(row, hash: hash)) }.buttonStyle(Pill(quiet: true)) }
                     }
-                    Small("Vos modifications dans ce dossier seront remplacées.")
+                    Small(tr("Vos modifications dans ce dossier seront remplacées."))
                 }
             } else if let problem { Small(problem) } else { ProgressView().controlSize(.small) }
         }
@@ -214,8 +214,8 @@ struct SkillDetail: View {
 
     private var places: String {
         let names = (row.ag ?? [:]).keys.sorted().map(model.state.agentName)
-        let place = row.scope == "project" ? "Skill de projet" : row.kind == "plugin" ? "Apporté par un plugin" : names.isEmpty ? "Aucun agent ne le charge" : "Dans " + names.joined(separator: ", ")
-        return [place, row.src == "local" || row.src == nil ? "copié à la main" : "depuis " + row.src!].joined(separator: " · ")
+        let place = row.scope == "project" ? tr("Skill de projet") : row.kind == "plugin" ? tr("Apporté par un plugin") : names.isEmpty ? tr("Aucun agent ne le charge") : tr("Dans ") + names.joined(separator: ", ")
+        return [place, row.src == "local" || row.src == nil ? tr("copié à la main") : tr("depuis ") + row.src!].joined(separator: " · ")
     }
 }
 

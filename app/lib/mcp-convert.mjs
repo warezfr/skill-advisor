@@ -2,6 +2,7 @@
 // Chaque agent écrit ses références de variables à sa façon : ${NOM} (Claude Code), ${env:NOM} (Cursor, VS Code),
 // {env:NOM} (OpenCode, Kilo). Pour les autres, la forme n'est pas documentée : ${NOM}, avec un avertissement.
 import { createNames, isRef, redact, varOf } from './mcp-secrets.mjs';
+import { T } from './lang.mjs';
 export { varOf };
 
 // Syntaxe documentée des références de variables, par identifiant add-mcp.
@@ -86,12 +87,12 @@ export function toCanonical(entry, to) {
     const env = Object.assign({}, ...ENV_KEYS.map((k) => asObj(e[k]) || {}));
     if (Object.keys(env).length) config.env = Object.fromEntries(Object.entries(env).map(([k, v]) => [k, mv(typeof v === 'string' ? v : JSON.stringify(v))]));
   } else {
-    return { config: null, vars: [], warnings: ['Serveur sans commande ni adresse : impossible à transférer.'] };
+    return { config: null, vars: [], warnings: [T('Serveur sans commande ni adresse : impossible à transférer.')] };
   }
   // Codex : les variables d'env de même nom passent par env_vars (codexEnvVars), seules les autres restent à vérifier.
   if (to === 'codex' && config.env) {
     for (const [k, v] of Object.entries(config.env)) if (refName(v) === k && !JSON.stringify([config.args, config.url, config.headers, config.command]).includes(k)) vars.delete(k);
   }
-  if (vars.size && !knowsVars(to)) warnings.push('La forme des variables de cet agent n’est pas documentée : vérifiez ' + [...vars].sort().join(', ') + ' dans ses réglages.');
+  if (vars.size && !knowsVars(to)) warnings.push(T('La forme des variables de cet agent n’est pas documentée : vérifiez {0} dans ses réglages.', [...vars].sort().join(', ')));
   return { config, vars: [...vars].sort(), warnings };
 }

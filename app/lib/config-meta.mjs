@@ -2,6 +2,7 @@
 // Le dossier tient des parties : skills/ (sauvegarde de skills), mcp/ (sauvegarde de serveurs MCP),
 // plugins.json (recette de réinstallation) et settings.json (réglages de Skill Advisor). meta.json n'en garde que le résumé.
 import { AGENT_RE, isFolderName } from './util.mjs';
+import { T } from './lang.mjs';
 
 export const CONFIG_KIND = 'config';
 export const PARTS = ['settings', 'skills', 'mcp', 'plugins'];
@@ -42,9 +43,9 @@ export function normalizeConfigMeta(raw, id) {
 // Nom par défaut : « Configuration complète du 16/11/2026 ».
 export function configLabel(at) {
   const d = new Date(at);
-  if (Number.isNaN(d.getTime())) return 'Configuration complète';
+  if (Number.isNaN(d.getTime())) return T('Configuration complète');
   const p = (n) => String(n).padStart(2, '0');
-  return 'Configuration complète du ' + p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear();
+  return T('Configuration complète du {0}/{1}/{2}', p(d.getDate()), p(d.getMonth() + 1), d.getFullYear());
 }
 
 // Forme publique (Backup) : pas d'items de skills, un résumé par partie.

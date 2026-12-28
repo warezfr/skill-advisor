@@ -24,9 +24,9 @@ public enum NewsChoice: String, Decodable, Sendable, CaseIterable {
     case mine, all, none
     public var title: String {
         switch self {
-        case .mine: "Pour mes projets"
-        case .all: "Toutes"
-        case .none: "Aucune"
+        case .mine: tr("Pour mes projets")
+        case .all: tr("Toutes")
+        case .none: tr("Aucune")
         }
     }
 }
@@ -43,10 +43,10 @@ public struct News: Decodable, Sendable, Equatable {
         public enum Check: Sendable { case clean, look, risk, unread
             public var text: String {
                 switch self {
-                case .clean: "Rien de suspect"
-                case .look: "À regarder"
-                case .risk: "Motif à risque"
-                case .unread: "Non contrôlé"
+                case .clean: tr("Rien de suspect")
+                case .look: tr("À regarder")
+                case .risk: tr("Motif à risque")
+                case .unread: tr("Non contrôlé")
                 }
             }
         }

@@ -25,10 +25,10 @@ struct MachineView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 if model.phase == .ready, !model.state.mine.isEmpty {
                     Flow(spacing: 8) {
-                        Button("Chercher des mises à jour", systemImage: "arrow.triangle.2.circlepath") { model.checkUpdates() }
+                        Button(tr("Chercher des mises à jour"), systemImage: "arrow.triangle.2.circlepath") { model.checkUpdates() }
                             .buttonStyle(Pill())
                             .disabled(model.busy != nil)
-                        Button(model.freshNews == 0 ? "Nouveautés" : model.freshNews.of("nouveauté", "nouveautés"), systemImage: "sparkles") { model.screen = .news }.buttonStyle(Pill(paper: true))
+                        Button(model.freshNews == 0 ? tr("Nouveautés") : model.freshNews.of("nouveauté", "nouveautés"), systemImage: "sparkles") { model.screen = .news }.buttonStyle(Pill(paper: true))
                     }
                 }
                 Spacer(minLength: 0)
@@ -62,15 +62,15 @@ struct MachineView: View {
     private var detail: String {
         if let busy = model.busy { return busy.text }
         switch model.phase {
-        case .starting: return "Cela prend quelques secondes."
-        case .failed: return "Rien n’a été modifié."
-        case .stopped: return "Relancez-moi pour revoir l’état de la machine."
+        case .starting: return tr("Cela prend quelques secondes.")
+        case .failed: return tr("Rien n’a été modifié.")
+        case .stopped: return tr("Relancez-moi pour revoir l’état de la machine.")
         case .ready: break
         }
         let agents = model.state.presentAgents.count, skills = model.state.mine.count
-        if agents == 0 && skills == 0 { return "Installez Claude Code, Cursor ou un autre agent, puis actualisez." }
-        if skills == 0 { return "Aucun skill dans \(agents) \(agents > 1 ? "agents" : "agent"). Ceux que vous installerez apparaîtront ici." }
-        return "\(skills) \(skills > 1 ? "skills" : "skill") dans \(agents) \(agents > 1 ? "agents" : "agent")"
+        if agents == 0 && skills == 0 { return tr("Installez Claude Code, Cursor ou un autre agent, puis actualisez.") }
+        if skills == 0 { return tr("Aucun skill dans \(agents.of("agent", "agents")). Ceux que vous installerez apparaîtront ici.") }
+        return tr("\(skills.of("skill", "skills")) dans \(agents.of("agent", "agents"))")
     }
 }
 
@@ -81,7 +81,7 @@ struct FailureCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(message).font(.title(16)).foregroundStyle(Color.ink).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-            Button("Relancer") { model.launch() }.buttonStyle(Pill())
+            Button(tr("Relancer")) { model.launch() }.buttonStyle(Pill())
         }
         .padding(24)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -199,7 +199,7 @@ struct PointCard: View {
         if let first = point.actions.first {
             Button(first.short) { ask(first) }
                 .buttonStyle(Pill(height: 40))
-                .accessibilityLabel("\(first.label) : \(point.title)")
+                .accessibilityLabel(pair(first.label, point.title))
         }
         if point.actions.count > 1 || point.row != nil {
             Menu {
@@ -208,7 +208,7 @@ struct PointCard: View {
                 }
                 if let row = point.row {
                     Divider()
-                    Button("Voir dans Mes skills") { model.show(row) }
+                    Button(tr("Voir dans Mes skills")) { model.show(row) }
                 }
             } label: {
                 Image(systemName: "ellipsis")
@@ -222,7 +222,7 @@ struct PointCard: View {
             .buttonStyle(.plain)
             .menuIndicator(.hidden)
             .fixedSize()
-            .accessibilityLabel("Autres actions : \(point.title)")
+            .accessibilityLabel(tr("Autres actions : \(point.title)"))
         }
     }
 
@@ -242,8 +242,8 @@ struct PointCard: View {
     private func confirmation(_ action: Action) -> some View {
         let text = model.question(action, point)
         let box: (String, Binding<Bool>)? = switch action {
-        case .uninstall: ("Garder une sauvegarde", $keep)
-        case .updateAll: ("Garder une copie de la version actuelle", $keep)
+        case .uninstall: (tr("Garder une sauvegarde"), $keep)
+        case .updateAll: (tr("Garder une copie de la version actuelle"), $keep)
         default: nil
         }
         return VStack(alignment: .leading, spacing: 10) {
@@ -296,22 +296,22 @@ extension AppModel {
     /// Ce que le geste va changer, dit avant de le faire.
     func question(_ action: Action, _ point: Point) -> String {
         let agent = point.agent.map(state.agentName) ?? ""
-        let target = point.agent.flatMap { point.row?.fixFrom?[$0] }.map { " Il mène aujourd’hui à \($0)." } ?? ""
+        let target = point.agent.flatMap { point.row?.fixFrom?[$0] }.map { tr(" Il mène aujourd’hui à \($0).") } ?? ""
         return switch action {
-        case .disable: "Vos agents ne chargeront plus \(point.title). Rien n’est effacé."
+        case .disable: tr("Vos agents ne chargeront plus \(point.title). Rien n’est effacé.")
         case .uninstall: point.row.map { uninstallText($0) } ?? ""
-        case .relink: "Le lien de \(agent) mènera à la copie commune. Aucun fichier n’est effacé." + target
-        case .unlink: "Seul le lien cassé de \(agent) est retiré." + target
-        case .align: "La copie de \(agent) est sauvegardée, puis remplacée par un lien vers la version commune."
-        case .updateAll: "Nouvelle version de : \(point.rows.map(\.name).joined(separator: ", ")). Vos modifications dans ces dossiers seront remplacées. Une version qui ajoute un motif à risque n’est pas installée."
+        case .relink: tr("Le lien de \(agent) mènera à la copie commune. Aucun fichier n’est effacé.") + target
+        case .unlink: tr("Seul le lien cassé de \(agent) est retiré.") + target
+        case .align: tr("La copie de \(agent) est sauvegardée, puis remplacée par un lien vers la version commune.")
+        case .updateAll: tr("Nouvelle version de : \(point.rows.map(\.name).joined(separator: ", ")). Vos modifications dans ces dossiers seront remplacées. Une version qui ajoute un motif à risque n’est pas installée.")
         case .keepRisk, .keepCopy, .regain: ""
         }
     }
 
     func uninstallText(_ row: Row) -> String {
         let places = (row.ag ?? [:]).keys.sorted().map(state.agentName)
-        var text = "\(row.name) est retiré de : \(places.isEmpty ? "tous vos agents" : places.joined(separator: ", "))."
-        if let lost = row.lostLinks, !lost.isEmpty { text += " La sauvegarde ne contiendra pas ces liens : \(lost.joined(separator: ", "))." }
+        var text = tr("\(row.name) est retiré de : \(places.isEmpty ? tr("tous vos agents") : places.joined(separator: ", ")).")
+        if let lost = row.lostLinks, !lost.isEmpty { text += tr(" La sauvegarde ne contiendra pas ces liens : \(lost.joined(separator: ", ")).") }
         return text
     }
 }
@@ -333,7 +333,7 @@ struct SolvedCard: View {
             } else if let undo = solved.undo {
                 Button(undo.label) { model.perform(undo.gesture, card: .solved(solved)) }
                     .buttonStyle(Pill(quiet: true, height: 40))
-                    .accessibilityLabel("\(undo.label) : \(solved.title)")
+                    .accessibilityLabel(pair(undo.label, solved.title))
                     .disabled(model.busy != nil)
             }
         }
@@ -341,7 +341,7 @@ struct SolvedCard: View {
         .frame(minHeight: 86)
         .background(Color.card.opacity(0.6), in: .rect(cornerRadius: 26, style: .continuous))
         .accessibilityElement(children: .contain)
-        .onAppear { AccessibilityNotification.Announcement("\(solved.title) : \(solved.text)").post() }
+        .onAppear { AccessibilityNotification.Announcement(pair(solved.title, solved.text)).post() }
     }
 }
 
@@ -373,7 +373,7 @@ struct BuildBar: View {
         Button { model.screen = .advice } label: {
             HStack(spacing: 12) {
                 Image(systemName: "lightbulb").font(.system(size: 17, weight: .medium)).foregroundStyle(Color.butter).accessibilityHidden(true)
-                Text("On construit quoi ?").font(.title(16)).foregroundStyle(.white)
+                Text(tr("On construit quoi ?")).font(.title(16)).foregroundStyle(.white)
                 Spacer()
                 if let n = model.book?.scenarios.count { Text(n.of("scénario", "scénarios")).font(.body(14)).foregroundStyle(Color.dockInk) }
                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.dockInk).accessibilityHidden(true)

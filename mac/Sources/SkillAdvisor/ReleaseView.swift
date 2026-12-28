@@ -16,7 +16,7 @@ extension AppModel {
                 if releaseAsked { releaseAsked = false; checkRelease(now: true) }
             }
             guard let r = try? await read({ try await $0.release(now: now) }) else {
-                if now { releaseNote = "Je n’ai pas pu chercher de nouvelle version. Réessayez." }
+                if now { releaseNote = tr("Je n’ai pas pu chercher de nouvelle version. Réessayez.") }
                 return
             }
             if now || release?.offer != r.offer { releaseNote = nil }
@@ -29,7 +29,7 @@ extension AppModel {
     func downloadRelease() {
         guard let release else { return }
         NSWorkspace.shared.open(release.file)
-        releaseNote = "Le fichier se télécharge dans votre navigateur. Ouvrez-le, quittez Skill Advisor, puis faites glisser la nouvelle version dans Applications et remplacez l’ancienne."
+        releaseNote = tr("Le fichier se télécharge dans votre navigateur. Ouvrez-le, quittez Skill Advisor, puis faites glisser la nouvelle version dans Applications et remplacez l’ancienne.")
     }
 
     func postponeRelease() {
@@ -39,7 +39,7 @@ extension AppModel {
             do { try await read { try await $0.skipRelease(version) } } catch {
                 // Rien n'a été noté : la proposition revient, et la raison est dite.
                 release?.later = false
-                notice = Notice(text: (error as? EngineError)?.message ?? "Ce choix n’a pas été enregistré.", failed: true)
+                notice = Notice(text: (error as? EngineError)?.message ?? tr("Ce choix n’a pas été enregistré."), failed: true)
             }
         }
     }
@@ -55,14 +55,14 @@ struct ReleaseBanner: View {
                 HStack(spacing: 12) {
                     Image(systemName: "arrow.down.circle.fill").font(.system(size: 20, weight: .medium)).foregroundStyle(Tone.ok.ink).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("Skill Advisor \(version) est disponible").font(.title(16)).foregroundStyle(Color.ink).wraps()
-                        Small(model.releaseNote ?? "Vous avez la version \(release.current).")
+                        Text(tr("Skill Advisor \(version) est disponible")).font(.title(16)).foregroundStyle(Color.ink).wraps()
+                        Small(model.releaseNote ?? tr("Vous avez la version \(release.current)."))
                     }
                 }
                 HStack(spacing: 8) {
-                    Button("Télécharger", systemImage: "arrow.down.to.line") { model.downloadRelease() }.buttonStyle(Pill())
-                    Button("Ce qui change") { NSWorkspace.shared.open(release.page) }.buttonStyle(Pill(quiet: true))
-                    Button("Plus tard") { model.postponeRelease() }.buttonStyle(Pill(quiet: true))
+                    Button(tr("Télécharger"), systemImage: "arrow.down.to.line") { model.downloadRelease() }.buttonStyle(Pill())
+                    Button(tr("Ce qui change")) { NSWorkspace.shared.open(release.page) }.buttonStyle(Pill(quiet: true))
+                    Button(tr("Plus tard")) { model.postponeRelease() }.buttonStyle(Pill(quiet: true))
                 }
             }
             .padding(16)
@@ -81,21 +81,21 @@ struct ReleaseCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Heading("Version")
+                Heading(tr("Version"))
                 Spacer()
                 Tag(model.state.version ?? model.release?.current ?? "")
             }
             if let version = model.release?.offer {
-                Small(model.releaseNote ?? "La version \(version) est disponible.")
-                Button("Télécharger la \(version)", systemImage: "arrow.down.to.line") { model.downloadRelease() }.buttonStyle(Pill(wide: true))
-                Button("Ce qui change") { if let page = model.release?.page { NSWorkspace.shared.open(page) } }.buttonStyle(Pill(quiet: true, wide: true))
+                Small(model.releaseNote ?? tr("La version \(version) est disponible."))
+                Button(tr("Télécharger la \(version)"), systemImage: "arrow.down.to.line") { model.downloadRelease() }.buttonStyle(Pill(wide: true))
+                Button(tr("Ce qui change")) { if let page = model.release?.page { NSWorkspace.shared.open(page) } }.buttonStyle(Pill(quiet: true, wide: true))
             } else {
-                Small(model.releaseNote ?? "Une nouvelle version vous est annoncée ici. Rien ne s’installe tout seul.")
+                Small(model.releaseNote ?? tr("Une nouvelle version vous est annoncée ici. Rien ne s’installe tout seul."))
             }
-            if model.releaseBusy { Working(text: "Je cherche…") } else {
-                Button("Chercher une nouvelle version", systemImage: "arrow.clockwise") { model.checkRelease(now: true) }.buttonStyle(Pill(quiet: true, wide: true)).disabled(model.client == nil)
+            if model.releaseBusy { Working(text: tr("Je cherche…")) } else {
+                Button(tr("Chercher une nouvelle version"), systemImage: "arrow.clockwise") { model.checkRelease(now: true) }.buttonStyle(Pill(quiet: true, wide: true)).disabled(model.client == nil)
             }
-            Button("Donner mon avis", systemImage: "bubble.left") { NSWorkspace.shared.open(Self.feedback) }.buttonStyle(Pill(quiet: true, wide: true))
+            Button(tr("Donner mon avis"), systemImage: "bubble.left") { NSWorkspace.shared.open(Self.feedback) }.buttonStyle(Pill(quiet: true, wide: true))
         }
         .card(18)
     }

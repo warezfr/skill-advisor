@@ -62,7 +62,7 @@ public struct InstallFailure: Sendable, Equatable {
     init(code: String?, message: String?, available: [String] = []) {
         let cause: Cause = switch code { case "SKILL_NOT_FOUND": .gone; case "SOURCE_NOT_FOUND": .repository; case "NETWORK": .network; case "GITHUB_LIMIT": .limit; default: .other }
         // L'application n'a pas de terminal : le détail s'affiche sous l'erreur.
-        let text = (message ?? "Échec de l’installation.").replacing(" Le détail est dans le terminal de Skill Advisor.", with: "")
+        let text = (message ?? tr("Échec de l’installation.")).replacing(tr(" Le détail est dans le terminal de Skill Advisor."), with: "")
         self.init(text, cause: cause, available: available)
         self.code = code
     }
@@ -115,13 +115,13 @@ public struct McpInstallReply: Decodable, Sendable {
     public var isPresent: Bool { !done && skipped?.isEmpty == false }
     public var text: String {
         if let held {
-            let why = held.reason ?? (held.vulns?.isEmpty == false ? "Vulnérabilité connue : \(held.vulns!.joined(separator: ", "))." : "Le contrôle a relevé un motif à risque.")
-            return "Rien n’a été écrit. " + why
+            let why = held.reason ?? (held.vulns?.isEmpty == false ? tr("Vulnérabilité connue : \(held.vulns!.joined(separator: ", ")).") : tr("Le contrôle a relevé un motif à risque."))
+            return tr("Rien n’a été écrit. ") + why
         }
         let agents = (installed ?? []).compactMap(\.agent).map { state?.agentName($0) ?? $0 }
-        var parts = agents.isEmpty ? [] : ["\(name ?? "Serveur") installé chez \(agents.joined(separator: ", "))."]
+        var parts = agents.isEmpty ? [] : [tr("\(name ?? tr("Serveur")) installé chez \(agents.joined(separator: ", ")).")]
         parts += (skipped ?? []).compactMap(\.reason).uniqued() + (failed ?? []).compactMap(\.message) + (warnings ?? [])
-        return parts.isEmpty ? "Rien n’a été écrit." : parts.joined(separator: " ")
+        return parts.isEmpty ? tr("Rien n’a été écrit.") : parts.joined(separator: " ")
     }
 }
 
@@ -252,10 +252,10 @@ extension EngineClient {
         if !force.isEmpty { body["force"] = .list(force) }
         let r = try await post("/api/config/restore", body, as: RestoreReply.self)
         let skills = r.skills?.restored?.count ?? 0, servers = Set((r.mcp?.applied ?? []).map(\.name)).count
-        var parts = [skills + servers == 0 ? "Rien de nouveau à restaurer." : "Restauré : \(skills.of("skill", "skills")), \(servers.of("serveur MCP", "serveurs MCP"))."]
-        if let held = r.skills?.held, !held.isEmpty { parts.append("Retenu, motif à risque : \(held.map(\.name).joined(separator: ", ")).") }
+        var parts = [skills + servers == 0 ? tr("Rien de nouveau à restaurer.") : tr("Restauré : \(skills.of("skill", "skills")), \(servers.of("serveur MCP", "serveurs MCP")).")]
+        if let held = r.skills?.held, !held.isEmpty { parts.append(tr("Retenu, motif à risque : \(held.map(\.name).joined(separator: ", ")).")) }
         let failed = [r.settings, r.skills, r.mcp].compactMap { $0?.failed }.flatMap { $0 }
-        parts += failed.map { "\($0.name) : \($0.message ?? "échec")." } + (r.warnings ?? [])
+        parts += failed.map { pair($0.name, $0.message ?? tr("échec")) + "." } + (r.warnings ?? [])
         return Outcome(text: parts.joined(separator: " "), failed: skills + servers == 0 && !failed.isEmpty, state: r.state)
     }
 
@@ -263,7 +263,7 @@ extension EngineClient {
     public func reinstall(plugin index: Int, of id: String) async throws -> Outcome {
         struct Step: Decodable { var status: String?, message: String?, state: MachineState? }
         let r = try await post("/api/config/plugin", ["id": .string(id), "index": .int(index)], as: Step.self)
-        return Outcome(text: r.message.flatMap { $0.isEmpty ? nil : $0 } ?? (r.status == "installed" ? "Plugin réinstallé." : "Ce plugin est à réinstaller à la main."), failed: r.status == "manual", state: r.state)
+        return Outcome(text: r.message.flatMap { $0.isEmpty ? nil : $0 } ?? (r.status == "installed" ? tr("Plugin réinstallé.") : tr("Ce plugin est à réinstaller à la main.")), failed: r.status == "manual", state: r.state)
     }
 }
 
@@ -274,12 +274,12 @@ extension InstallReply {
         for order in orders {
             let n = order.name
             if let h = held?.first(where: { $0.name == n }) { out[order.id] = .held(verdict: Verdict(rawValue: h.verdict ?? "") ?? .risk, findings: h.findings ?? []) }
-            else if let c = conflicts?.first(where: { $0.name == n }) { out[order.id] = .conflict(c.kind == "manual" ? "copie faite à la main" : c.src.map { "autre source : " + $0 } ?? "autre source") }
+            else if let c = conflicts?.first(where: { $0.name == n }) { out[order.id] = .conflict(c.kind == "manual" ? tr("copie faite à la main") : c.src.map { tr("autre source : ") + $0 } ?? tr("autre source")) }
             else if let f = failed?.first(where: { $0.name == n }) { out[order.id] = .failed(InstallFailure(code: f.code, message: f.message, available: f.available ?? [])) }
             else if installed?.contains(n) == true { out[order.id] = .installed }
             else if let s = skipped?.first(where: { $0.name == n }) {
-                out[order.id] = ["identical", "already-installed", "same"].contains(s.reason) ? .already : .failed(InstallFailure("Non écrit : " + EngineClient.reason(s.reason) + "."))
-            } else { out[order.id] = .failed(InstallFailure("Non écrit : le moteur n’a rien écrit pour ce skill.")) }
+                out[order.id] = ["identical", "already-installed", "same"].contains(s.reason) ? .already : .failed(InstallFailure(tr("Non écrit : ") + EngineClient.reason(s.reason) + "."))
+            } else { out[order.id] = .failed(InstallFailure(tr("Non écrit : le moteur n’a rien écrit pour ce skill."))) }
         }
         return out
     }

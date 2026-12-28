@@ -255,6 +255,8 @@ svg { display: block; flex: none; }
 .rail-pip { display: block; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
 .rail-sample { padding-left: 37px; font-size: 13px; line-height: 20px; color: var(--ink-3); }
 .rail-theme { width: 44px; padding: 0; justify-content: center; flex: none; color: var(--ink-2); }
+/* Langue : le code de l'autre langue, à côté du thème. */
+.rail-lang { width: 44px; padding: 0; justify-content: center; flex: none; color: var(--ink-2); font-size: 13px; letter-spacing: .02em; }
 .rail-theme .ic { transition: transform 420ms var(--ease); }
 .rail-theme:hover .ic { transform: rotate(-18deg); }
 

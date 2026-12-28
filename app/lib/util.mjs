@@ -5,6 +5,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { scanSkillDir } from '../../tools/skill-scan.mjs';
+import { N, T, lang } from './lang.mjs';
 
 // Noms de skills et identifiants d'agents.
 export const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
@@ -13,7 +14,8 @@ const OWNER_REPO_RE = /^[\w.-]+\/[\w.-]+$/;
 
 // Erreur avec un code stable et un message en français.
 export function fail(code, message, extra) {
-  const e = new Error(message);
+  // Un message défini au chargement d'un module (N) est traduit ici.
+  const e = new Error(T(message));
   e.code = code;
   if (extra) Object.assign(e, extra);
   return e;
@@ -25,7 +27,7 @@ export function homeOf(opts) {
 
 export function checkName(name) {
   if (typeof name !== 'string' || !NAME_RE.test(name) || name === '.' || name === '..') {
-    throw fail('BAD_NAME', 'Nom de skill invalide : ' + String(name).slice(0, 80) + '.');
+    throw fail('BAD_NAME', T('Nom de skill invalide : {0}.', String(name).slice(0, 80)));
   }
   return name;
 }
@@ -40,7 +42,7 @@ export function isFolderName(name) {
     && !WIN_RESERVED.test(name) && Buffer.byteLength(name) <= 255;
 }
 export function checkFolder(name) {
-  if (!isFolderName(name)) throw fail('BAD_NAME', 'Nom de skill invalide : ' + String(name).slice(0, 80) + '.');
+  if (!isFolderName(name)) throw fail('BAD_NAME', T('Nom de skill invalide : {0}.', String(name).slice(0, 80)));
   return name;
 }
 // Nom réellement présent dans l'un des dossiers : écrit pareil, sinon sous l'autre forme Unicode (NFC, NFD). Sinon null.
@@ -56,7 +58,7 @@ export async function presentName(dirs, name) {
 
 export function checkAgentId(id) {
   if (typeof id !== 'string' || !AGENT_RE.test(id)) {
-    throw fail('BAD_NAME', 'Identifiant d’agent invalide : ' + String(id).slice(0, 80) + '.');
+    throw fail('BAD_NAME', T('Identifiant d’agent invalide : {0}.', String(id).slice(0, 80)));
   }
   return id;
 }
@@ -72,7 +74,7 @@ export function checkSource(src) {
       if (u.protocol === 'https:' && u.hostname) return src;
     } catch { /* invalide */ }
   }
-  throw fail('BAD_SOURCE', 'Source invalide. Indiquez owner/repo ou une adresse https.');
+  throw fail('BAD_SOURCE', T('Source invalide. Indiquez owner/repo ou une adresse https.'));
 }
 
 // Source suivie par les mises à jour (verrou, source affichée) : owner/repo, ou adresse https de github.com ou gitlab.com.
@@ -111,7 +113,7 @@ export async function sweepTmp(opts = {}) {
 export function safeJoin(parent, name) {
   const base = path.resolve(parent);
   const p = path.resolve(base, name);
-  if (path.dirname(p) !== base) throw fail('BAD_NAME', 'Chemin refusé : ' + String(name).slice(0, 80) + '.');
+  if (path.dirname(p) !== base) throw fail('BAD_NAME', T('Chemin refusé : {0}.', String(name).slice(0, 80)));
   return p;
 }
 
@@ -183,6 +185,7 @@ export function childEnv(home) {
   }
   env.HOME = home;
   env.USERPROFILE = home;
+  env.SA_LANG = lang();
   env.DISABLE_TELEMETRY = '1';
   env.DO_NOT_TRACK = '1';
   env.NO_COLOR = '1';
@@ -227,7 +230,7 @@ export async function copyTree(src, dest, opts = {}) {
   const root = await fs.realpath(src);
   const out = { size: opts.used || 0, skipped: [], inner: [] };
   const counter = opts.counter || { n: 0 };
-  const tooBig = () => fail('BACKUP_FAILED', 'Le skill dépasse ' + Math.round(limit / 1048576) + ' Mo. Copie refusée.');
+  const tooBig = () => fail('BACKUP_FAILED', T('Le skill dépasse {0} Mo. Copie refusée.', Math.round(limit / 1048576)));
   const copyFile = async (a, b, n) => {
     out.size += n;
     if (out.size > limit) throw tooBig();
@@ -296,7 +299,7 @@ export async function treeHash(dir) {
   const walk = async (d, rel, stack, via) => {
     const list = (await fs.readdir(d, { withFileTypes: true })).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     for (const e of list) {
-      if (via && ++linked > treeLimits.linked) throw fail('BAD_INPUT', 'Ce skill contient trop d’entrées derrière des liens : il ne peut pas être comparé.');
+      if (via && ++linked > treeLimits.linked) throw fail('BAD_INPUT', T('Ce skill contient trop d’entrées derrière des liens : il ne peut pas être comparé.'));
       let p = path.join(d, e.name), st = null;
       if (e.isSymbolicLink()) {
         p = await fs.realpath(p).catch(() => null);
@@ -359,15 +362,15 @@ export async function reviewScan(dir) {
         for (;;) {
           const { bytesRead } = await f.read(chunk, 0, chunk.length, null);
           if (!bytesRead) break;
-          if ((read += bytesRead) > l.size) throw new Error('fichier changé');
+          if ((read += bytesRead) > l.size) throw new Error(T('fichier changé'));
           add(chunk.subarray(0, bytesRead));
         }
-        if (read !== l.size) throw new Error('fichier changé');
+        if (read !== l.size) throw new Error(T('fichier changé'));
       } finally { await f.close(); }
     };
     const walk = async (d, rel) => {
       for (const name of (await fs.readdir(d)).sort()) {
-        if (++entries > reviewLimits.entries) throw new Error('trop d’entrées');
+        if (++entries > reviewLimits.entries) throw new Error(T('trop d’entrées'));
         const p = path.join(d, name), r = rel + name;
         const l = await fs.lstat(p);
         if (l.isSymbolicLink()) {
@@ -410,7 +413,7 @@ async function scanKey(root) {
   let entries = 0, size = 0;
   const walk = async (d, rel) => {
     for (const name of (await fs.readdir(d)).sort()) {
-      if (++entries > reviewLimits.entries) throw new Error('trop d’entrées');
+      if (++entries > reviewLimits.entries) throw new Error(T('trop d’entrées'));
       const p = path.join(d, name), r = rel + name;
       const l = await fs.lstat(p, { bigint: true });
       h.update([r, l.mode, l.size, l.mtimeNs, l.ctimeNs, l.ino].join('\0') + '\0');
@@ -465,12 +468,12 @@ export function scanOf(dir) {
 }
 
 // Message français pour une erreur du système de fichiers.
-const FS_TEXT = { EACCES: 'accès refusé', EPERM: 'opération non permise', ENOENT: 'fichier ou dossier introuvable', ENOTDIR: 'un fichier occupe la place d’un dossier',
-  EEXIST: 'un fichier du même nom existe déjà', ENOTEMPTY: 'dossier non vide', ENOSPC: 'disque plein', EROFS: 'disque en lecture seule', EBUSY: 'fichier occupé' };
+const FS_TEXT = { EACCES: N('accès refusé'), EPERM: N('opération non permise'), ENOENT: N('fichier ou dossier introuvable'), ENOTDIR: N('un fichier occupe la place d’un dossier'),
+  EEXIST: N('un fichier du même nom existe déjà'), ENOTEMPTY: N('dossier non vide'), ENOSPC: N('disque plein'), EROFS: N('disque en lecture seule'), EBUSY: N('fichier occupé') };
 export function fsMessage(e) {
-  const t = e && FS_TEXT[e.code];
+  const t = e && FS_TEXT[e.code] && T(FS_TEXT[e.code]);
   if (t) return t + (e.path ? ' (' + e.path + ')' : '');
-  return e && e.code && /^E[A-Z]+$/.test(e.code) ? 'erreur du système de fichiers (' + e.code + ')' : 'erreur inattendue';
+  return e && e.code && /^E[A-Z]+$/.test(e.code) ? T('erreur du système de fichiers ({0})', e.code) : T('erreur inattendue');
 }
 
 export async function readJson(file, fallback) {

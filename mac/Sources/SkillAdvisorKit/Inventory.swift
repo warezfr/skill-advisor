@@ -81,7 +81,7 @@ public struct Score: Decodable, Sendable, Equatable {
     public var popularite: Int?, source: Int?, fraicheur: Int?, securite: Int?
     /// Les quatre parties de la note, avec leur maximum.
     public var parts: [(name: String, value: Int, max: Int)] {
-        [("Popularité", popularite, 40), ("Source", source, 25), ("Fraîcheur", fraicheur, 15), ("Sécurité", securite, 20)].compactMap { n, v, m in v.map { (n, $0, m) } }
+        [(tr("Popularité"), popularite, 40), (tr("Source"), source, 25), (tr("Fraîcheur"), fraicheur, 15), (tr("Sécurité"), securite, 20)].compactMap { n, v, m in v.map { (n, $0, m) } }
     }
 }
 
@@ -131,7 +131,7 @@ public struct McpEntry: Decodable, Sendable, Equatable, Identifiable {
         default: install.url ?? ""
         }
     }
-    public var sourceText: String { verified == "domain" ? "Domaine vérifié" : verified == "github" ? "Dépôt GitHub" : "Non vérifiée" }
+    public var sourceText: String { verified == "domain" ? tr("Domaine vérifié") : verified == "github" ? tr("Dépôt GitHub") : tr("Non vérifiée") }
 }
 
 // MARK: - Plugins
@@ -140,18 +140,18 @@ public enum PluginVerb: String, Sendable, Codable {
     case enable, disable, update, uninstall
     var progress: String {
         switch self {
-        case .enable: "Activation…"
-        case .disable: "Désactivation…"
-        case .update: "Mise à jour…"
-        case .uninstall: "Désinstallation…"
+        case .enable: tr("Activation…")
+        case .disable: tr("Désactivation…")
+        case .update: tr("Mise à jour…")
+        case .uninstall: tr("Désinstallation…")
         }
     }
     var done: String {
         switch self {
-        case .enable: "activé"
-        case .disable: "désactivé"
-        case .update: "mis à jour"
-        case .uninstall: "désinstallé"
+        case .enable: tr("activé")
+        case .disable: tr("désactivé")
+        case .update: tr("mis à jour")
+        case .uninstall: tr("désinstallé")
         }
     }
 }
@@ -269,10 +269,10 @@ public enum Verdict: String, Sendable {
     case none = "vert", notes = "vert-remarques", look = "orange", risk = "rouge"
     public var text: String {
         switch self {
-        case .none: "Aucun motif connu"
-        case .notes: "Remarques"
-        case .look: "À regarder"
-        case .risk: "Motif à risque"
+        case .none: tr("Aucun motif connu")
+        case .notes: tr("Remarques")
+        case .look: tr("À regarder")
+        case .risk: tr("Motif à risque")
         }
     }
 }

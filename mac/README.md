@@ -31,7 +31,7 @@ L'apparence (clair, sombre, comme le Mac) se choisit dans Réglages ou en bas de
 Il faut macOS 14, Xcode 26 ou plus récent, Node.js 22.20 ou plus récent, et `npm ci` à la racine.
 
 ```bash
-swift test --package-path mac
+SA_LANG=fr swift test --package-path mac
 ```
 
 ```bash

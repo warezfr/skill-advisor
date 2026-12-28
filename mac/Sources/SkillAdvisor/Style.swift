@@ -109,14 +109,38 @@ extension Font {
 
 // MARK: Apparence
 
+/// Langue choisie. Gardée là où macOS range la langue de chaque application : Réglages Système montre donc le même choix,
+/// et les menus fournis par macOS suivent au lancement suivant.
+enum Speech: String, CaseIterable, Identifiable {
+    case system, fr, en
+    var id: Self { self }
+    var title: String {
+        switch self {
+        case .system: tr("Comme le Mac")
+        case .fr: "Français"
+        case .en: "English"
+        }
+    }
+    var lang: Lang { Lang(rawValue: rawValue) ?? .system }
+
+    private static let key = "AppleLanguages"
+    static var saved: Speech {
+        guard let store = Keep.store, let id = Bundle.main.bundleIdentifier, let list = store.persistentDomain(forName: id)?[key] as? [String], let first = list.first else { return .system }
+        return Lang.of(first) == .fr ? .fr : .en
+    }
+    func save() {
+        if self == .system { Keep.store?.removeObject(forKey: Self.key) } else { Keep.store?.set([rawValue], forKey: Self.key) }
+    }
+}
+
 enum Look: String, CaseIterable, Identifiable {
     case light, dark, system
     var id: Self { self }
     var title: String {
         switch self {
-        case .light: "Clair"
-        case .dark: "Sombre"
-        case .system: "Comme le Mac"
+        case .light: tr("Clair")
+        case .dark: tr("Sombre")
+        case .system: tr("Comme le Mac")
         }
     }
     var appearance: NSAppearance? {

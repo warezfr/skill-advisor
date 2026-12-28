@@ -9,6 +9,7 @@ import TOML from '@iarna/toml';
 import YAML from 'yaml';
 import { describe, maskIdentity } from './mcp-mask.mjs';
 import { parseStrict } from './mcp-write.mjs';
+import { T } from './lang.mjs';
 
 // Clé d'OpenCode : mcp.servers (V2) ou mcp (V1), comme resolveOpenCodeUpsertKey d'add-mcp 2.8.0.
 const looksLikeServer = (v) => !!v && typeof v === 'object' && ('type' in v || 'command' in v || 'url' in v);
@@ -72,15 +73,15 @@ const fns = {
   // de Claude Code en projet, droits 0600 de fx. o = { mcpId, name, config (McpServerConfig), local, cwd }.
   prepare: async (o = {}) => {
     const ag = a.agents[o.mcpId];
-    if (!ag) throw Object.assign(new Error('Agent MCP inconnu.'), { code: 'BAD_INPUT' });
+    if (!ag) throw Object.assign(new Error(T('Agent MCP inconnu.')), { code: 'BAD_INPUT' });
     const local = !!o.local;
-    if (local && !ag.localConfigPath) throw Object.assign(new Error(ag.displayName + ' n’a pas de réglages MCP de projet.'), { code: 'UNSUPPORTED' });
+    if (local && !ag.localConfigPath) throw Object.assign(new Error(T('{0} n’a pas de réglages MCP de projet.', ag.displayName)), { code: 'UNSUPPORTED' });
     const transport = o.config && o.config.url ? (o.config.type === 'sse' ? 'sse' : 'http') : 'stdio';
     if (!ag.supportedTransports.includes(transport)) {
-      throw Object.assign(new Error(ag.displayName + ' ne sait pas lancer ce type de serveur (' + (transport === 'stdio' ? 'local' : transport.toUpperCase()) + ').'), { code: 'UNSUPPORTED' });
+      throw Object.assign(new Error(T('{0} ne sait pas lancer ce type de serveur ({1}).', ag.displayName, transport === 'stdio' ? 'local' : transport.toUpperCase())), { code: 'UNSUPPORTED' });
     }
     if (local && o.mcpId === 'claude-code' && !fs.existsSync(path.join(o.cwd, '.mcp.json')) && fs.existsSync(path.join(o.cwd, '.github', 'mcp.json'))) {
-      throw Object.assign(new Error('Ce projet range ses serveurs dans .github/mcp.json : regroupez-les d’abord dans .mcp.json.'), { code: 'UNSUPPORTED' });
+      throw Object.assign(new Error(T('Ce projet range ses serveurs dans .github/mcp.json : regroupez-les d’abord dans .mcp.json.')), { code: 'UNSUPPORTED' });
     }
     const [list] = await a.listInstalledServers({ global: !local, agents: [o.mcpId], cwd: o.cwd });
     const file = list.configPath;
@@ -105,7 +106,7 @@ const fns = {
           id: x.agentType, name: x.displayName, scope: x.scope === 'local' ? 'project' : 'global', path: x.configPath,
           format: a.agents[x.agentType].format,
           error: x.error || strictCheck(x.configPath, a.agents[x.agentType].format) === 'broken'
-            ? 'Fichier de réglages mal formé : Skill Advisor le lit sans y écrire.' : null,
+            ? T('Fichier de réglages mal formé : Skill Advisor le lit sans y écrire.') : null,
           servers: x.servers.map((s) => ({ name: String(s.serverName), identity: maskIdentity(s.identity), key: s.configKey, ...describe(s.config) })),
         });
       }
@@ -124,10 +125,10 @@ async function main() {
   for await (const line of rl) {
     if (!line.trim()) continue;
     let req;
-    try { req = JSON.parse(line); } catch { await send({ ok: false, error: { code: 'CLI_FAILED', message: 'Requête illisible.' } }); continue; }
+    try { req = JSON.parse(line); } catch { await send({ ok: false, error: { code: 'CLI_FAILED', message: T('Requête illisible.') } }); continue; }
     const { fn, args = [] } = req;
     try {
-      if (!Object.hasOwn(fns, fn)) throw Object.assign(new Error('Fonction inconnue : ' + fn), { code: 'CLI_FAILED' });
+      if (!Object.hasOwn(fns, fn)) throw Object.assign(new Error(T('Fonction inconnue : {0}', fn)), { code: 'CLI_FAILED' });
       const result = await fns[fn](...args);
       await send({ ok: true, result: result === undefined ? null : result });
     } catch (e) {

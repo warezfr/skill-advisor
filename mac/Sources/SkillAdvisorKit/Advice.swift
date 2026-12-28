@@ -95,13 +95,13 @@ public struct SkillReport: Decodable, Sendable, Equatable {
 public actor Advisor {
     private let context: JSContext
 
-    public static let files = ["data", "search-data", "mcp-catalog-data", "plugin-catalog-data", "reco", "scenarios"]
+    public static let files = ["i18n", "en", "data", "search-data", "mcp-catalog-data", "plugin-catalog-data", "reco", "scenarios"]
 
     /// `folder` : le dossier `prototype/src` livré avec le moteur.
-    public init(folder: URL) throws {
-        let failure = EngineError(code: "ADVICE", message: "Le conseil n’a pas pu être chargé.")
+    public init(folder: URL, lang: Lang = .current) throws {
+        let failure = EngineError(code: "ADVICE", message: tr("Le conseil n’a pas pu être chargé."))
         guard let context = JSContext() else { throw failure }
-        context.evaluateScript("var window = this;")
+        context.evaluateScript("var window = this; window.SA_LANG = '\(lang.rawValue)';")
         for name in Self.files {
             guard let source = try? String(contentsOf: folder.appending(path: name + ".js"), encoding: .utf8) else { throw failure }
             context.evaluateScript(source)
@@ -138,9 +138,9 @@ public actor Advisor {
     private func call<T: Decodable>(_ name: String, _ argument: String) throws -> T {
         let result = context.objectForKeyedSubscript("advise")?.invokeMethod(name, withArguments: [argument])
         defer { context.exception = nil }
-        guard context.exception == nil, let text = result?.toString() else { throw EngineError(code: "ADVICE", message: "Le conseil n’a pas répondu.") }
+        guard context.exception == nil, let text = result?.toString() else { throw EngineError(code: "ADVICE", message: tr("Le conseil n’a pas répondu.")) }
         do { return try JSONDecoder().decode(T.self, from: Data(text.utf8)) } catch {
-            throw EngineError(code: "ADVICE", message: "Réponse inattendue du conseil.")
+            throw EngineError(code: "ADVICE", message: tr("Réponse inattendue du conseil."))
         }
     }
 
@@ -180,7 +180,7 @@ public actor Advisor {
             groups: SA.data.goalGroups.map(function (x) { return { title: x.t, goals: x.ids }; }),
             families: SA.scenarios.families.map(function (f) { return { id: f.id, title: f.t, count: SA.scenarios.list.filter(function (s) { return s.fam === f.id; }).length }; }),
             scenarios: SA.scenarios.list.map(function (s) { var a = {}; for (var k in s.ans) a[k] = [].concat(s.ans[k]); return { id: s.id, family: s.fam, title: s.t, hint: s.hint || '', goal: s.goal, answers: a }; }),
-            categories: d.cats.map(function (c) { return { id: c.id, label: c.label }; }),
+            categories: d.cats.map(function (c) { return { id: c.id, label: SA.t(c.label) }; }),
             searchable: d.items.length, rated: Object.keys(d.details).length, listed: d.total || d.items.length, generatedAt: d.generatedAt || null
           };
         },
@@ -220,8 +220,8 @@ public actor Advisor {
             pick: pick(it), stars: k.st == null ? null : k.st, pushedAt: k.p || null, license: k.l || null, verdict: k.v || null, files: k.f == null ? null : k.f, scripts: k.sx == null ? null : k.sx,
             score: k.sc ? { total: it[6], popularite: k.sc[0], source: k.sc[1], fraicheur: k.sc[2], securite: k.sc[3] } : null,
             audits: (k.a || []).map(function (x) { return { name: x[0], status: x[1], detail: x[4] || null }; }),
-            alerts: (k.w || []).map(function (w) { return { level: w[0], text: w[1] }; }),
-            findings: (k.fd || []).filter(function (f) { return f[4] !== 'low'; }).slice(0, 12).map(function (f) { return { label: String(f[0]), file: String(f[1]), line: typeof f[2] === 'number' ? f[2] : null, excerpt: String(f[3] || '') }; })
+            alerts: (k.w || []).map(function (w) { return { level: w[0], text: SA.warning(w[1]) }; }),
+            findings: (k.fd || []).filter(function (f) { return f[4] !== 'low'; }).slice(0, 12).map(function (f) { return { label: SA.t(String(f[0])), file: String(f[1]), line: typeof f[2] === 'number' ? f[2] : null, excerpt: String(f[3] || '') }; })
           };
         },
         use: function (d) { if (!d.search || !Array.isArray(d.search.items) || !d.search.items.length) return false; SA.search = d.search; return true; }

@@ -24,10 +24,10 @@ public struct Release: Decodable, Sendable, Equatable {
 
     /// Réponse à une recherche demandée ; rien quand la proposition parle d'elle-même.
     public var answer: String? {
-        if off == true { return "La lecture en ligne est coupée (SA_CATALOG_DATA)." }
-        if !ok { return "GitHub ne répond pas. Réessayez plus tard." }
-        if noFile == true, let latest { return "La version \(latest) est publiée, mais pas encore son fichier pour Mac. Réessayez plus tard." }
-        return offer == nil ? "Vous avez la dernière version." : nil
+        if off == true { return tr("La lecture en ligne est coupée (SA_CATALOG_DATA).") }
+        if !ok { return tr("GitHub ne répond pas. Réessayez plus tard.") }
+        if noFile == true, let latest { return tr("La version \(latest) est publiée, mais pas encore son fichier pour Mac. Réessayez plus tard.") }
+        return offer == nil ? tr("Vous avez la dernière version.") : nil
     }
 
     /// Seules les pages des versions de Skill Advisor sont ouvertes.

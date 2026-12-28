@@ -10,16 +10,16 @@
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>$VERSION</string>
 	<key>CFBundleVersion</key><string>$VERSION</string>
-	<key>CFBundleDevelopmentRegion</key><string>fr</string>
-	<key>CFBundleLocalizations</key><array><string>fr</string></array>
+	<key>CFBundleDevelopmentRegion</key><string>en</string>
+	<key>CFBundleLocalizations</key><array><string>en</string><string>fr</string></array>
 	<key>LSMinimumSystemVersion</key><string>14.0</string>
 	<key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
 	<key>NSHighResolutionCapable</key><true/>
-	<key>NSRemovableVolumesUsageDescription</key><string>Pour lire les skills de vos projets rangés sur ce disque.</string>
-	<key>NSNetworkVolumesUsageDescription</key><string>Pour lire les skills de vos projets rangés sur ce disque réseau.</string>
-	<key>NSDocumentsFolderUsageDescription</key><string>Pour lire les skills de vos projets rangés dans Documents.</string>
-	<key>NSDesktopFolderUsageDescription</key><string>Pour lire les skills de vos projets rangés sur le Bureau.</string>
-	<key>NSDownloadsFolderUsageDescription</key><string>Pour lire les skills de vos projets rangés dans Téléchargements.</string>
+	<key>NSRemovableVolumesUsageDescription</key><string>To read the skills of your projects stored on this disk.</string>
+	<key>NSNetworkVolumesUsageDescription</key><string>To read the skills of your projects stored on this network disk.</string>
+	<key>NSDocumentsFolderUsageDescription</key><string>To read the skills of your projects stored in Documents.</string>
+	<key>NSDesktopFolderUsageDescription</key><string>To read the skills of your projects stored on the Desktop.</string>
+	<key>NSDownloadsFolderUsageDescription</key><string>To read the skills of your projects stored in Downloads.</string>
 	<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict>
 </plist>

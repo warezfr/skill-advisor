@@ -782,6 +782,24 @@ test('Ma machine : lien réparé, copie alignée puis restaurée, skill désacti
   }
 });
 
+test('langue : le bouton passe la page et les réponses du serveur en anglais, puis revient', { skip: SKIP }, async () => {
+  need();
+  await route('accueil');
+  const now = () => js(`document.readyState === 'complete' && !!document.querySelector('#lang-btn') && SA.state.mine.length > 0 && document.documentElement.lang + ' ' + document.title`).catch(() => '');
+  assert.equal(await now(), 'fr Ma machine · Skill Advisor');
+  const refusal = async (lang) => (await (await fetch(srv.base + '/api/none', { headers: { 'X-SA-Token': token, 'X-SA-Lang': lang } })).json()).message;
+  const fr = await refusal('fr');
+  await page.click('#lang-btn');
+  await until(async () => (await now()) === 'en My machine · Skill Advisor', 'page en anglais');
+  await page.idle();
+  assert.ok(!/[éèêàçœ«»]/.test(await js(`document.querySelector('aside').textContent`)), 'menu sans texte français');
+  const en = await refusal('en');
+  assert.ok(fr && en && fr !== en, 'message du serveur dans la langue demandée : ' + fr + ' / ' + en);
+  await page.click('#lang-btn');
+  await until(async () => (await now()) === 'fr Ma machine · Skill Advisor', 'page de nouveau en français');
+  await page.idle();
+});
+
 test('fin : aucune erreur dans la page, vrai dossier personnel inchangé', { skip: SKIP }, () => {
   assert.deepEqual(page.errors, [], 'erreurs dans la page');
   assert.equal(fs.existsSync(path.join(os.homedir(), '.skill-advisor')), ctx.realSa, 'vrai ~/.skill-advisor inchangé');

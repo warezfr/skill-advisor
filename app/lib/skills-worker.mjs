@@ -4,6 +4,7 @@
 import { spawn } from 'node:child_process';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { T } from './lang.mjs';
 
 // Le paquet ne doit rien écrire sur la sortie réservée aux réponses.
 const out = process.stdout.write.bind(process.stdout);
@@ -26,7 +27,7 @@ function cli(args, opts = {}) {
     let stdout = '', stderr = '';
     child.stdout.on('data', (d) => { stdout += d; });
     child.stderr.on('data', (d) => { stderr += d; });
-    const timer = setTimeout(() => { child.kill('SIGKILL'); reject(Object.assign(new Error('Délai dépassé pour la commande skills ' + args[0] + '.'), { code: 'CLI_FAILED' })); }, opts.timeoutMs || 110000);
+    const timer = setTimeout(() => { child.kill('SIGKILL'); reject(Object.assign(new Error(T('Délai dépassé pour la commande skills {0}.', args[0])), { code: 'CLI_FAILED' })); }, opts.timeoutMs || 110000);
     child.on('error', (e) => { clearTimeout(timer); reject(e); });
     child.on('close', (code) => { clearTimeout(timer); grandchild = null; resolve({ code, stdout, stderr }); });
   });
@@ -82,7 +83,7 @@ const fns = {
         const r = await s.installSkills(handle, { skills: [name], scope: 'project', cwd: o.dir, agents: ['universal'], mode: 'copy', lockfile: false, telemetry: false });
         const t = r.installed[0];
         if (t) res.push({ name, skill: t.skill, path: t.path });
-        else res.push({ name, error: r.failed[0] ? { code: r.failed[0].code, message: r.failed[0].message } : { code: 'CLI_FAILED', message: 'stage vide' } });
+        else res.push({ name, error: r.failed[0] ? { code: r.failed[0].code, message: r.failed[0].message } : { code: 'CLI_FAILED', message: T('stage vide') } });
       } catch (e) { res.push({ name, error: brief(e) }); }
     }
     return res;
@@ -100,10 +101,10 @@ async function main() {
   for await (const line of rl) {
     if (!line.trim()) continue;
     let req;
-    try { req = JSON.parse(line); } catch { await send({ ok: false, error: { code: 'CLI_FAILED', message: 'Requête illisible.' } }); continue; }
+    try { req = JSON.parse(line); } catch { await send({ ok: false, error: { code: 'CLI_FAILED', message: T('Requête illisible.') } }); continue; }
     const { fn, args = [] } = req;
     try {
-      if (!Object.hasOwn(fns, fn)) throw Object.assign(new Error('Fonction inconnue : ' + fn), { code: 'CLI_FAILED' });
+      if (!Object.hasOwn(fns, fn)) throw Object.assign(new Error(T('Fonction inconnue : {0}', fn)), { code: 'CLI_FAILED' });
       const result = await fns[fn](...args);
       await send({ ok: true, result: result === undefined ? null : result });
     } catch (e) {

@@ -4,27 +4,27 @@
 window.SA = window.SA || {};
 (function () {
   'use strict';
-  var SA = window.SA;
+  var SA = window.SA, T = SA.t, EN = SA.lang === 'en';
   SA.views = SA.views || {};
   SA.data = SA.data || {};
 
   var IDS = ['objectif', 'questions', 'resultats', 'confirmation', 'guide'];
-  var STEPS = ['Objectif', 'Questions', 'Recommandations', 'Installation', 'Guide'];
+  var STEPS = [T('Objectif'), T('Questions'), T('Recommandations'), T('Installation'), T('Guide')];
   var LAST = IDS.length;
   var WEIGHTS = [
-    { label: 'Popularité', max: 40 }, { label: 'Réputation de la source', max: 25 },
-    { label: 'Fraîcheur', max: 15 }, { label: 'Sécurité', max: 20 }
+    { label: T('Popularité'), max: 40 }, { label: T('Réputation de la source'), max: 25 },
+    { label: T('Fraîcheur'), max: 15 }, { label: T('Sécurité'), max: 20 }
   ];
   var SHORT = {
-    type: 'Type', tech: 'Technologie', host: 'Hébergement', needs: 'Besoins', os: 'Plateforme',
-    source: 'Source', tool: 'Outil', out: 'Livrable'
+    type: T('Type'), tech: T('Technologie'), host: T('Hébergement'), needs: T('Besoins'), os: T('Plateforme'),
+    source: T('Source'), tool: T('Outil'), out: T('Livrable')
   };
   /* Réglages d'aperçu : ils servent à montrer chaque état du prototype, le produit ne les aura pas. */
   var PV = [
-    ['machine', 'Machine', [['pleine', 'Avec des skills'], ['vide', 'Vide']]],
-    ['net', 'Réseau', [['on', 'En ligne'], ['off', 'Hors ligne']]],
-    ['agents', 'Agents', [['ok', 'Détectés'], ['none', 'Aucun']]],
-    ['install', 'Installation', [['ok', 'Réussit'], ['fail', 'Échoue sur un skill']]]
+    ['machine', T('Machine'), [['pleine', T('Avec des skills')], ['vide', T('Vide')]]],
+    ['net', T('Réseau'), [['on', T('En ligne')], ['off', T('Hors ligne')]]],
+    ['agents', T('Agents'), [['ok', T('Détectés')], ['none', T('Aucun')]]],
+    ['install', T('Installation'), [['ok', T('Réussit')], ['fail', T('Échoue sur un skill')]]]
   ];
 
   function D() { return SA.data || {}; }
@@ -97,21 +97,25 @@ window.SA = window.SA || {};
   SA.total = function (parts) {
     return (parts || []).reduce(function (a, b) { return a + (+b || 0); }, 0);
   };
-  SA.nb = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); };
+  SA.nb = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, EN ? ',' : ' '); };
   SA.short = function (n) {
+    if (EN) return n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n);
     return n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : String(n);
   };
-  SA.day = function (iso) { return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : ''; };
-  SA.pl = function (n, one, many) { return n + ' ' + (n > 1 ? many : one); };
+  /* jj/mm/aaaa en français ; aaaa-mm-jj en anglais, où 12/11 se lirait dans les deux sens. */
+  SA.day = function (iso) { return !iso ? '' : EN ? iso.slice(0, 10) : iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4); };
+  SA.pl = function (n, one, many) { return n + ' ' + (SA.many(n) ? many : one); };
+  /* « a, b et c » */
+  SA.and = function (l) { return l.length < 2 ? l.join('') : T('{0} et {1}', l.slice(0, -1).join(', '), l[l.length - 1]); };
   SA.dbDate = function () {
     var g = (SA.search || {}).generatedAt || '';
-    return g ? SA.day(g) + ' à ' + g.slice(11, 16) + ' UTC' : 'date inconnue';
+    return g ? T('{0} à {1} UTC', SA.day(g), g.slice(11, 16)) : T('date inconnue');
   };
 
   SA.scoreBar = function (parts) {
     var w = D().weights || WEIGHTS;
     parts = parts || [];
-    var label = w.map(function (x, i) { return x.label + ' ' + (parts[i] || 0) + ' sur ' + x.max; }).join(', ');
+    var label = w.map(function (x, i) { return T('{0} {1} sur {2}', x.label, parts[i] || 0, x.max); }).join(', ');
     return '<div class="bar" role="img" aria-label="' + SA.esc(label) + '">' +
       w.map(function (x, i) { return '<i style="--w:' + (+parts[i] || 0) + '%"></i>'; }).join('') + '</div>';
   };
@@ -166,7 +170,7 @@ window.SA = window.SA || {};
   /* « Base du 12/11/2026 · copie fournie » ou « · en ligne » : le même texte partout. */
   SA.baseLabel = function () {
     var c = SA.catalogInfo || {}, d = c.generatedAt ? SA.day(String(c.generatedAt)) : '';
-    return (d ? 'Base du ' + d : 'Base de date inconnue') + ' · ' + (c.source === 'online' ? 'en ligne' : 'copie fournie');
+    return (d ? T('Base du {0}', d) : T('Base de date inconnue')) + ' · ' + (c.source === 'online' ? T('en ligne') : T('copie fournie'));
   };
 
   /* ---- machine ---- */
@@ -189,7 +193,7 @@ window.SA = window.SA || {};
   SA.agentPath = function (a) { return a.abs ? a.abs : a.rel ? SA.path(a.rel) : ''; };
 
   /* ---- sauvegardes ---- */
-  SA.ORIGIN = { remove: 'à la suppression', manual: 'à la demande', import: 'importée', replace: 'avant remplacement' };
+  SA.ORIGIN = { remove: T('à la suppression'), manual: T('à la demande'), import: T('importée'), replace: T('avant remplacement') };
   var VERDICTS = { vert: 1, 'vert-remarques': 1, orange: 1, rouge: 1 };
   /* Clés venues de la machine : jamais une propriété héritée (constructor, toString…). */
   function own(o, k) { return k != null && Object.prototype.hasOwnProperty.call(o, k); }
@@ -220,7 +224,7 @@ window.SA = window.SA || {};
     var size = Number(b.size);
     return {
       kind: cfg ? 'config' : mcp ? 'mcp' : 'skill',
-      id: String(b.id == null ? '' : b.id), label: String(b.label || (items[0] && items[0].name) || 'Sauvegarde'), note: b.note ? String(b.note) : '',
+      id: String(b.id == null ? '' : b.id), label: String(b.label || (items[0] && items[0].name) || T('Sauvegarde')), note: b.note ? String(b.note) : '',
       origin: own(SA.ORIGIN, b.origin) ? b.origin : 'remove', at: b.at ? String(b.at) : '', size: isFinite(size) && size > 0 ? size : 0,
       items: items, parts: cfg && b.parts && typeof b.parts === 'object' ? b.parts : null, raw: b
     };
@@ -228,9 +232,9 @@ window.SA = window.SA || {};
   SA.size = function (n) {
     n = Number(n) || 0;
     if (n < 1024) return n + ' o';
-    var k = n / 1024, u = 'Ko';
-    if (k >= 1024) { k /= 1024; u = 'Mo'; }
-    return (k >= 10 ? String(Math.round(k)) : k.toFixed(1).replace('.', ',').replace(/,0$/, '')) + ' ' + u;
+    var k = n / 1024, u = T('Ko');
+    if (k >= 1024) { k /= 1024; u = T('Mo'); }
+    return (k >= 10 ? String(Math.round(k)) : (EN ? k.toFixed(1).replace(/\.0$/, '') : k.toFixed(1).replace('.', ',').replace(/,0$/, ''))) + ' ' + u;
   };
   /* Copies des sauvegardes d'exemple : la démo les modifie sans toucher aux données d'origine. */
   SA.demoBackups = function () {
@@ -261,24 +265,25 @@ window.SA = window.SA || {};
     toggle: function (id) { return SA.cart.has(id) ? SA.cart.remove(id) : SA.cart.add(id); }
   };
 
+  function selLabel(on, name) { return on ? T('Retirer {0} de la sélection', name) : T('Ajouter {0} à la sélection', name); }
   /* Bouton d'ajout, le même partout. Son état est remis à jour par SA.sync(). */
   SA.addBtn = function (id, wide) {
-    if (SA.mineRow(id)) return '<span class="bdg ok">Installé</span>';
+    if (SA.mineRow(id)) return '<span class="bdg ok">' + T('Installé') + '</span>';
     var on = SA.cart.has(id), it = SA.item(id);
     /* L'application ne sait pas l'installer : un badge et sa page skills.sh, jamais de bouton d'ajout. */
     var why = SA.reco && typeof SA.reco.manual === 'function' ? SA.reco.manual(id) : '';
     if (why) {
       var url = it ? 'https://skills.sh/' + String(it[2] || '').split('/').concat([it[1]]).map(encodeURIComponent).join('/') : '';
-      return '<span class="bdg wsl" title="' + SA.esc(why) + '">Installation à la main</span>' +
+      return '<span class="bdg wsl" title="' + SA.esc(why) + '">' + T('Installation à la main') + '</span>' +
         (wide ? ' <span class="sub">' + SA.esc(why) + '</span>' : '') +
-        (url ? ' <a class="btn quiet" href="' + SA.esc(url) + '" target="_blank" rel="noopener noreferrer">Page skills.sh</a>' : '');
+        (url ? ' <a class="btn quiet" href="' + SA.esc(url) + '" target="_blank" rel="noopener noreferrer">' + T('Page skills.sh') + '</a>' : '');
     }
     return '<button type="button" class="btn add' + (on ? ' is-on' : '') + '" data-cart-add="' + SA.esc(id) + '"' + (wide ? ' data-wide' : '') +
-      ' aria-pressed="' + on + '" aria-label="' + (on ? 'Retirer ' : 'Ajouter ') + SA.esc(it ? it[1] : id) + (on ? ' de' : ' à') + ' la sélection">' +
+      ' aria-pressed="' + on + '" aria-label="' + SA.esc(selLabel(on, it ? it[1] : id)) + '">' +
       addLabel(on, wide) + '</button>';
   };
   function addLabel(on, wide) {
-    return SA.icon(on ? 'check' : 'plus') + '<span>' + (on ? (wide ? 'Dans la sélection' : 'Ajouté') : (wide ? 'Ajouter à la sélection' : 'Ajouter')) + '</span>';
+    return SA.icon(on ? 'check' : 'plus') + '<span>' + (on ? (wide ? T('Dans la sélection') : T('Ajouté')) : (wide ? T('Ajouter à la sélection') : T('Ajouter'))) + '</span>';
   }
   function refreshAdd() {
     if (!document.querySelectorAll) return;
@@ -290,7 +295,7 @@ window.SA = window.SA || {};
         var it = SA.item(id);
         b.setAttribute('aria-pressed', String(on));
         b.classList.toggle('is-on', on);
-        b.setAttribute('aria-label', (on ? 'Retirer ' : 'Ajouter ') + (it ? it[1] : id) + (on ? ' de' : ' à') + ' la sélection');
+        b.setAttribute('aria-label', selLabel(on, it ? it[1] : id));
         b.innerHTML = addLabel(on, b.hasAttribute('data-wide'));
       }
       var row = b.closest('[data-row]');
@@ -484,8 +489,8 @@ window.SA = window.SA || {};
   }
 
   function placeholder() {
-    return '<p class="eye" data-st>Skill Advisor</p>' + SA.h('Écran indisponible') +
-      '<p class="lede" data-st>Cet écran n’a pas pu s’afficher. Choisissez un autre écran dans le menu.</p>';
+    return '<p class="eye" data-st>' + T('Skill Advisor') + '</p>' + SA.h(T('Écran indisponible')) +
+      '<p class="lede" data-st>' + T('Cet écran n’a pas pu s’afficher. Choisissez un autre écran dans le menu.') + '</p>';
   }
 
   function paint(first, still) {
@@ -678,13 +683,13 @@ window.SA = window.SA || {};
         ok = document.execCommand && document.execCommand('copy');
         document.body.removeChild(ta);
       });
-      if (ok) label('Copié');
-      else if (selectNear()) label('Sélectionné');
-      else label('Copie impossible');
+      if (ok) label(T('Copié'));
+      else if (selectNear()) label(T('Sélectionné'));
+      else label(T('Copie impossible'));
     }
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(String(text)).then(function () { label('Copié'); }, fallback).catch(fallback);
+        navigator.clipboard.writeText(String(text)).then(function () { label(T('Copié')); }, fallback).catch(fallback);
       } else fallback();
     } catch (e) { fallback(); }
   };
@@ -695,12 +700,12 @@ window.SA = window.SA || {};
 
   /* id (facultatif) : le skill montré par un détail. SA.tiroir (tiroir.js) s'en sert pour retrouver sa ligne. */
   SA.openDrawer = function (html, title, kind, id) {
-    var d = $('drawer'), sc = $('scrim'), b = $('drawer-body'), T = SA.tiroir, was = dOpen;
+    var d = $('drawer'), sc = $('scrim'), b = $('drawer-body'), DR = SA.tiroir, was = dOpen;
     var nav = $('drawer-nav'), onNav = was && kind === 'detail' && !!nav && nav.contains(document.activeElement);
     if (!dOpen) opener = lastBtn && lastBtn.isConnected ? lastBtn : document.activeElement;
     clearTimeout(dT);
     dKind = kind || '';
-    if (T) safe(function () { T.before(dKind, was, opener, id); });
+    if (DR) safe(function () { DR.before(dKind, was, opener, id); });
     $('drawer-title').textContent = title || '';
     b.classList.remove('swap-in');
     b.innerHTML = html || '';
@@ -719,7 +724,7 @@ window.SA = window.SA || {};
     dOpen = true;
     SA.drawerOpen = true;
     SA.countUp(b);
-    if (T) safe(function () { T.opened(dKind, was, id); });
+    if (DR) safe(function () { DR.opened(dKind, was, id); });
     /* Passage au skill voisin depuis « Précédent » ou « Suivant » : le focus reste sur le bouton. */
     if (onNav && !nav.hidden) return;
     var c = $('drawer-close');
@@ -790,7 +795,7 @@ window.SA = window.SA || {};
     if (SA.live && SA.live.on && SA.live.paintRail) SA.live.paintRail();
     else {
       var local = document.querySelector('.rail-net');
-      if (local) local.textContent = SA.offline() ? 'Hors ligne · copie locale' : 'En local · 127.0.0.1';
+      if (local) local.textContent = SA.offline() ? T('Hors ligne · copie locale') : T('En local · 127.0.0.1');
       var pip = document.querySelector('.rail-pip');
       if (pip) pip.classList.toggle('is-off', SA.offline());
     }
@@ -811,7 +816,7 @@ window.SA = window.SA || {};
       if (n === s.step) b.setAttribute('aria-current', 'step');
       else b.removeAttribute('aria-current');
       var sr = b.querySelector('.rail-sr');
-      var txt = n === s.step ? ', étape en cours' : done ? ', terminée' : '';
+      var txt = n === s.step ? T(', étape en cours') : done ? T(', terminée') : '';
       if (sr.textContent !== txt) sr.textContent = txt;
     });
     $('rail-ol').style.setProperty('--p', skipped ? 0 : s.step - 1);
@@ -823,21 +828,21 @@ window.SA = window.SA || {};
     var html, count = '';
     function two(a, b) { return '<span class="sub">' + a + '</span><span class="crumb-sep" aria-hidden="true">/</span><span>' + SA.esc(b) + '</span>'; }
     if (s.route === 'wizard') {
-      html = two('Conseil', steps[s.step - 1] || '');
+      html = two(T('Conseil'), steps[s.step - 1] || '');
       count = pad(s.step) + ' / ' + pad(steps.length);
-    } else if (s.route === 'accueil') html = two('Accueil', 'Ma machine');
-    else if (s.route === 'recherche') html = two('Recherche', SA.baseLabel());
-    else if (s.route === 'gestion') html = two('Gestion', 'Mes skills');
-    else if (s.route === 'sauvegardes') html = two('Gestion', 'Sauvegardes');
-    else if (s.route === 'mcp') html = two('Gestion', 'Serveurs MCP');
-    else if (s.route === 'plugins') html = two('Gestion', 'Plugins');
-    else html = two('Gestion', 'Agents');
+    } else if (s.route === 'accueil') html = two(T('Accueil'), T('Ma machine'));
+    else if (s.route === 'recherche') html = two(T('Recherche'), SA.baseLabel());
+    else if (s.route === 'gestion') html = two(T('Gestion'), T('Mes skills'));
+    else if (s.route === 'sauvegardes') html = two(T('Gestion'), T('Sauvegardes'));
+    else if (s.route === 'mcp') html = two(T('Gestion'), T('Serveurs MCP'));
+    else if (s.route === 'plugins') html = two(T('Gestion'), T('Plugins'));
+    else html = two(T('Gestion'), T('Agents'));
     return { html: html, count: count };
   }
   /* Pour les essais : le fil d'Ariane sans page. */
   SA.crumbHtml = function () { return crumbParts().html; };
   /* Titre de la page (constat 52) : le nom de l'écran, comme dans le menu, puis « Skill Advisor ». */
-  var TITLES = { accueil: 'Ma machine', wizard: 'Conseil', recherche: 'Recherche', gestion: 'Mes skills', mcp: 'Serveurs MCP', plugins: 'Plugins', sauvegardes: 'Sauvegardes', agents: 'Agents' };
+  var TITLES = { accueil: T('Ma machine'), wizard: T('Conseil'), recherche: T('Recherche'), gestion: T('Mes skills'), mcp: T('Serveurs MCP'), plugins: T('Plugins'), sauvegardes: T('Sauvegardes'), agents: T('Agents') };
   function renderTitle() {
     var r = SA.state.route, t = (own(TITLES, r) ? TITLES[r] + ' · ' : '') + 'Skill Advisor';
     if (document.title !== t) document.title = t;
@@ -854,24 +859,24 @@ window.SA = window.SA || {};
       return '<li' + cls('ct:' + it[0], 'ct-row') + '>' +
         '<button type="button" class="ct-name mono" data-detail="' + SA.esc(it[0]) + '">' + SA.esc(it[1]) + '</button>' +
         '<span class="num ct-note">' + (it[6] == null ? '' : it[6]) + '</span>' +
-        '<button type="button" class="ct-rm" data-cart-rm="' + SA.esc(it[0]) + '" aria-label="Retirer ' + SA.esc(it[1]) + ' de la sélection">' + SA.icon('close') + '</button></li>';
+        '<button type="button" class="ct-rm" data-cart-rm="' + SA.esc(it[0]) + '" aria-label="' + T('Retirer {0} de la sélection', SA.esc(it[1])) + '">' + SA.icon('close') + '</button></li>';
     }).join('');
   }
   function cartCta() {
     var s = SA.state, n = SA.cart.count();
     if (!n || (s.route === 'wizard' && s.step >= 4)) return '';
-    return '<p class="ct-cta"><button type="button" class="btn primary" data-cart-go>Installer ' + SA.pl(n, 'skill', 'skills') + '</button></p>';
+    return '<p class="ct-cta"><button type="button" class="btn primary" data-cart-go>' + T('Installer {0}', SA.pl(n, T('skill'), T('skills'))) + '</button></p>';
   }
   function cartHtml(cls) {
     var n = SA.cart.count();
     return n
       ? '<ul class="ct-list">' + cartRows(cls) + '</ul>' + cartCta()
-      : '<p class="ds-none">Aucun skill choisi. Ajoutez-en depuis le conseil ou la recherche.</p>';
+      : '<p class="ds-none">' + T('Aucun skill choisi. Ajoutez-en depuis le conseil ou la recherche.') + '</p>';
   }
   function plain(key, base) { return base ? ' class="' + base + '"' : ''; }
 
   SA.openCart = function () {
-    SA.openDrawer('<div class="ct-drawer">' + cartHtml(plain) + '</div>', 'Sélection', 'cart');
+    SA.openDrawer('<div class="ct-drawer">' + cartHtml(plain) + '</div>', T('Sélection'), 'cart');
   };
 
   function renderBand() {
@@ -885,7 +890,7 @@ window.SA = window.SA || {};
       if (db._h !== dh) SA.keepFocus(db, function () { db.innerHTML = dh; db._h = dh; }, $('drawer-close'));
     }
     if (hide) return;
-    var txt = SA.pl(n, 'skill', 'skills') + ' dans la sélection';
+    var txt = T('{0} dans la sélection', SA.pl(n, T('skill'), T('skills')));
     var el = band.querySelector('.cb-txt');
     if (el.textContent !== txt) el.textContent = txt;
   }
@@ -916,15 +921,15 @@ window.SA = window.SA || {};
     function installRows() {
       var n = SA.agentsOn().length;
       return '<dl class="ds-dl">' +
-        row('os=' + s.os, 'Système', SA.esc((data.osLabel || {})[s.os] || s.os)) +
-        row('ag=' + n, 'Agents', n + (n > 1 ? ' sélectionnés' : ' sélectionné')) +
-        row('sc=' + s.scope, 'Portée', s.scope === 'projet' ? 'Ce projet seulement' : 'Tous les projets') +
+        row('os=' + s.os, T('Système'), SA.esc((data.osLabel || {})[s.os] || s.os)) +
+        row('ag=' + n, T('Agents'), n + (SA.many(n) ? ' ' + T('sélectionnés') : ' ' + T('sélectionné'))) +
+        row('sc=' + s.scope, T('Portée'), s.scope === 'projet' ? T('Ce projet seulement') : T('Tous les projets')) +
         '</dl>';
     }
     /* list : les agents à montrer. Par défaut, ceux qui recevront les installations (interrupteurs). */
     function agentList(prefix, list) {
       var on = list || SA.agentsOn();
-      if (!on.length) return '<p class="ds-none">' + (list ? 'Aucun agent n’a de skill.' : 'Aucun agent actif.') + '</p>';
+      if (!on.length) return '<p class="ds-none">' + (list ? T('Aucun agent n’a de skill.') : T('Aucun agent actif.')) + '</p>';
       return '<ul class="ds-list">' + on.map(function (a) {
         var rel = a.abs ? a.abs : String(a.rel || '').replace(/\//g, SA.sep());
         if (!a.abs && s.scope === 'projet' && rel) rel = '…' + SA.sep() + rel;
@@ -935,44 +940,44 @@ window.SA = window.SA || {};
       var mine = s.mine || [];
       var maj = mine.filter(function (r) { return r.st === 'maj'; }).length;
       var off = mine.filter(function (r) { return r.on === false; }).length;
-      return sec('Cette machine', '<dl class="ds-dl">' +
-        row('gi=' + mine.length, 'Skills installés', '<span class="num">' + mine.length + '</span>') +
-        row('gm=' + maj, 'Mises à jour', '<span class="num">' + maj + '</span>') +
-        row('go=' + off, 'Désactivés', '<span class="num">' + off + '</span>') +
-        row('gos=' + s.os, 'Système', SA.esc((data.osLabel || {})[s.os] || s.os)) +
+      return sec(T('Cette machine'), '<dl class="ds-dl">' +
+        row('gi=' + mine.length, T('Skills installés'), '<span class="num">' + mine.length + '</span>') +
+        row('gm=' + maj, T('Mises à jour'), '<span class="num">' + maj + '</span>') +
+        row('go=' + off, T('Désactivés'), '<span class="num">' + off + '</span>') +
+        row('gos=' + s.os, T('Système'), SA.esc((data.osLabel || {})[s.os] || s.os)) +
         '</dl>');
     }
 
     var n = SA.cart.count();
-    var cart = sec('Sélection', cartHtml(cls), n ? '<span class="ds-hn num">' + n + '</span>' : '');
+    var cart = sec(T('Sélection'), cartHtml(cls), n ? '<span class="ds-hn num">' + n + '</span>' : '');
 
     if (s.route === 'recherche') {
       var sd = SA.search || { items: [], cats: [], details: {}, total: 0 }, sf = s.search || {};
       var act = [];
-      if (sf.q) act.push('Texte : ' + sf.q);
-      if (sf.cat) (sd.cats || []).forEach(function (c) { if (c.id === sf.cat) act.push(c.label); });
-      if (sf.min) act.push('Au moins ' + SA.nb(sf.min) + ' installations');
-      if (sf.off) act.push('Sources officielles seulement');
-      if (sf.warn === 'sans-eleve') act.push('Sans avertissement élevé');
-      if (sf.warn === 'aucun') act.push('Aucun avertissement');
+      if (sf.q) act.push(T('Texte : {0}', sf.q));
+      if (sf.cat) (sd.cats || []).forEach(function (c) { if (c.id === sf.cat) act.push(T(c.label)); });
+      if (sf.min) act.push(T('Au moins {0} installations', SA.nb(sf.min)));
+      if (sf.off) act.push(T('Sources officielles seulement'));
+      if (sf.warn === 'sans-eleve') act.push(T('Sans avertissement élevé'));
+      if (sf.warn === 'aucun') act.push(T('Aucun avertissement'));
       out.push(cart);
       /* Date et source de la base : le même texte que la vue et le pied du menu (SA.baseLabel). */
-      out.push(sec('Base de la recherche', '<dl class="ds-dl">' +
-        row('sr-total', 'Recensés par skills.sh', '<span class="num">' + SA.nb(sd.total) + '</span>') +
-        row('sr-items', 'Dans la recherche', '<span class="num">' + SA.nb(sd.items.length) + '</span>') +
-        row('sr-det', 'Notés et contrôlés', '<span class="num">' + SA.nb(Object.keys(sd.details).length) + '</span>') +
+      out.push(sec(T('Base de la recherche'), '<dl class="ds-dl">' +
+        row('sr-total', T('Recensés par skills.sh'), '<span class="num">' + SA.nb(sd.total) + '</span>') +
+        row('sr-items', T('Dans la recherche'), '<span class="num">' + SA.nb(sd.items.length) + '</span>') +
+        row('sr-det', T('Notés et contrôlés'), '<span class="num">' + SA.nb(Object.keys(sd.details).length) + '</span>') +
         '</dl><p class="ds-note">' + SA.esc(SA.baseLabel()) + '</p>'));
-      out.push(sec('Filtres actifs', act.length
+      out.push(sec(T('Filtres actifs'), act.length
         ? '<ul class="ds-list">' + act.map(function (a) { return '<li' + cls('srf:' + a, '') + '><span>' + SA.esc(a) + '</span></li>'; }).join('') + '</ul>'
-        : '<p class="ds-none">Aucun filtre.</p>'));
+        : '<p class="ds-none">' + T('Aucun filtre.') + '</p>'));
     } else if (s.route === 'accueil' || s.route === 'gestion' || s.route === 'sauvegardes' || s.route === 'mcp' || s.route === 'plugins') {
       if (n) out.push(cart);
       out.push(machine());
-      out.push(sec('Agents actifs', agentList('ga:', holderAgents(s.mine))));
+      out.push(sec(T('Agents actifs'), agentList('ga:', holderAgents(s.mine))));
     } else if (s.route === 'agents') {
       if (n) out.push(cart);
-      out.push(sec('Installation', installRows()));
-      out.push(sec('Agents actifs', agentList('aa:')));
+      out.push(sec(T('Installation'), installRows()));
+      out.push(sec(T('Agents actifs'), agentList('aa:')));
     } else if (!g && !n) {
       out.push('<div class="ds-empty">' +
         '<div class="ds-scene" aria-hidden="true"><div class="ds-stack">' +
@@ -980,11 +985,11 @@ window.SA = window.SA || {};
         ghost('tdd', [31, 20, 12, 15]) +
         ghost('frontend-design', [34, 22, 13, 18]) +
         '</div></div>' +
-        '<p class="ds-empty-txt">Votre dossier se remplit au fil des réponses.</p></div>');
+        '<p class="ds-empty-txt">' + T('Votre dossier se remplit au fil des réponses.') + '</p></div>');
     } else {
       if (g) {
-        var rows = row('goal=' + s.goal, 'Objectif', SA.esc(g.title));
-        var tags = [g.tag || s.goal];
+        var rows = row('goal=' + s.goal, T('Objectif'), SA.esc(g.title));
+        var tags = [T(g.tag || s.goal)];
         (g.qs || []).forEach(function (q) {
           var a = s.answers[q.id];
           if (a == null || (Array.isArray(a) && !a.length) || a === '') return;
@@ -1002,30 +1007,30 @@ window.SA = window.SA || {};
         var tagHtml = '<div class="ds-tags">' + tags.map(function (t) {
           return '<span' + tagCls('tag:' + t) + '>' + SA.esc(t) + '</span>';
         }).join('') + '</div>';
-        out.push(sec('Projet', '<dl class="ds-dl">' + rows + '</dl>' + tagHtml));
+        out.push(sec(T('Projet'), '<dl class="ds-dl">' + rows + '</dl>' + tagHtml));
       }
       if (s.step >= 3 || n) out.push(cart);
       if (s.step === 3) {
         var w = data.weights || WEIGHTS;
-        out.push(sec('Lire la note', '<ul class="ds-legend">' + w.map(function (x, i) {
+        out.push(sec(T('Lire la note'), '<ul class="ds-legend">' + w.map(function (x, i) {
           return '<li><i class="ds-sw" style="background:var(--s' + (i + 1) + ')"></i><span>' + SA.esc(x.label) + '</span><span class="mono">' + x.max + '</span></li>';
-        }).join('') + '</ul><p class="ds-note">Score calculé par Skill Advisor. Ce ne sont pas des avis d’utilisateurs.</p>'));
+        }).join('') + '</ul><p class="ds-note">' + T('Score calculé par Skill Advisor. Ce ne sont pas des avis d’utilisateurs.') + '</p>'));
       }
       if (s.step >= 4) {
-        out.push(sec('Installation', installRows()));
+        out.push(sec(T('Installation'), installRows()));
         if (s.step === 4 && n) {
           /* Même plan que l'écran d'installation : dossier partagé puis un lien par agent à dossier propre coché,
              ou, sans le dossier partagé, une copie par agent et aucun lien. */
           /* ownN : nombre d'agents à dossier propre. Jamais « k », le compteur d'animation de ce rendu. */
           var p = installPlan(), ownN = p.own.length, mul = '<span class="mono mut">' + n + ' × ' + ownN + '</span>';
-          out.push(sec('Résumé', '<dl class="ds-dl">' +
-            row('rs=' + n, 'Skills', '<span class="num">' + n + '</span>') +
-            row('ra=' + p.reach, 'Agents', '<span class="num">' + p.reach + '</span>') +
+          out.push(sec(T('Résumé'), '<dl class="ds-dl">' +
+            row('rs=' + n, T('Skills'), '<span class="num">' + n + '</span>') +
+            row('ra=' + p.reach, T('Agents'), '<span class="num">' + p.reach + '</span>') +
             (p.shared
-              ? row('rd=' + n, 'Dossiers créés', '<span class="num">' + n + '</span>') +
-                row('rl=' + n + 'x' + ownN, 'Liens créés', '<span class="num">' + (n * ownN) + '</span> ' + mul)
-              : row('rd=' + n + 'x' + ownN, 'Dossiers créés', '<span class="num">' + (n * ownN) + '</span> ' + mul) +
-                row('rl=0', 'Liens créés', '<span class="num">0</span>')) +
+              ? row('rd=' + n, T('Dossiers créés'), '<span class="num">' + n + '</span>') +
+                row('rl=' + n + 'x' + ownN, T('Liens créés'), '<span class="num">' + (n * ownN) + '</span> ' + mul)
+              : row('rd=' + n + 'x' + ownN, T('Dossiers créés'), '<span class="num">' + (n * ownN) + '</span> ' + mul) +
+                row('rl=0', T('Liens créés'), '<span class="num">0</span>')) +
             '</dl>'));
         }
       }
@@ -1123,14 +1128,14 @@ window.SA = window.SA || {};
   var pvPop = null;
   function pvHtml() {
     var pv = SA.state.pv;
-    return '<p class="eye">Aperçu du prototype</p><h2 class="h2" id="pv-t">Voir chaque état</h2>' +
-      '<p class="sub pv-lede">Ces réglages servent à parcourir le prototype. Le produit n’en aura pas : il lira l’état réel de la machine.</p>' +
+    return '<p class="eye">' + T('Aperçu du prototype') + '</p><h2 class="h2" id="pv-t">' + T('Voir chaque état') + '</h2>' +
+      '<p class="sub pv-lede">' + T('Ces réglages servent à parcourir le prototype. Le produit n’en aura pas : il lira l’état réel de la machine.') + '</p>' +
       PV.map(function (p) {
         return '<div class="pv-row"><p class="pv-l" id="pv-l-' + p[0] + '">' + p[1] + '</p><div class="seg" role="group" aria-labelledby="pv-l-' + p[0] + '">' +
           p[2].map(function (o) { return '<button type="button" data-pv="' + p[0] + '" data-v="' + o[0] + '" aria-pressed="' + (pv[p[0]] === o[0]) + '">' + o[1] + '</button>'; }).join('') +
           '</div></div>';
       }).join('') +
-      '<p class="pv-foot"><button type="button" class="btn" data-pv-close>Fermer</button></p>';
+      '<p class="pv-foot"><button type="button" class="btn" data-pv-close>' + T('Fermer') + '</button></p>';
   }
   function openPv() {
     if (!pvPop) {
@@ -1170,10 +1175,32 @@ window.SA = window.SA || {};
     if (t === 'light' || t === 'dark') return t;
     return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
+  /* Langue : la page est écrite en français ; en anglais, ses textes et ses étiquettes fixes passent par T au démarrage. */
+  function renderLang() {
+    var en = SA.lang === 'en', b = $('lang-btn');
+    if (b) {
+      b.textContent = en ? 'FR' : 'EN';
+      b.setAttribute('lang', en ? 'fr' : 'en');
+      b.setAttribute('aria-label', en ? 'Passer en français' : 'Switch to English');
+      b.addEventListener('click', function () { SA.setLang(en ? 'fr' : 'en'); });
+    }
+    if (!en) return;
+    document.documentElement.setAttribute('lang', 'en');
+    (function walk(n) {
+      if (n.nodeType === 3) {
+        var s = n.nodeValue.trim();
+        if (s) n.nodeValue = n.nodeValue.replace(s, function () { return T(s); });
+        return;
+      }
+      if (n.nodeType !== 1 || n === b) return;
+      ['aria-label', 'title'].forEach(function (k) { if (n.hasAttribute(k)) n.setAttribute(k, T(n.getAttribute(k))); });
+      for (var c = n.firstChild; c; c = c.nextSibling) walk(c);
+    })(document.body);
+  }
   function renderTheme() {
     var b = $('theme-btn'), dark = effTheme() === 'dark';
     b.innerHTML = SA.icon(dark ? 'sun' : 'moon');
-    b.setAttribute('aria-label', dark ? 'Passer en thème clair' : 'Passer en thème sombre');
+    b.setAttribute('aria-label', dark ? T('Passer en thème clair') : T('Passer en thème sombre'));
   }
   function toggleTheme() {
     var root = document.documentElement;
@@ -1281,18 +1308,18 @@ window.SA = window.SA || {};
       /* Mode réel : pas de réglages d'aperçu, la machine affichée est la vôtre ; « Actualiser » relit son état. */
       if (pvb) pvb.hidden = true;
       if (rb) {
-        rb.innerHTML = SA.icon('refresh') + '<span>Actualiser</span>';
+        rb.innerHTML = SA.icon('refresh') + '<span>' + T('Actualiser') + '</span>';
         rb.hidden = false;
         rb.addEventListener('click', function () { if (SA.live.manual) SA.live.manual(); });
       }
     } else {
       if (pvb) {
-        pvb.innerHTML = SA.icon('sliders') + '<span>Aperçu</span>';
+        pvb.innerHTML = SA.icon('sliders') + '<span>' + T('Aperçu') + '</span>';
         pvb.hidden = false;
         pvb.addEventListener('click', openPv);
       }
       if (rb) rb.hidden = true;
-      if (sample) sample.textContent = 'Base réelle · machine d’exemple';
+      if (sample) sample.textContent = T('Base réelle · machine d’exemple');
     }
     if (window.matchMedia) {
       var mq = window.matchMedia('(prefers-color-scheme: dark)');
@@ -1437,6 +1464,7 @@ window.SA = window.SA || {};
     if (!(SA.live && SA.live.on) && !(SA.state.backups || []).length && SA.state.mine.length) SA.state.backups = SA.demoBackups();
     buildRail();
     bind();
+    renderLang();
     renderTheme();
     $('view').style.setProperty('--dir', 1);
     paint(true);

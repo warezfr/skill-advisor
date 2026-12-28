@@ -69,25 +69,25 @@ public indirect enum MachineGesture: Sendable, Equatable {
 
     public var progress: String {
         switch self {
-        case .disable, .disableAll, .disableFolders: "Désactivation…"
-        case .enable, .enableAll: "Réactivation…"
-        case .uninstall, .uninstallAll: "Désinstallation…"
-        case .repair: "Réparation…"
-        case .keepRisk, .keepCopy, .keepVersion, .forget, .addAgent, .removeAgent, .showAgent, .setTargets, .openProject: "Enregistrement…"
-        case .update: "Mise à jour…"
-        case .undoLink: "Annulation…"
-        case .restore, .restoreServers, .restoreAgent: "Restauration…"
-        case .deleteBackup: "Suppression…"
-        case .backupSkills, .backupServers, .backupMachine: "Sauvegarde…"
-        case .applySkills, .applyServers: "Copie vers d’autres agents…"
-        case .switchServer(_, let on, _), .switchServers(_, let on), .switchSkill(_, _, _, let on): on ? "Réactivation…" : "Désactivation…"
-        case .removeServer, .removeServers: "Retrait…"
-        case .editServer: "Modification…"
-        case .resetAgent: "Remise à zéro…"
+        case .disable, .disableAll, .disableFolders: tr("Désactivation…")
+        case .enable, .enableAll: tr("Réactivation…")
+        case .uninstall, .uninstallAll: tr("Désinstallation…")
+        case .repair: tr("Réparation…")
+        case .keepRisk, .keepCopy, .keepVersion, .forget, .addAgent, .removeAgent, .showAgent, .setTargets, .openProject: tr("Enregistrement…")
+        case .update: tr("Mise à jour…")
+        case .undoLink: tr("Annulation…")
+        case .restore, .restoreServers, .restoreAgent: tr("Restauration…")
+        case .deleteBackup: tr("Suppression…")
+        case .backupSkills, .backupServers, .backupMachine: tr("Sauvegarde…")
+        case .applySkills, .applyServers: tr("Copie vers d’autres agents…")
+        case .switchServer(_, let on, _), .switchServers(_, let on), .switchSkill(_, _, _, let on): on ? tr("Réactivation…") : tr("Désactivation…")
+        case .removeServer, .removeServers: tr("Retrait…")
+        case .editServer: tr("Modification…")
+        case .resetAgent: tr("Remise à zéro…")
         case .plugin(_, _, let verb): verb.progress
-        case .installPlugin: "Installation…"
-        case .emptyAgent, .emptyShared: "Désinstallation…"
-        case .importBackup: "Import…"
+        case .installPlugin: tr("Installation…")
+        case .emptyAgent, .emptyShared: tr("Désinstallation…")
+        case .importBackup: tr("Import…")
         }
     }
 }
@@ -121,7 +121,7 @@ extension EngineClient {
             // Le contenu a changé depuis l'affichage : l'écran est relu pour montrer ce qui est vraiment là.
             if error.code == "CHANGED" || error.code == "AMBIGUOUS" { out.state = try? await state() }
             return out
-        } catch { return Outcome(text: "Opération interrompue.", failed: true) }
+        } catch { return Outcome(text: tr("Opération interrompue."), failed: true) }
     }
 
     func run(_ gesture: MachineGesture) async throws -> Outcome {
@@ -129,72 +129,72 @@ extension EngineClient {
         case .disable(let row):
             let folder = try name(row.folder)
             let r = try await post("/api/skills/disable", ["names": [folder]])
-            guard r.done?.isEmpty == false else { return failure(r, "\(row.name) n’a pas été désactivé.") }
-            return outcome(r, "Désactivé. Rien n’est effacé.", undo: Undo(label: "Annuler", gesture: .enable(name: row.name, folder: folder, agents: row.activeAgents)))
+            guard r.done?.isEmpty == false else { return failure(r, tr("\(row.name) n’a pas été désactivé.")) }
+            return outcome(r, tr("Désactivé. Rien n’est effacé."), undo: Undo(label: tr("Annuler¦défaire"), gesture: .enable(name: row.name, folder: folder, agents: row.activeAgents)))
 
         case .enable(let name, let folder, let agents):
             var body: [String: JSON] = ["names": [folder]]
-            if let agents { body["agents"] = .list(agents) }
+            if let agents { body[tr("agents")] = .list(agents) }
             let r = try await post("/api/skills/enable", body)
-            guard r.done?.isEmpty == false else { return failure(r, "\(name) n’a pas été réactivé.") }
-            return outcome(r, "\(name) réactivé.")
+            guard r.done?.isEmpty == false else { return failure(r, tr("\(name) n’a pas été réactivé.")) }
+            return outcome(r, tr("\(name) réactivé."))
 
         case .uninstall(let row, let backup):
             let r = try await post("/api/skills/remove", ["names": [try name(row.folder)], "backup": .bool(backup)])
-            guard r.removed?.isEmpty == false else { return failure(r, "\(row.name) n’a pas été désinstallé.") }
+            guard r.removed?.isEmpty == false else { return failure(r, tr("\(row.name) n’a pas été désinstallé.")) }
             let ids = (r.backups ?? []).map(\.id)
-            return outcome(r, ids.isEmpty ? "Désinstallé, sans sauvegarde." : "Désinstallé. Une sauvegarde est gardée.",
-                           undo: ids.isEmpty ? nil : Undo(label: "Restaurer", gesture: .restore(ids: ids, name: row.name, overLink: false, force: [])))
+            return outcome(r, ids.isEmpty ? tr("Désinstallé, sans sauvegarde.") : tr("Désinstallé. Une sauvegarde est gardée."),
+                           undo: ids.isEmpty ? nil : Undo(label: tr("Restaurer"), gesture: .restore(ids: ids, name: row.name, overLink: false, force: [])))
 
         case .repair(let mode, let row, let agent):
             let folder = try name(row.strictFolder)
             let r = try await post("/api/skills/repair", ["name": .string(folder), "agent": .string(agent), "mode": .string(mode.rawValue)])
             switch mode {
             case .relink, .unlink:
-                return outcome(r, mode == .relink ? "Lien réparé." : "Lien retiré.", undo: Undo(label: "Annuler", gesture: .undoLink(name: row.name, folder: folder, agent: agent)))
+                return outcome(r, mode == .relink ? tr("Lien réparé.") : tr("Lien retiré."), undo: Undo(label: tr("Annuler¦défaire"), gesture: .undoLink(name: row.name, folder: folder, agent: agent)))
             case .align:
-                let undo = r.repaired?.backup.map { Undo(label: "Restaurer", gesture: .restore(ids: [$0], name: row.name, overLink: true, force: [])) }
-                return outcome(r, "Même copie partout. L’ancienne est sauvegardée.", undo: undo)
+                let undo = r.repaired?.backup.map { Undo(label: tr("Restaurer"), gesture: .restore(ids: [$0], name: row.name, overLink: true, force: [])) }
+                return outcome(r, tr("Même copie partout. L’ancienne est sauvegardée."), undo: undo)
             }
 
         case .keepRisk(let row):
             let folder = try name(row.folder)
             let r = try await post("/api/reviewed", ["kind": "risk", "name": .string(folder), "hash": .string(row.mark?.risk ?? ""), "on": true])
-            return outcome(r, "Relu et gardé. Le point revient si le contenu change.", undo: Undo(label: "Annuler", gesture: .forget(kind: "risk", name: row.name, folder: folder, agent: nil)))
+            return outcome(r, tr("Relu et gardé. Le point revient si le contenu change."), undo: Undo(label: tr("Annuler¦défaire"), gesture: .forget(kind: "risk", name: row.name, folder: folder, agent: nil)))
 
         case .keepCopy(let row, let agent):
             let folder = try name(row.folder)
             let hash = row.mark?.copy?[agent] ?? nil
             let r = try await post("/api/reviewed", ["kind": "copy", "name": .string(folder), "agent": .string(agent), "hash": .string(hash ?? ""), "on": true])
-            return outcome(r, "Copie gardée. Le point revient si le contenu change.", undo: Undo(label: "Annuler", gesture: .forget(kind: "copy", name: row.name, folder: folder, agent: agent)))
+            return outcome(r, tr("Copie gardée. Le point revient si le contenu change."), undo: Undo(label: tr("Annuler¦défaire"), gesture: .forget(kind: "copy", name: row.name, folder: folder, agent: agent)))
 
         case .forget(let kind, let name, let folder, let agent):
             var body: [String: JSON] = ["kind": .string(kind), "name": .string(folder), "on": false]
-            if let agent { body["agent"] = .string(agent) }
-            return outcome(try await post("/api/reviewed", body), "\(name) revient dans la liste.")
+            if let agent { body[tr("agent")] = .string(agent) }
+            return outcome(try await post("/api/reviewed", body), tr("\(name) revient dans la liste."))
 
         case .undoLink(let name, let folder, let agent):
-            return outcome(try await post("/api/skills/repair", ["name": .string(folder), "agent": .string(agent), "mode": "undo"]), "Lien d’avant remis pour \(name).")
+            return outcome(try await post("/api/skills/repair", ["name": .string(folder), "agent": .string(agent), "mode": "undo"]), tr("Lien d’avant remis pour \(name)."))
 
         case .keepVersion(let row, let hash):
             let folder = try name(row.folder)
             let r = try await post("/api/reviewed", ["kind": "update", "name": .string(folder), "hash": .string(hash), "on": true])
-            return outcome(r, "Votre version est gardée. Le point revient avec une version plus récente.", undo: Undo(label: "Annuler", gesture: .forget(kind: "update", name: row.name, folder: folder, agent: nil)))
+            return outcome(r, tr("Votre version est gardée. Le point revient avec une version plus récente."), undo: Undo(label: tr("Annuler¦défaire"), gesture: .forget(kind: "update", name: row.name, folder: folder, agent: nil)))
 
         case .update(let rows, let backup, let force):
             let folders = rows.compactMap(\.strictFolder)
-            guard !folders.isEmpty else { throw EngineError(code: "BAD_NAME", message: "Aucun skill à mettre à jour.") }
+            guard !folders.isEmpty else { throw EngineError(code: "BAD_NAME", message: tr("Aucun skill à mettre à jour.")) }
             var body: [String: JSON] = ["names": .list(folders), "backup": .bool(backup)]
             if force { body["force"] = .list(folders) }
             let r = try await post("/api/skills/update", body)
             let done = r.updated ?? [], held = r.held ?? [], ids = (r.backups ?? []).map(\.id)
             var parts: [String] = []
-            if !done.isEmpty { parts.append(done.count == 1 ? "\(done[0]) est à jour." : "\(done.count) skills sont à jour.") }
-            if !held.isEmpty { parts.append("Non installé, car la nouvelle version contient un motif à risque : \(held.joined(separator: ", ")).") }
-            var out = outcome(r, parts.joined(separator: " "), undo: done.isEmpty || ids.isEmpty ? nil : Undo(label: "Restaurer", gesture: .restore(ids: ids, name: done.joined(separator: ", "), overLink: true, force: [])))
+            if !done.isEmpty { parts.append(done.count == 1 ? tr("\(done[0]) est à jour.") : tr("\(done.count) skills sont à jour.")) }
+            if !held.isEmpty { parts.append(tr("Non installé, car la nouvelle version contient un motif à risque : \(held.joined(separator: ", ")).")) }
+            var out = outcome(r, parts.joined(separator: " "), undo: done.isEmpty || ids.isEmpty ? nil : Undo(label: tr("Restaurer"), gesture: .restore(ids: ids, name: done.joined(separator: ", "), overLink: true, force: [])))
             out.held = held
             if done.isEmpty { out.failed = true }
-            if out.text.isEmpty { out.text = "Rien n’a été mis à jour." }
+            if out.text.isEmpty { out.text = tr("Rien n’a été mis à jour.") }
             return out
 
         case .restore(let ids, let name, let overLink, let force):
@@ -219,25 +219,25 @@ extension EngineClient {
                 }
             }
             let done = ids.count - held.count - stuck.count
-            let text = ids.count == 1 ? "\(name) : restauré." : done.of("skill restauré.", "skills restaurés.")
+            let text = ids.count == 1 ? tr("\(name) : restauré.") : done.of("skill restauré.", "skills restaurés.")
             if held.isEmpty, stuck.isEmpty { return Outcome(text: ([text] + notes).joined(separator: " "), state: last?.state) }
             // Un motif à risque ne revient jamais sans une seconde confirmation, qui ne porte que sur ce qui reste.
             let left = held + stuck, names = risks.uniqued()
-            let risk = names.isEmpty ? nil : names.count == 1 ? "\(names[0]) porte un motif à risque. Il n’a pas été restauré." : "\(names.listed) portent un motif à risque. Ils n’ont pas été restaurés."
+            let risk = names.isEmpty ? nil : names.count == 1 ? tr("\(names[0]) porte un motif à risque. Il n’a pas été restauré.") : tr("\(names.listed) portent un motif à risque. Ils n’ont pas été restaurés.")
             return Outcome(text: ((done > 0 ? [text] : []) + notes + reasons.uniqued() + [risk].compactMap { $0 }).joined(separator: " "), failed: true,
-                           undo: Undo(label: held.isEmpty ? "Réessayer" : "Restaurer malgré tout",
+                           undo: Undo(label: held.isEmpty ? tr("Réessayer") : tr("Restaurer malgré tout"),
                                       gesture: .restore(ids: left, name: left.count == 1 && names.count == 1 ? names[0] : name, overLink: overLink, force: force + names)),
                            state: last?.state)
 
         case .deleteBackup(let id, let name):
-            return outcome(try await post("/api/backups/delete", ["id": .string(id)]), "Sauvegarde de \(name) supprimée.")
+            return outcome(try await post("/api/backups/delete", ["id": .string(id)]), tr("Sauvegarde de \(name) supprimée."))
 
         default: return try await runOther(gesture)
         }
     }
 
     func name(_ folder: String?) throws -> String {
-        guard let folder else { throw EngineError(code: "BAD_NAME", message: "Le nom du dossier de ce skill n’est pas valide.") }
+        guard let folder else { throw EngineError(code: "BAD_NAME", message: tr("Le nom du dossier de ce skill n’est pas valide.")) }
         return folder
     }
     func outcome(_ r: Reply, _ text: String, undo: Undo? = nil) -> Outcome {

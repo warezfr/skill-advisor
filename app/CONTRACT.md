@@ -95,7 +95,9 @@ State  = { mode: "live", os: "mac"|"win"|"linux", home, cwd, agents: Agent[], mi
 
 ## HTTP API (`app/server.mjs`)
 
-All requests to `/api/*` need the header `X-SA-Token: <token>`, a `Host` header equal to `127.0.0.1:<port>` or `localhost:<port>`, and, when an `Origin` header is present, an origin equal to `http://127.0.0.1:<port>` or `http://localhost:<port>`. Otherwise: `403 { "error": "forbidden" }`. Bodies: JSON, at most 1 MB. Errors: `{ "error": "<code>", "message": "<French text>" }`: 400 (`BAD_ARCHIVE`, `BAD_INPUT`, `BAD_JSON`, `BAD_NAME`, `BAD_SOURCE`), 403 (`forbidden`), 404 (`NOT_FOUND`, `SOURCE_NOT_FOUND`), 409 (`EXISTS`, `ROUGE`, `SHARED`, `NOT_REPAIRABLE`), 413 (`TOO_LARGE`), 415 (`UNSUPPORTED_TYPE`), 500 (`INTERNAL`, `CLI_FAILED`, `BACKUP_FAILED`), 502 (`GITHUB_LIMIT`, `NETWORK`).
+All requests to `/api/*` need the header `X-SA-Token: <token>`, a `Host` header equal to `127.0.0.1:<port>` or `localhost:<port>`, and, when an `Origin` header is present, an origin equal to `http://127.0.0.1:<port>` or `http://localhost:<port>`. Otherwise: `403 { "error": "forbidden" }`. Bodies: JSON, at most 1 MB. Errors: `{ "error": "<code>", "message": "<text>" }` (French or English, see below): 400 (`BAD_ARCHIVE`, `BAD_INPUT`, `BAD_JSON`, `BAD_NAME`, `BAD_SOURCE`), 403 (`forbidden`), 404 (`NOT_FOUND`, `SOURCE_NOT_FOUND`), 409 (`EXISTS`, `ROUGE`, `SHARED`, `NOT_REPAIRABLE`), 413 (`TOO_LARGE`), 415 (`UNSUPPORTED_TYPE`), 500 (`INTERNAL`, `CLI_FAILED`, `BACKUP_FAILED`), 502 (`GITHUB_LIMIT`, `NETWORK`).
+
+Language: the optional header `X-SA-Lang: fr` or `X-SA-Lang: en` chooses the language of the texts in this answer (messages, warnings, summaries). Without it, or with another value, the engine uses its own language: `SA_LANG` (`fr` or `en`) when it is set, otherwise the language of the system, French when the system is in French and English for any other. Codes, identifiers and the labels of the content check stay the same in both languages: the interfaces translate these labels themselves. Texts already written in a backup keep the language they were written in.
 
 | Method, path | Body | Response |
 |---|---|---|

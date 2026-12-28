@@ -22,25 +22,25 @@ final class AppModel {
         var id: Self { self }
         var title: String {
             switch self {
-            case .machine: "Ma machine"
-            case .advice: "Conseil"
-            case .search: "Recherche"
-            case .skills: "Mes skills"
-            case .mcp: "Serveurs MCP"
-            case .plugins: "Plugins"
-            case .agents: "Agents"
-            case .backups: "Sauvegardes"
-            case .settings: "Réglages"
-            case .news: "Nouveautés"
+            case .machine: tr("Ma machine")
+            case .advice: tr("Conseil")
+            case .search: tr("Recherche")
+            case .skills: tr("Mes skills")
+            case .mcp: tr("Serveurs MCP")
+            case .plugins: tr("Plugins")
+            case .agents: tr("Agents")
+            case .backups: tr("Sauvegardes")
+            case .settings: tr("Réglages")
+            case .news: tr("Nouveautés")
             }
         }
         /// Nom court, sous l'icône du dock.
         var short: String {
             switch self {
-            case .machine: "Machine"
-            case .skills: "Skills"
+            case .machine: tr("Machine")
+            case .skills: tr("Skills")
             case .mcp: "MCP"
-            case .backups: "Sauvegardes"
+            case .backups: tr("Sauvegardes")
             default: title
             }
         }
@@ -82,6 +82,8 @@ final class AppModel {
     var skillsOf: String?
     var screen = Screen.machine { didSet { if screen != oldValue, busy == nil { notice = nil } } }
     var look = AppModel.savedLook { didSet { applyLook() } }
+    /// Langue de l'application. Fixée ici, avant le premier texte ; la fenêtre est redessinée quand elle change.
+    var tongue: Speech = { let saved = Speech.saved; Lang.current = saved.lang; return saved }() { didSet { if tongue != oldValue { applyTongue() } } }
     /// Skill ouvert dans « Mes skills ».
     var openSkill: String?
 
@@ -148,26 +150,26 @@ final class AppModel {
 
     var speech: String {
         switch phase {
-        case .starting: return "Je regarde votre machine…"
-        case .failed: return "Je n’arrive pas à démarrer."
-        case .stopped: return "J’ai perdu le fil."
+        case .starting: return tr("Je regarde votre machine…")
+        case .failed: return tr("Je n’arrive pas à démarrer.")
+        case .stopped: return tr("J’ai perdu le fil.")
         case .ready: break
         }
         let open = pendingPoints
-        if !state.denied.isEmpty, !open.contains(where: { $0.level == .bad }) { return state.denied.count == 1 ? "macOS me cache un dossier." : "macOS me cache des dossiers." }
-        if state.presentAgents.isEmpty && state.mine.isEmpty { return "Je ne trouve aucun agent ici." }
-        if state.mine.isEmpty { return "Rien à surveiller ici." }
+        if !state.denied.isEmpty, !open.contains(where: { $0.level == .bad }) { return state.denied.count == 1 ? tr("macOS me cache un dossier.") : tr("macOS me cache des dossiers.") }
+        if state.presentAgents.isEmpty && state.mine.isEmpty { return tr("Je ne trouve aucun agent ici.") }
+        if state.mine.isEmpty { return tr("Rien à surveiller ici.") }
         let risky = open.count { $0.level == .bad }, other = open.count - risky
         switch (risky, other) {
-        case (0, 0): return "Tout est en ordre.\nOn construit quoi ?"
-        case (0, 1), (1, 0): return risky == 1 ? "J’ai trouvé un skill louche." : "Plus qu’un, et je respire."
+        case (0, 0): return tr("Tout est en ordre.\nOn construit quoi ?")
+        case (0, 1), (1, 0): return risky == 1 ? tr("J’ai trouvé un skill louche.") : tr("Plus qu’un, et je respire.")
         // « Mieux ! » se mérite : seulement après un point réglé.
-        case (0, 2) where cheers > 0: return "Encore deux petites choses."
-        case (0, let n): return cheers > 0 ? "Mieux ! Il en reste \(n.spelled)." : "J’ai trouvé \(n.spelled) petites choses."
-        case (1, 1): return "J’ai trouvé un skill louche et une bricole."
-        case (1, let n): return "J’ai trouvé un skill louche et \(n.spelled) bricoles."
-        case (let r, 0): return "J’ai trouvé \(r.spelled) skills louches."
-        case (let r, let n): return "J’ai trouvé \(r.spelled) skills louches et \(n.spelled) \(n == 1 ? "bricole" : "bricoles")."
+        case (0, 2) where cheers > 0: return tr("Encore deux petites choses.")
+        case (0, let n): return cheers > 0 ? tr("Mieux ! Il en reste \(n.spelled).") : tr("J’ai trouvé \(n.spelled) petites choses.")
+        case (1, 1): return tr("J’ai trouvé un skill louche et une bricole.")
+        case (1, let n): return tr("J’ai trouvé un skill louche et \(n.spelled) bricoles.")
+        case (let r, 0): return tr("J’ai trouvé \(r.spelled) skills louches.")
+        case (let r, let n): return tr("J’ai trouvé \(r.spelled) skills louches et \(n.spelled) \(n == 1 ? tr("bricole") : tr("bricoles")).")
         }
     }
 
@@ -189,7 +191,7 @@ final class AppModel {
             } catch {
                 await engine.stop()
                 client = nil
-                phase = .failed((error as? EngineError)?.message ?? "Le moteur de Skill Advisor n’a pas démarré.")
+                phase = .failed((error as? EngineError)?.message ?? tr("Le moteur de Skill Advisor n’a pas démarré."))
             }
         }
     }
@@ -215,10 +217,10 @@ final class AppModel {
         #if DEBUG
         // Une version de développement n'ouvre jamais le vrai dossier personnel.
         guard home != nil else {
-            throw EngineError(code: "DEBUG", message: "Version de développement : indiquez un dossier d’essai dans SA_HOME.")
+            throw EngineError(code: "DEBUG", message: tr("Version de développement : indiquez un dossier d’essai dans SA_HOME."))
         }
         #endif
-        guard let resources = Bundle.main.resourceURL else { throw EngineError(code: "START", message: "Application incomplète. Téléchargez-la à nouveau.") }
+        guard let resources = Bundle.main.resourceURL else { throw EngineError(code: "START", message: tr("Application incomplète. Téléchargez-la à nouveau.")) }
         let node = try await NodeFinder.find(bundled: resources.appending(path: "node/bin/node"))
         var extra: [String: String] = [:]
         #if DEBUG
@@ -237,7 +239,7 @@ final class AppModel {
                 book = try await advisor.book()
                 self.advisor = advisor
                 bookError = nil
-            } catch { bookError = (error as? EngineError)?.message ?? "Le conseil n’a pas pu être chargé." }
+            } catch { bookError = (error as? EngineError)?.message ?? tr("Le conseil n’a pas pu être chargé.") }
         }
         async let servers = client.mcpCatalog(), plugins = client.pluginCatalog(), data = client.searchData()
         if let c = try? await servers { mcpCatalog = c }
@@ -249,25 +251,25 @@ final class AppModel {
     private func engineStopped() {
         client = nil
         guard phase == .ready else { return }
-        phase = .stopped(busy == nil ? "Le moteur de Skill Advisor s’est arrêté." : "Le moteur de Skill Advisor s’est arrêté pendant une opération. Elle est peut-être incomplète.")
+        phase = .stopped(busy == nil ? tr("Le moteur de Skill Advisor s’est arrêté.") : tr("Le moteur de Skill Advisor s’est arrêté pendant une opération. Elle est peut-être incomplète."))
     }
 
     // MARK: Lecture
 
     func refresh() {
         guard phase == .ready else { launch(); return }
-        run(key: "refresh", "Je regarde votre machine…") { client in
+        run(key: "refresh", tr("Je regarde votre machine…")) { client in
             self.apply(try await client.state(), fresh: true)
         }
     }
 
     func checkUpdates() {
-        run(key: "updates", "Je cherche des mises à jour…") { client in
+        run(key: "updates", tr("Je cherche des mises à jour…")) { client in
             try await client.checkUpdates()
             // Le moteur enregistre le résultat juste après avoir répondu.
             try await Task.sleep(for: .milliseconds(400))
             self.apply(try await client.state(), fresh: true)
-            if !self.state.mine.contains(where: \.hasUpdate) { self.notice = Notice(text: "Aucune mise à jour trouvée.") }
+            if !self.state.mine.contains(where: \.hasUpdate) { self.notice = Notice(text: tr("Aucune mise à jour trouvée.")) }
         }
     }
 
@@ -294,7 +296,7 @@ final class AppModel {
     func perform(_ gesture: MachineGesture, card: Card? = nil) {
         run(key: card?.id ?? "screen", gesture.progress) { client in
             var out = await client.perform(gesture)
-            if card == nil, let name = gesture.subject, !out.failed { out.text = "\(name) : " + out.text.prefix(1).lowercased() + out.text.dropFirst() }
+            if card == nil, let name = gesture.subject, !out.failed { out.text = pair(name, out.text.prefix(1).lowercased() + out.text.dropFirst()) }
             self.held.formUnion(out.held)
             let undoing = if case .solved = card { true } else { false }
             withAnimation(.spring(duration: 0.5, bounce: 0.3)) {
@@ -340,7 +342,7 @@ final class AppModel {
             await before?.value
             defer { busy = nil; work = nil }
             do { try await body(client) } catch {
-                notice = Notice(text: (error as? EngineError)?.message ?? "Opération interrompue.", failed: true)
+                notice = Notice(text: (error as? EngineError)?.message ?? tr("Opération interrompue."), failed: true)
             }
         }
     }
@@ -357,7 +359,7 @@ final class AppModel {
 
     /// Une lecture sans écriture : elle n'occupe pas l'application.
     func read<T: Sendable>(_ body: (EngineClient) async throws -> T) async throws -> T {
-        guard let client else { throw EngineError(code: "STOPPED", message: "Le moteur de Skill Advisor s’est arrêté.") }
+        guard let client else { throw EngineError(code: "STOPPED", message: tr("Le moteur de Skill Advisor s’est arrêté.")) }
         return try await body(client)
     }
 
@@ -391,6 +393,22 @@ extension AppModel {
     private static var home: String? { Keep.home }
     private static var savedLook: Look { UserDefaults.standard.string(forKey: "look").flatMap(Look.init) ?? .light }
 
+    private func applyTongue() {
+        tongue.save()
+        guard tongue.lang != Lang.current else { return }
+        Lang.current = tongue.lang
+        notice = nil
+        releaseNote = nil
+        // Le conseil et le moteur écrivent eux aussi des phrases : elles sont relues dans la nouvelle langue.
+        advisor = nil
+        guard phase == .ready, let client else { return }
+        Task {
+            if let new = try? await client.state() { apply(new, fresh: true) }
+            await loadAdvice(client)
+            if planner.advice != nil { advise(then: planner.step, reselect: false) }
+        }
+    }
+
     func applyLook() {
         NSApp.appearance = look.appearance
         // Un essai ne change pas le choix de la vraie application.
@@ -411,7 +429,7 @@ extension AppModel {
         let readers = here.filter { $0.universal == true }
         let base = project ? (state.project.map { tilde($0) + "/" } ?? "") : "~/"
         var out: [Target] = []
-        if !readers.isEmpty { out.append(Target(id: "shared", name: "Dossier partagé", note: "Une seule copie, lue par \(readers.map(\.name).listed)", folder: base + ".agents/skills")) }
+        if !readers.isEmpty { out.append(Target(id: "shared", name: tr("Dossier partagé"), note: tr("Une seule copie, lue par \(readers.map(\.name).listed)"), folder: base + ".agents/skills")) }
         for a in here where a.universal != true {
             let folder = project ? base + (a.projectDir ?? "") : tilde(a.globalDir ?? "")
             out.append(Target(id: a.id, name: a.name, note: folder, folder: folder))
@@ -436,12 +454,12 @@ enum Mood: Int {
 
     var spoken: String {
         switch self {
-        case .happy: "contente"
-        case .relieved: "presque contente"
-        case .neutral: "neutre"
-        case .sad: "un peu triste"
-        case .worried: "inquiète"
-        case .thinking: "elle réfléchit"
+        case .happy: tr("contente")
+        case .relieved: tr("presque contente")
+        case .neutral: tr("neutre")
+        case .sad: tr("un peu triste")
+        case .worried: tr("inquiète")
+        case .thinking: tr("elle réfléchit")
         }
     }
 }
@@ -449,7 +467,7 @@ enum Mood: Int {
 extension Int {
     /// « deux », « trois »… en toutes lettres jusqu'à seize, puis en chiffres.
     var spelled: String {
-        let words = ["zéro", "une", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize"]
+        let words = [tr("zéro"), tr("une"), tr("deux"), tr("trois"), tr("quatre"), tr("cinq"), tr("six"), tr("sept"), tr("huit"), tr("neuf"), tr("dix"), tr("onze"), tr("douze"), tr("treize"), tr("quatorze"), tr("quinze"), tr("seize")]
         return words.indices.contains(self) ? words[self] : String(self)
     }
 }

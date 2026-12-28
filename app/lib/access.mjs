@@ -4,6 +4,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fail, lstatOrNull } from './util.mjs';
+import { T } from './lang.mjs';
 
 // Ce que rend une cible qui n'existe pas. Toute autre erreur laisse un doute : on ne dit jamais « absent » à tort.
 const GONE = new Set(['ENOENT', 'ENOTDIR', 'ELOOP', 'ENAMETOOLONG']);
@@ -43,7 +44,7 @@ export async function deniedPlace(p) {
 
 // Vérifie un lieu choisi par l'utilisateur. C'est cette lecture qui fait paraître la demande de macOS.
 export async function checkAccess({ path: p } = {}) {
-  if (typeof p !== 'string' || !path.isAbsolute(p)) throw fail('BAD_INPUT', 'Indiquez le chemin complet du dossier.');
+  if (typeof p !== 'string' || !path.isAbsolute(p)) throw fail('BAD_INPUT', T('Indiquez le chemin complet du dossier.'));
   try {
     // Une entrée est lue : la demande peut n'arriver qu'à la lecture.
     const dir = await fs.opendir(p);

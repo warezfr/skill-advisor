@@ -12,21 +12,21 @@ struct SearchView: View {
 
     var body: some View {
         @Bindable var plan = model.planner
-        Page(title: "Recherche", detail: model.book.map { "\($0.searchable.grouped) skills cherchables, \($0.rated.grouped) notés et contrôlés" } ?? "Chargement de la base…") {} content: {
+        Page(title: tr("Recherche"), detail: model.book.map { tr("\($0.searchable.grouped) skills cherchables, \($0.rated.grouped) notés et contrôlés") } ?? tr("Chargement de la base…")) {} content: {
             HStack(spacing: 8) {
-                SearchField(prompt: "Nom, auteur ou sujet", text: $plan.search.text, fill: .soft).frame(minWidth: 200)
-                menu(plan.search.category.isEmpty ? "Toutes les catégories" : model.book?.categories.first { $0.id == plan.search.category }?.label ?? "") {
-                    Picker("Catégorie", selection: $plan.search.category) { Text("Toutes les catégories").tag(""); ForEach(model.book?.categories ?? []) { Text($0.label).tag($0.id) } }
+                SearchField(prompt: tr("Nom, auteur ou sujet"), text: $plan.search.text, fill: .soft).frame(minWidth: 200)
+                menu(plan.search.category.isEmpty ? tr("Toutes les catégories") : model.book?.categories.first { $0.id == plan.search.category }?.label ?? "") {
+                    Picker(tr("Catégorie"), selection: $plan.search.category) { Text(tr("Toutes les catégories")).tag(""); ForEach(model.book?.categories ?? []) { Text($0.label).tag($0.id) } }
                 }
-                menu(plan.search.minimum == 0 ? "Installations" : "\(plan.search.minimum.grouped) et plus") {
-                    Picker("Installations", selection: $plan.search.minimum) { Text("Toutes").tag(0); ForEach([1_000, 10_000, 50_000, 100_000], id: \.self) { Text("\($0.grouped) et plus").tag($0) } }
+                menu(plan.search.minimum == 0 ? tr("Installations") : tr("\(plan.search.minimum.grouped) et plus")) {
+                    Picker(tr("Installations"), selection: $plan.search.minimum) { Text(tr("Toutes")).tag(0); ForEach([1_000, 10_000, 50_000, 100_000], id: \.self) { Text(tr("\($0.grouped) et plus")).tag($0) } }
                 }
-                menu(["Avertissements", "Sans élevé", "Aucun"][SearchQuery.Warnings.allCases.firstIndex(of: plan.search.warnings) ?? 0]) {
-                    Picker("Avertissements", selection: $plan.search.warnings) { Text("Tous les skills").tag(SearchQuery.Warnings.any); Text("Sans avertissement élevé").tag(SearchQuery.Warnings.noHigh); Text("Sans aucun avertissement").tag(SearchQuery.Warnings.none) }
-                    Toggle("Sources officielles seulement", isOn: $plan.search.official)
+                menu([tr("Avertissements"), tr("Sans élevé"), tr("Aucun")][SearchQuery.Warnings.allCases.firstIndex(of: plan.search.warnings) ?? 0]) {
+                    Picker(tr("Avertissements"), selection: $plan.search.warnings) { Text(tr("Tous les skills")).tag(SearchQuery.Warnings.any); Text(tr("Sans avertissement élevé")).tag(SearchQuery.Warnings.noHigh); Text(tr("Sans aucun avertissement")).tag(SearchQuery.Warnings.none) }
+                    Toggle(tr("Sources officielles seulement"), isOn: $plan.search.official)
                 }
-                menu("Tri : " + ["note", "installations", "tendance"][SearchQuery.Sort.allCases.firstIndex(of: plan.search.sort) ?? 0]) {
-                    Picker("Tri", selection: $plan.search.sort) { Text("Note").tag(SearchQuery.Sort.score); Text("Installations").tag(SearchQuery.Sort.installs); Text("Tendance").tag(SearchQuery.Sort.trend) }
+                menu(tr("Tri : ") + [tr("note"), tr("installations"), tr("tendance")][SearchQuery.Sort.allCases.firstIndex(of: plan.search.sort) ?? 0]) {
+                    Picker(tr("Tri"), selection: $plan.search.sort) { Text(tr("Note")).tag(SearchQuery.Sort.score); Text(tr("Installations")).tag(SearchQuery.Sort.installs); Text(tr("Tendance")).tag(SearchQuery.Sort.trend) }
                 }
             }
             .padding(9).background(Color.card, in: .rect(cornerRadius: 26, style: .continuous))
@@ -34,15 +34,15 @@ struct SearchView: View {
                 Split {
                     LazyVStack(alignment: .leading, spacing: 2) {
                         if let page {
-                            Small(page.total == 0 ? "Aucun skill ne correspond. Retirez un filtre ou essayez un autre mot." : page.total.of("skill", "skills") + (plan.search.official ? " de source officielle" : "")).padding(.horizontal, 12).padding(.vertical, 6)
+                            Small(page.total == 0 ? tr("Aucun skill ne correspond. Retirez un filtre ou essayez un autre mot.") : page.total.of("skill", "skills") + (plan.search.official ? tr(" de source officielle") : "")).padding(.horizontal, 12).padding(.vertical, 6)
                             ForEach(page.rows) { PickLine(pick: $0, open: $open) }
-                            if page.rows.count < page.total { Button("Afficher plus") { limit += 30 }.buttonStyle(Pill(quiet: true)).padding(12) }
+                            if page.rows.count < page.total { Button(tr("Afficher plus")) { limit += 30 }.buttonStyle(Pill(quiet: true)).padding(12) }
                         } else { ProgressView().frame(maxWidth: .infinity, minHeight: 200) }
                     }
                     .card(10)
                 } detail: {
                     BasketCard()
-                    if let open { ReportCard(id: open) } else { VStack(alignment: .leading, spacing: 8) { Heading("Avant d’installer"); Small("Ouvrez un skill pour voir sa note, ses quatre parties, les audits indépendants et les passages relevés par le contrôle.") }.card(18) }
+                    if let open { ReportCard(id: open) } else { VStack(alignment: .leading, spacing: 8) { Heading(tr("Avant d’installer")); Small(tr("Ouvrez un skill pour voir sa note, ses quatre parties, les audits indépendants et les passages relevés par le contrôle.")) }.card(18) }
                 }
             }
         }

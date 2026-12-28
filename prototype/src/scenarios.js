@@ -10,7 +10,7 @@
      - recherche scientifique et collecte de pages : « data » oblige à répondre une source et un résultat qui seraient faux. */
 (function () {
   window.SA = window.SA || {};
-  var SA = window.SA;
+  var SA = window.SA, T = SA.t;
 
   /* catalogue:début (écrit par prototype/tools/make-scenarios.mjs, ne pas modifier à la main) */
   var CATALOG = [
@@ -267,10 +267,13 @@
   var families = [], seenFam = {};
   var list = CATALOG.map(function (row) {
     var id = row[0], fam = slug(row[1]), h = HAND[id] || ['', '', '', ''];
-    if (!seenFam[fam]) { seenFam[fam] = true; families.push({ id: fam, t: row[1] }); }
+    if (!seenFam[fam]) { seenFam[fam] = true; families.push({ id: fam, t: T(row[1]) }); }
     var goal = h[4] || row[3], qs = ((SA.data.goals[goal] || {}).qs || []), vals = h[1].split(' '), ans = {};
     qs.forEach(function (q, i) { if (vals[i]) ans[q.id] = q.multi ? vals[i].split(',') : vals[i]; });
-    return { id: id, fam: fam, t: row[2], hint: h[0], goal: goal, ans: ans, kw: h[2] ? h[2].split('|') : [], syn: h[3] ? h[3].split('|') : [], picks: row[4] };
+    var s = { id: id, fam: fam, t: T(row[2]), hint: h[0] ? T(h[0]) : '', goal: goal, ans: ans, kw: h[2] ? h[2].split('|') : [], syn: h[3] ? h[3].split('|') : [], picks: row[4] };
+    /* Interface traduite : l'original français sert au classement (reco.js) et se cherche encore. */
+    if (s.t !== row[2]) s.fr = [row[2], h[0]];
+    return s;
   });
   var byId = {};
   list.forEach(function (s) { byId[s.id] = s; });
@@ -321,7 +324,7 @@
     if (docs) return docs;
     docs = list.map(function (s) {
       var f = families.filter(function (x) { return x.id === s.fam; })[0];
-      return doc('scenario', s.id, s.t, [s.hint, s.syn, f.t]);
+      return doc('scenario', s.id, s.t, [s.hint, s.fr ? s.syn.concat(s.fr[0]) : s.syn, f.t]);
     });
     Object.keys(SA.data.goals).forEach(function (g) { docs.push(doc('goal', g, SA.data.goals[g].title, ['', [], ''])); });
     return docs;

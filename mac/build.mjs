@@ -31,7 +31,7 @@ fs.mkdirSync(engine, { recursive: true });
 fs.copyFileSync(path.join(bin, 'SkillAdvisor'), path.join(contents, 'MacOS', 'SkillAdvisor'));
 
 // Le conseil et la recherche : les fichiers de l'interface web que l'application exécute elle-même (Advice.swift).
-const ADVICE = ['data', 'search-data', 'mcp-catalog-data', 'plugin-catalog-data', 'reco', 'scenarios'].map((f) => `prototype/src/${f}.js`);
+const ADVICE = ['i18n', 'en', 'data', 'search-data', 'mcp-catalog-data', 'plugin-catalog-data', 'reco', 'scenarios'].map((f) => `prototype/src/${f}.js`);
 
 // Seulement des fichiers suivis par git : ni fichier personnel, ni secret, ni test ne part dans l'application.
 const files = run('git', ['-C', ROOT, 'ls-files', '-z', 'app', 'catalog', 'prototype/dist', ...ADVICE, 'tools', 'package.json', 'LICENSE']).split('\0')
@@ -46,6 +46,8 @@ for (const dir of deps) fs.cpSync(dir, path.join(engine, path.relative(ROOT, dir
 
 fs.copyFileSync(path.join(MAC, 'Support', 'parent-watch.mjs'), path.join(resources, 'parent-watch.mjs'));
 fs.copyFileSync(path.join(MAC, 'Support', 'AppIcon.icns'), path.join(resources, 'AppIcon.icns'));
+// Les phrases montrées par macOS quand il demande un accès, dans les deux langues.
+for (const l of ['fr.lproj', 'en.lproj']) fs.cpSync(path.join(MAC, 'Support', l), path.join(resources, l), { recursive: true });
 // La police et sa licence (SIL OFL).
 fs.cpSync(path.join(MAC, 'Support', 'Fonts'), path.join(resources, 'Fonts'), { recursive: true });
 if (node) {

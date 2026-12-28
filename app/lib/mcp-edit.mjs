@@ -7,6 +7,7 @@ import { canon, keyPathOf, readEntry, writeEntry } from './mcp-write.mjs';
 import { failure, stashFile, targets } from './mcp.mjs';
 import { writeMcpBackup } from './mcp-backups.mjs';
 import { fail, readJson, writePrivate } from './util.mjs';
+import { T } from './lang.mjs';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
@@ -20,40 +21,40 @@ const HEADER_KEY = { codex: 'http_headers' };
 const bad = (message) => fail('BAD_INPUT', message);
 
 function text(v, what) {
-  if (typeof v !== 'string' || v.length > MAX.text || CONTROL.test(v)) throw bad('Valeur invalide : ' + what + '.');
+  if (typeof v !== 'string' || v.length > MAX.text || CONTROL.test(v)) throw bad(T('Valeur invalide : {0}.', what));
   return v;
 }
 
 // Champs à changer, vérifiés. Un champ absent n'est pas touché ; une variable ou un en-tête à null est retiré.
 export function checkPatch(p) {
-  if (!isObj(p)) throw bad('Le champ set doit être un objet.');
+  if (!isObj(p)) throw bad(T('Le champ set doit être un objet.'));
   const out = {};
   if (p.command !== undefined) {
-    out.command = text(p.command, 'commande').trim();
-    if (!out.command) throw bad('La commande ne peut pas être vide.');
+    out.command = text(p.command, T('commande')).trim();
+    if (!out.command) throw bad(T('La commande ne peut pas être vide.'));
   }
   if (p.args !== undefined) {
-    if (!Array.isArray(p.args) || p.args.length > MAX.args) throw bad('Au plus ' + MAX.args + ' arguments.');
-    out.args = p.args.map((a) => text(a, 'argument'));
+    if (!Array.isArray(p.args) || p.args.length > MAX.args) throw bad(T('Au plus {0} arguments.', MAX.args));
+    out.args = p.args.map((a) => text(a, T('argument')));
   }
   if (p.url !== undefined) {
     out.url = text(p.url, 'adresse').trim();
-    if (!/^https?:\/\/[^\s/]/i.test(out.url)) throw bad('L’adresse doit commencer par http:// ou https://.');
+    if (!/^https?:\/\/[^\s/]/i.test(out.url)) throw bad(T('L’adresse doit commencer par http:// ou https://.'));
   }
-  for (const [field, name, what] of [['env', /^[A-Za-z_]\w{0,127}$/, 'variable'], ['headers', /^[A-Za-z0-9-]{1,128}$/, 'en-tête']]) {
+  for (const [field, name, what] of [['env', /^[A-Za-z_]\w{0,127}$/, T('variable')], ['headers', /^[A-Za-z0-9-]{1,128}$/, T('en-tête')]]) {
     if (p[field] === undefined) continue;
-    if (!isObj(p[field]) || Object.keys(p[field]).length > MAX.names) throw bad('Le champ ' + field + ' doit être un objet.');
+    if (!isObj(p[field]) || Object.keys(p[field]).length > MAX.names) throw bad(T('Le champ {0} doit être un objet.', field));
     out[field] = new Map();
     for (const [k, v] of Object.entries(p[field])) {
-      if (!name.test(k) || k === '__proto__') throw bad('Nom de ' + what + ' invalide.');
+      if (!name.test(k) || k === '__proto__') throw bad(T('Nom de {0} invalide.', what));
       out[field].set(k, v === null ? null : text(v, what));
     }
   }
-  if (!Object.keys(out).length) throw bad('Rien à modifier.');
+  if (!Object.keys(out).length) throw bad(T('Rien à modifier.'));
   return out;
 }
 
-const lost = (what) => bad('Une valeur masquée (' + MASK + ') a été changée en partie : ' + what + '. Saisissez-la en entier.');
+const lost = (what) => bad(T('Une valeur masquée ({0}) a été changée en partie : {1}. Saisissez-la en entier.', MASK, what));
 
 // Texte affiché → texte réel : inchangé et masqué, la valeur actuelle est gardée.
 function unmask(next, shown, raw, what) {
@@ -82,8 +83,8 @@ function setNames(e, changes, keys, fallback, what) {
 export function patchEntry(entry, patch, mcpId) {
   const e = structuredClone(entry), shown = describe(entry);
   const remote = shown.url !== null;
-  if (remote && (patch.command !== undefined || patch.args || patch.env)) throw bad('Ce serveur est à distance : il a une adresse et des en-têtes, pas de commande.');
-  if (!remote && (patch.url !== undefined || patch.headers)) throw bad('Ce serveur est lancé sur la machine : il a une commande et des variables, pas d’adresse.');
+  if (remote && (patch.command !== undefined || patch.args || patch.env)) throw bad(T('Ce serveur est à distance : il a une adresse et des en-têtes, pas de commande.'));
+  if (!remote && (patch.url !== undefined || patch.headers)) throw bad(T('Ce serveur est lancé sur la machine : il a une commande et des variables, pas d’adresse.'));
 
   if (patch.url !== undefined) {
     const key = URL_KEYS.find((k) => e[k] !== undefined && e[k] !== null);
@@ -95,10 +96,10 @@ export function patchEntry(entry, patch, mcpId) {
     const holder = !whole && isObj(e[key]) ? e[key] : null;
     const program = whole ? e[key][0] : holder ? holder.path : e[key];
     const list = [...(whole ? e[key].slice(1) : []), ...(Array.isArray(e.args) ? e.args : [])];
-    const command = patch.command === undefined ? program : unmask(patch.command, shown.command, program, 'commande');
+    const command = patch.command === undefined ? program : unmask(patch.command, shown.command, program, T('commande'));
     let args = list;
     if (patch.args) {
-      if (list.length > MAX.args) throw bad('Ce serveur a trop d’arguments pour être modifié ici. Ouvrez le fichier de réglages.');
+      if (list.length > MAX.args) throw bad(T('Ce serveur a trop d’arguments pour être modifié ici. Ouvrez le fichier de réglages.'));
       // Un argument masqué reprend sa vraie valeur par son rang parmi les textes identiques : une ligne ajoutée avant
       // lui ne décale rien. S'il en manque un et que les vraies valeurs diffèrent, rien ne dit lequel garder.
       const rank = new Map();
@@ -121,7 +122,7 @@ export function patchEntry(entry, patch, mcpId) {
       if (args.length || Array.isArray(e.args)) e.args = args;
     }
   }
-  if (patch.env) setNames(e, patch.env, ENV_KEYS, ENV_KEY[mcpId] || 'env', 'variable');
+  if (patch.env) setNames(e, patch.env, ENV_KEYS, ENV_KEY[mcpId] || 'env', T('variable'));
   if (patch.headers) {
     for (const name of patch.headers.keys()) {
       // Codex range à part le nom de la variable qui porte un en-tête : la nouvelle valeur la remplace.
@@ -129,7 +130,7 @@ export function patchEntry(entry, patch, mcpId) {
       if (/^authorization$/i.test(name)) { delete e.bearer_token_env_var; delete e.bearerTokenEnv; }
     }
     if (isObj(e.env_http_headers) && !Object.keys(e.env_http_headers).length) delete e.env_http_headers;
-    setNames(e, patch.headers, HEADER_KEYS, HEADER_KEY[mcpId] || 'headers', 'en-tête');
+    setNames(e, patch.headers, HEADER_KEYS, HEADER_KEY[mcpId] || 'headers', T('en-tête'));
   }
   return e;
 }
@@ -144,7 +145,7 @@ export async function mcpEdit(opts = {}) {
     const file = e.stash ? stashFile(t.home, e.mcpId, t.scope, t.project, t.name) : null;
     const stash = file ? await readJson(file, null) : null;
     const raw = file ? stash && stash.entry : await readEntry(e.path, e.format, keyPathOf(e.key), t.name);
-    if (!isObj(raw)) throw fail('NOT_FOUND', 'Serveur absent du fichier de réglages.');
+    if (!isObj(raw)) throw fail('NOT_FOUND', T('Serveur absent du fichier de réglages.'));
     const next = patchEntry(raw, patch, e.mcpId);
     if (JSON.stringify(canon(next)) !== JSON.stringify(canon(raw))) plan.push({ e, file, stash, raw, next });
   }

@@ -11,8 +11,11 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const buildSrc = fs.readFileSync(path.join(root, 'build.mjs'), 'utf8');
 const files = [...buildSrc.match(/const JS = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
 
+// --en: the same screens in English, where no French may be left (see FRENCH).
+const EN = process.argv.includes('--en');
 const win = { matchMedia: null, console, setTimeout, clearTimeout };
 win.window = win;
+if (EN) win.SA_LANG = 'en';
 win.document = { readyState: 'loading', addEventListener() {}, getElementById() { return null; }, documentElement: { getAttribute() { return null; } } };
 const ctx = vm.createContext(win);
 for (const f of files) vm.runInContext(fs.readFileSync(path.join(root, 'src', f), 'utf8'), ctx, { filename: f });
@@ -21,29 +24,37 @@ const SA = win.SA;
 const BAD = /undefined|NaN|\[object Object\]|\bnull\b/;
 // Author text (descriptions, audit summaries, file excerpts) is quoted as is, between markers: it is not ours to check.
 const ours = (html) => html.replace(/<!--a-->[\s\S]*?<!--\/a-->/g, '');
+// French left in an English screen: quotes, spaced punctuation, accents, or a very common word.
+const FRENCH = /[«»\u00a0àâçéèêëîïôùûœÀÉÈÊÔ]| [:;?!](?=\s|$)|\b(?:le|la|les|un|une|des|du|et|ou|est|sont|dans|pour|avec|sans|sur|par|pas|ce|cette|votre|vos|nos|aucun|aucune|skill de|agents? (?:de|qui))\b/i;
 let fails = 0, runs = 0;
-function fail(msg) { fails++; console.error('FAIL', msg); }
+function broken(msg) { fails++; console.error('FAIL', msg); }
+// The checks that read a French wording only count in French; crashes, BAD and FRENCH count in both languages.
+function fail(msg) { if (!EN) broken(msg); }
+// Visible text and labels of a screen, one per line.
+const words = (html) => ours(html).replace(/<[^>]*?>/g, (t) => '\n' + [...t.matchAll(/ (?:aria-label|title|placeholder|alt)="([^"]*)"/g)].map((x) => x[1]).join('\n') + '\n').split('\n').map((x) => x.trim()).filter(Boolean);
+const left = new Set();
 function bad(label, html) {
+  if (EN) words(html).forEach((w) => { if (FRENCH.test(w) && !left.has(w)) { left.add(w); broken('French left (' + label + '): ' + w.slice(0, 160)); } });
   const h = ours(html), m = h.match(BAD);
-  if (m) { const i = h.search(BAD); fail(label + ' contains "' + m[0] + '": …' + h.slice(Math.max(0, i - 80), i + 60).replace(/\n/g, ' ') + '…'); }
+  if (m) { const i = h.search(BAD); broken(label + ' contains "' + m[0] + '": …' + h.slice(Math.max(0, i - 80), i + 60).replace(/\n/g, ' ') + '…'); }
 }
 
 function check(label, view) {
   runs++;
   let html, acts;
-  try { html = view.render(); } catch (e) { return fail(label + ' render threw: ' + e.stack); }
-  if (typeof html !== 'string' || !html.length) return fail(label + ' render empty');
+  try { html = view.render(); } catch (e) { return broken(label + ' render threw: ' + e.stack); }
+  if (typeof html !== 'string' || !html.length) return broken(label + ' render empty');
   bad(label + ' render', html);
   if (view.actions) {
-    try { acts = view.actions(); } catch (e) { return fail(label + ' actions threw: ' + e.stack); }
-    if (!Array.isArray(acts)) return fail(label + ' actions not array');
+    try { acts = view.actions(); } catch (e) { return broken(label + ' actions threw: ' + e.stack); }
+    if (!Array.isArray(acts)) return broken(label + ' actions not array');
     acts.forEach((a, i) => {
-      if (typeof a.label !== 'string' || !a.label || BAD.test(a.label)) fail(label + ' action ' + i + ' bad label: ' + a.label);
-      if (typeof a.on !== 'function') fail(label + ' action ' + i + ' has no on()');
-      if (a.kbd != null && BAD.test(a.kbd)) fail(label + ' action ' + i + ' bad kbd');
+      if (typeof a.label !== 'string' || !a.label || BAD.test(a.label)) broken(label + ' action ' + i + ' bad label: ' + a.label);
+      if (typeof a.on !== 'function') broken(label + ' action ' + i + ' has no on()');
+      if (a.kbd != null && BAD.test(a.kbd)) broken(label + ' action ' + i + ' bad kbd');
     });
   }
-  try { bad(label + ' dossier', SA._dossier()); } catch (e) { fail(label + ' dossier threw: ' + e.stack); }
+  try { bad(label + ' dossier', SA._dossier()); } catch (e) { broken(label + ' dossier threw: ' + e.stack); }
   return html;
 }
 
@@ -232,7 +243,7 @@ for (const g of goals) for (const os of oses) for (const scope of ['global', 'pr
   const st = (a, b, c) => ({ [cart[0]]: a, [cart[1]]: b, [cart[2]]: c });
   set({ ...base, cart: cart.slice(), installing: true, inst: { phase: 'run', ids: cart, st: st('done', 'copy', 'wait') } }); check(`confirmation/${g}/${os}/en-cours`, V.confirmation);
   set({ ...base, cart: [], lastInstall: cart, inst: { phase: 'done', ids: cart, st: st('done', 'done', 'done') } }); check(`confirmation/${g}/${os}/termine`, V.confirmation);
-  set({ ...base, cart: [cart[1]], lastInstall: [cart[0], cart[2]], inst: { phase: 'fail', ids: cart, st: st('done', 'fail', 'done'), err: 'Écriture refusée.' } }); check(`confirmation/${g}/${os}/echec`, V.confirmation);
+  set({ ...base, cart: [cart[1]], lastInstall: [cart[0], cart[2]], inst: { phase: 'fail', ids: cart, st: st('done', 'fail', 'done'), err: 'REFUS' } }); check(`confirmation/${g}/${os}/echec`, V.confirmation);
   set({ ...base, cart: [cart[1], cart[2]], lastInstall: [cart[0]], inst: { phase: 'cancel', ids: cart, st: st('done', 'skip', 'skip') } }); check(`confirmation/${g}/${os}/annule`, V.confirmation);
 }
 
@@ -264,12 +275,12 @@ set({ route: 'gestion', pv: pv({ agents: 'none' }) }); check('gestion/aucun-agen
 set({ route: 'sauvegardes' }); check('sauvegardes/vide', V.sauvegardes);
 for (const os of oses) { set({ route: 'sauvegardes', os, backups: SA.demoBackups() }); check(`sauvegardes/demo/${os}`, V.sauvegardes); }
 set({ route: 'sauvegardes', backups: [Object.assign({}, D.mine[0])].concat(SA.demoBackups()) }); check('sauvegardes/ancienne-forme', V.sauvegardes);
-set({ route: 'sauvegardes', backups: SA.demoBackups(), sv: { msg: 'Fait.', err: 'Refusé.', warns: ['Un motif.'], busy: '', del: SA.data.backups[0].id, ap: null, focus: '' } }); check('sauvegardes/messages-et-suppression', V.sauvegardes);
+set({ route: 'sauvegardes', backups: SA.demoBackups(), sv: { msg: 'Fait.', err: 'REFUS', warns: ['MOTIF'], busy: '', del: SA.data.backups[0].id, ap: null, focus: '' } }); check('sauvegardes/messages-et-suppression', V.sauvegardes);
 
 // ---- recherche
 set({ route: 'recherche' }); check('recherche/lecture', V.recherche);
 set({ route: 'recherche', dbReady: true }); check('recherche/defaut', V.recherche);
-for (const f of [{ q: 'react' }, { q: 'conversion audit' }, { cat: 'backend' }, { min: 1000000 }, { off: true }, { warn: 'aucun' }, { warn: 'sans-eleve', sort: 'installs' }, { sort: 'tendance' }, { q: 'zzzz-aucun-resultat' }]) {
+for (const f of [{ q: 'react' }, { q: 'conversion audit' }, { cat: 'backend' }, { min: 1000000 }, { off: true }, { warn: 'aucun' }, { warn: 'sans-eleve', sort: 'installs' }, { sort: 'tendance' }, { q: 'zzzz-rien' }]) {
   set({ route: 'recherche', dbReady: true, search: Object.assign({ q: '', cat: '', min: 0, off: false, warn: 'tous', sort: 'note', shown: 30 }, f) }); check('recherche/' + JSON.stringify(f), V.recherche);
 }
 set();
@@ -289,7 +300,7 @@ if (SA.agentsOn().length !== 1) fail('custom agent not counted');
 set({ route: 'recherche', dbReady: true });
 for (const id of Object.keys(SA.search.details)) {
   runs++;
-  try { bad('detail/' + id, SA.detail.html(id, 'Correspond à vos réponses : Tests.')); } catch (e) { fail('detail/' + id + ' threw: ' + e.stack); }
+  try { bad('detail/' + id, SA.detail.html(id, SA.t('Correspond à vos réponses : {0}.', 'Tests'))); } catch (e) { fail('detail/' + id + ' threw: ' + e.stack); }
 }
 runs++; bad('guide html', SA.detail.guideHtml('pdf', 'Une description.', true));
 // fiches dont les audits n'ont ni risque, ni date, ni résumé (ajouts par scénario) : ni vide ni ligne creuse

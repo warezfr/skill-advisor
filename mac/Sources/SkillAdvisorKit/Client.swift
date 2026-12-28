@@ -12,7 +12,7 @@ public struct EngineError: Error, Sendable, Equatable, LocalizedError {
         self.message = message
         self.names = names
     }
-    static let offline = EngineError(code: "OFFLINE", message: "Le moteur de Skill Advisor ne répond plus.")
+    static var offline: EngineError { EngineError(code: "OFFLINE", message: tr("Le moteur de Skill Advisor ne répond plus.")) }
 }
 
 /// Réponse d'une route d'écriture : chaque route ne remplit que ses champs.
@@ -35,7 +35,7 @@ public struct Reply: Decodable, Sendable {
     public var notes: [String]?
 
     var failureText: String? {
-        let list = (failed ?? []).compactMap { f in f.message.map { (f.name.map { $0 + " : " } ?? "") + $0 } }
+        let list = (failed ?? []).compactMap { f in f.message.map { text in f.name.map { pair($0, text) } ?? text } }
         return list.isEmpty ? nil : list.joined(separator: " ")
     }
 }
@@ -91,7 +91,7 @@ public struct EngineClient: Sendable {
 
     /// Ouvre la session : l'adresse imprimée par le moteur porte un code à usage unique, échangé ici contre le jeton.
     static func open(readyLine line: String) async throws -> EngineClient {
-        let failure = EngineError(code: "START", message: "Le moteur de Skill Advisor a démarré, mais sa réponse n’est pas lisible.")
+        let failure = EngineError(code: "START", message: tr("Le moteur de Skill Advisor a démarré, mais sa réponse n’est pas lisible."))
         guard let match = line.firstMatch(of: /^Skill Advisor: (http:\/\/127\.0\.0\.1:\d+)\/\?c=([0-9a-f]+)$/),
               let base = URL(string: String(match.1)), let first = URL(string: "\(match.1)/?c=\(match.2)") else { throw failure }
         let probe = EngineClient(base: base, token: "")
@@ -120,7 +120,7 @@ public struct EngineClient: Sendable {
     func send<T: Decodable>(_ method: String, _ path: String, query: [URLQueryItem] = [], body: Body? = nil) async throws -> T {
         let data = try await raw(method, path, query: query, body: body)
         do { return try JSONDecoder().decode(T.self, from: data) } catch {
-            throw EngineError(code: "BAD_STATE", message: "Réponse inattendue du moteur de Skill Advisor.")
+            throw EngineError(code: "BAD_STATE", message: tr("Réponse inattendue du moteur de Skill Advisor."))
         }
     }
 
@@ -131,6 +131,7 @@ public struct EngineClient: Sendable {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue(token, forHTTPHeaderField: "X-SA-Token")
+        request.setValue(Lang.current.rawValue, forHTTPHeaderField: "X-SA-Lang")
         switch body {
         case .json(let fields):
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -145,7 +146,7 @@ public struct EngineClient: Sendable {
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200 else {
             let r = try? JSONDecoder().decode(Refusal.self, from: data)
-            throw EngineError(code: r?.error ?? "HTTP", message: r?.message ?? "Le moteur a refusé la demande (code \(status)).", names: r?.names ?? r?.readers ?? [])
+            throw EngineError(code: r?.error ?? "HTTP", message: r?.message ?? tr("Le moteur a refusé la demande (code \(status))."), names: r?.names ?? r?.readers ?? [])
         }
         return data
     }
