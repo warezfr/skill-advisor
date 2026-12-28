@@ -393,6 +393,23 @@
     'desktop-jeu': { engine: { opts: ['three', 'godot', 'unity', 'web'], ok: { three: ['web'], web: ['three'] } } }
   };
 
+  /* Technologies qu'un nom de skill annonce : [libellé, mots-clés du nom, autres mots qui la citent dans un projet]. Un skill nommé d'après l'une d'elles n'est « pour ce projet »
+     que si le projet la cite : voir projectText. */
+  var TECH = [
+    ['Flutter', ['flutter']], ['Expo ou React Native', ['expo', 'react-native', 'eas']], ['Swift ou iOS', ['swift', 'swiftui', 'ios']],
+    ['Android', ['android'], ['kotlin']], ['Wear OS', ['wear-compose', 'wear-os']], ['Kotlin', ['kotlin']], ['Django', ['django']], ['Laravel', ['laravel']], ['Ruby on Rails', ['rails', 'ruby']],
+    ['Spring Boot', ['springboot', 'spring-boot']], ['Java', ['java']], ['NestJS', ['nestjs']], ['Next.js', ['nextjs', 'next']], ['Vue', ['vue', 'nuxt', 'nuxt4']],
+    ['Angular', ['angular']], ['Svelte', ['svelte']], ['Astro', ['astro']], ['Prisma', ['prisma']], ['Supabase', ['supabase']], ['Neon', ['neon']],
+    ['MongoDB', ['mongodb']], ['Redis', ['redis']], ['Firebase', ['firebase']], ['Convex', ['convex']], ['Clerk', ['clerk'], ['connexion']], ['Better Auth', ['better-auth'], ['connexion']],
+    ['Stripe', ['stripe'], ['carte bancaire']], ['Shopify', ['shopify']], ['WordPress', ['wordpress', 'wp', 'woocommerce']], ['Webflow', ['webflow-cli', 'webflow']],
+    ['Figma', ['figma']], ['Azure', ['azure']], ['AWS', ['aws']], ['Google Workspace', ['gws', 'google-slides']], ['Google ADK', ['google-agents-cli', 'adk']],
+    ['Cloudflare', ['cloudflare', 'wrangler', 'workers']], ['Vercel', ['vercel-cli', 'deploy-to-vercel'], ['vercel']], ['Terraform', ['terraform']], ['Kubernetes', ['kubernetes', 'helm']], ['Docker', ['docker']],
+    ['Playwright', ['playwright']], ['GSAP', ['gsap'], ['animation', 'animations']], ['Three.js', ['threejs', 'three.js']], ['Remotion', ['remotion']], ['Unity', ['unity']], ['Godot', ['godot']],
+    ['Solidity', ['solidity', 'web3']], ['Go', ['golang']], ['Rust', ['rust']], ['Python', ['python', 'fastapi']], ['.NET', ['dotnet', 'aspnetcore', 'csharp', 'winui']],
+    ['PHP', ['php']], ['dbt', ['dbt']], ['Airflow', ['airflow']], ['Firecrawl', ['firecrawl']], ['LinkedIn', ['linkedin']], ['Lark', ['lark']], ['Qt', ['qt', 'qt-qml']],
+    ['Electron', ['electron']], ['Tauri', ['tauri']], ['VS Code', ['vscode']], ['Sentry', ['sentry']]
+  ];
+
   /* Ce que l'application sait installer (contrat, règles 3 et 4) : le reste s'installe à la main. */
   var NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
   var SRC_RE = /^[\w.-]+\/[\w.-]+$/;
@@ -402,6 +419,7 @@
     return src.length <= 2000 && /^https:\/\/[^\/\s?#@:]+/i.test(src);
   }
 
+  var NOCAT = ['', '', '', 0, []];
   function db() { return SA.search || { items: [], cats: [], details: {} }; }
 
   var reCache = {};
@@ -499,6 +517,32 @@
     return out;
   }
 
+  /* Mots du projet : scénario (titre, phrase, mots-clés, façons de le dire) et réponses choisies. Sans scénario, « Je ne sais pas »
+     ouvre toutes les options de la question ; avec un scénario, c'est lui qui dit le projet. « Plusieurs » plateformes ne cite pas
+     toutes les technologies : la question suivante ou le scénario le précise. */
+  function projectText(goal, m, answers, scen) {
+    var out = scen ? [scen.t, scen.hint].concat(scen.kw || [], scen.syn || []) : [];
+    Object.keys(m).forEach(function (qid) {
+      if (qid === 'base') return;
+      [].concat(answers[qid] == null ? [] : answers[qid]).forEach(function (v) {
+        (v === 'nsp' ? (scen ? [] : Object.keys(m[qid])) : [v]).forEach(function (o) {
+          if (!m[qid][o] || (o === 'multi' && (scen || (answers.tech && answers.tech !== 'nsp')))) return;
+          out.push(optLabel(goal, qid, o));
+          out = out.concat((m[qid][o].kw || []).map(bare));
+        });
+      });
+    });
+    return out.join(' | ').toLowerCase();
+  }
+  /* Première technologie annoncée par le nom du skill que le projet ne cite pas, sinon ''. */
+  function foreignTech(nm, text) {
+    for (var i = 0; i < TECH.length; i++) {
+      var hit = TECH[i][1].some(function (k) { return re(k).test(nm); });
+      if (hit && !TECH[i][1].concat(TECH[i][2] || []).some(function (k) { return re(k).test(text); })) return TECH[i][0];
+    }
+    return '';
+  }
+
   /* Raison en une phrase quand l'application ne sait pas installer cette entrée, sinon ''. */
   function manual(id) {
     build();
@@ -562,7 +606,8 @@
       return SA.reco.mcp(goal, answers, list || ((SA.pluginCatalog || {}).plugins || []), scen);
     },
 
-    /* → [{ id, it, rel, why: [libellés des réponses reconnues], base: libellé de catégorie ou '', off: [libellés d'options rivales] }] */
+    /* → [{ id, it, rel, why: [libellés des réponses reconnues], base: libellé de catégorie ou '', off: [libellés d'options rivales], weak }]
+       weak : '' quand le skill est pour ce projet ; sinon, en une phrase, pourquoi il n'est qu'une autre piste. Ces pistes viennent après. */
     rank: function (goal, answers, scen) {
       build();
       var m = MAP[goal];
@@ -575,6 +620,9 @@
       ((scen && scen.picks) || []).forEach(function (id) { picks[id] = true; });
       /* Autre réponse du scénario remplacée : un pick qui la contredit redevient un skill comme un autre. */
       var changed = replaced(scen, answers).length > 0;
+      var words = projectText(goal, m, answers, scen);
+      /* Réponse à la première question de l'objectif, celle qui dit le projet : elle vaut le sujet du scénario. */
+      var q1 = Object.keys(m)[1], mainRule = answers[q1] !== 'multi' ? m[q1][answers[q1]] : null;
       d.items.forEach(function (it) {
         var k = d.details[it[0]];
         /* Le conseil ne propose que des skills notés ET contrôlés (fiche complète) : note, description, contrôle, audits.
@@ -597,21 +645,45 @@
         for (var i = 0; i < baseIx.length; i++) {
           if (it[4].indexOf(baseIx[i]) > -1) { rel += 1; base = d.cats[baseIx[i]].label; break; }
         }
+        var nmd = String(it[1]).toLowerCase();
         var pick = !!picks[it[0]], off = pick && !changed ? [] : offOf(goal, m, answers, it);
         if (scen && !(pick && off.length)) {
-          var p = pick ? 5 : points({ kw: scen.kw }, it, name, desc);
+          /* Le sujet se lit dans le nom ou la description, pas dans le nom du dépôt (« googleworkspace/cli »). */
+          var p = pick ? 5 : points({ kw: scen.kw }, NOCAT, nmd, desc);
           if (p) { rel += p; why.unshift(scen.t); }
         }
         if (!rel) return;
-        out.push({ id: it[0], it: it, rel: rel, why: why, base: base, off: off });
+        var weak = '';
+        if (off.length) weak = 'Concerne plutôt : ' + off.join(', ') + '.';
+        else if (!pick || changed) {
+          var other = foreignTech(nmd, words);
+          var onMain = mainRule && points({ kw: mainRule.kw }, NOCAT, nmd, '');
+          if (!why.length) weak = 'Bien noté dans sa catégorie, sans lien direct avec vos réponses.';
+          else if (other) weak = 'Concerne ' + other + ', que votre projet ne cite pas.';
+          else if (scen && why[0] !== scen.t && !onMain) {
+            weak = 'Répond à « ' + why.join(' », « ') + ' », mais pas au sujet « ' + scen.t + ' ».';
+          }
+        }
+        out.push({ id: it[0], it: it, rel: rel, why: why, base: base, off: off, weak: weak });
       });
-      /* Les skills d'une autre option passent après tous les autres.
+      /* Les autres pistes passent après, et les skills d'une autre option tout à la fin.
          Ensuite, une réponse reconnue de plus pèse environ 30 points de note. */
-      out.sort(function (a, b) {
-        return (a.off.length ? 1 : 0) - (b.off.length ? 1 : 0) ||
+      function order(a, b) {
+        return (a.off.length ? 1 : 0) - (b.off.length ? 1 : 0) || (a.weak ? 1 : 0) - (b.weak ? 1 : 0) ||
           (b.rel * 12 + b.it[6]) - (a.rel * 12 + a.it[6]) || b.it[3] - a.it[3];
+      }
+      /* Aucune réponse précise (« Je ne sais pas » partout) : les mieux notés de la catégorie sont le conseil, pas une autre piste. */
+      if (!out.some(function (r) { return !r.weak; })) out.forEach(function (r) { if (!r.why.length && !r.off.length) r.weak = ''; });
+      out.sort(order);
+      /* Même nom, autre dépôt : seul le premier reste, les copies deviennent d'autres pistes. */
+      var first = Object.create(null);
+      out.forEach(function (r) {
+        var nm = String(r.it[1]).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        if (r.weak) return;
+        if (first[nm]) r.weak = 'Même nom que celui de ' + first[nm] + ', déjà proposé plus haut.';
+        else first[nm] = r.it[2];
       });
-      return out;
+      return out.sort(order);
     }
   };
 })();

@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Advice: the skills for your project now come first, in a list of their own. The others follow under « Autres pistes », each with the reason: another technology, another subject, or a copy of a skill already proposed. Nothing in « Autres pistes » is selected in advance. On the 112 scenarios, off-topic proposals among the first ten fall from 35 % to 10 %, and from 6.5 % to 0.9 % among the first three (rated blind by two AI judges, a third one when they disagreed).
+- A shorter list is now possible: only one skill is really made for Electron or Tauri, and the application says so.
+- Scenarios: four skills off the subject and one copy removed from the hand-picked lists, one skill added.
+
 ## [1.3.1] - 2026-12-28
 
 Skill Advisor now tells you when a newer version is out, and its engine no longer has known security flaws.

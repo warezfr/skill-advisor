@@ -86,13 +86,13 @@ for (const [id, fam, t, goal] of TSV) {
 }
 
 /* ======================================================= 2. classement */
-/* Sans scénario : résultat identique à celui d'avant les scénarios (condensats pris sur le code précédent,
-   refaits le 26/12/2026 quand 212 skills disparus de leur dépôt ont quitté le catalogue). */
+/* Sans scénario : mêmes skills, mêmes points et mêmes raisons qu'avant les scénarios (condensats pris le 28/12/2026 sur le code
+   de la 1.3.1, lignes triées par identifiant). Seul l'ordre a changé : les autres pistes (weak) passent après. */
 const BEFORE = {
-  site: '38bade65fe905eae', app: 'dad81235b394be1e', data: '8e8c8b70c67b2751', frontend: 'ddaba2c619f8d7c1', mobile: '265b6c378ccd5354',
-  backend: '8cac5406063a068a', database: '936eed3eccd1d539', ia: '6e5e0289d6b26162', tests: '3f91b5043f6705e6', devops: '01a80ef026c50f48',
-  securite: 'dda75b1a48e6a7f1', marketing: '8b93f7e1694f193e', documents: '77cc63e5a0407ffd', ux: '08f90848df6e9d50',
-  ecommerce: '674c34991882dd67', methode: 'b57fd9dc558aaa70', 'desktop-jeu': 'ae6b79e0aa3dcdeb'
+  site: '5bbc00affb2eb4ef', app: '4b440d51db49fbe4', data: '25536a04fc95507f', frontend: 'a0aadd8f2e1bd86c', mobile: 'a8691027398a4780',
+  backend: '68852f980329fe27', database: '3e926f295eb47c8d', ia: '8a3a129525d1faa3', tests: '2f95eecbd3d8c902', devops: '4997f9bd669080d5',
+  securite: 'aa03686fae0bdf9c', marketing: '5556547fbb7a37f2', documents: '5d342c5c6e8853fb', ux: 'a657da0b69c1dea9', ecommerce: '812882737c377e30',
+  methode: '1930867325bed67f', 'desktop-jeu': '45b9828b4abfafc9'
 };
 for (const g of Object.keys(SA.data.goals)) {
   const qs = SA.data.goals[g].qs;
@@ -101,8 +101,8 @@ for (const g of Object.keys(SA.data.goals)) {
     qs.forEach((x) => { const n = x.opts.length, i = k < 0 ? n - 1 : k % n; a[x.id] = x.multi ? [x.opts[i][0], x.opts[(i + 1) % n][0]] : x.opts[i][0]; });
     return a;
   }).concat([{}]);
-  const sig = (extra) => createHash('sha256').update(JSON.stringify(sets.map((a) => SA.reco.rank(g, a, ...extra).map((r) => [r.id, r.rel, r.why, r.base, r.off])))).digest('hex').slice(0, 16);
-  ok(sig([]) === BEFORE[g], '2: ranking without a scenario changed for ' + g);
+  const sig = (extra) => createHash('sha256').update(JSON.stringify(sets.map((a) => SA.reco.rank(g, a, ...extra).map((r) => [r.id, r.rel, r.why, r.base, r.off]).sort((x, y) => (x[0] < y[0] ? -1 : 1))))).digest('hex').slice(0, 16);
+  ok(sig([]) === BEFORE[g], '2: points or reasons without a scenario changed for ' + g);
   ok(sig([null]) === BEFORE[g] && sig([undefined]) === BEFORE[g], '2: an empty third argument changes nothing for ' + g);
 }
 const listing = [];

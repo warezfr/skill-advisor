@@ -12,6 +12,7 @@
   function shown() { var s = SA.state; s.recoShown = s.recoShown || PAGE; return s.recoShown; }
 
   function whyText(r) {
+    if (r.weak) return r.weak;
     return r.why.length ? 'Correspond à vos réponses : ' + r.why.join(', ') + '.' : 'Bien noté dans la catégorie « ' + r.base + ' ».';
   }
 
@@ -22,10 +23,10 @@
     return why;
   }
 
-  /* Pré-sélection : les trois premiers qui répondent à une réponse précise, sans avertissement élevé, ni liés à une autre option, ni à installer à la main,
+  /* Pré-sélection : les trois premiers qui répondent à une réponse précise, sans avertissement élevé, ni rangés dans les autres pistes, ni à installer à la main,
      une fois par jeu de réponses. De nouvelles réponses retirent d'abord les ajouts automatiques restés tels quels ;
      ensuite, rien n'est ajouté si la sélection n'est pas vide. Une sélection vidée exprès n'est pas remplie de nouveau. */
-  function eligible(r) { return r.why.length > 0 && r.it[7] !== 2 && !(r.off && r.off.length) && !SA.mineRow(r.id) && !SA.reco.manual(r.id); }
+  function eligible(r) { return !r.weak && r.why.length > 0 && r.it[7] !== 2 && !(r.off && r.off.length) && !SA.mineRow(r.id) && !SA.reco.manual(r.id); }
   function ensurePreselect(list) {
     var sc = SA.scen(), st = SA.state, key = st.goal + ':' + (sc ? sc.id + ':' : '') + JSON.stringify(st.answers);
     var kept = sc && !SA.reco.dropped(sc, st.answers) ? sc : null;
@@ -59,8 +60,8 @@
         '<p class="rs-src mono mut">' + SA.esc(it[2]) + (it[5] ? ' · officielle' : '') + '</p>' +
         (man ? '<p class="rs-man-t sub">' + SA.esc(man) + ' <a class="lnk" href="https://skills.sh/' + SA.esc(id) + '" target="_blank" rel="noopener">Ouvrir skills.sh</a></p>' : '') +
         (k && k.d ? '<p class="rs-desc sub" lang="en">' + SA.au(k.d) + '</p>' : '') +
-        '<p class="rs-why"><span class="rs-why-l">Pourquoi pour vous</span>' + why + '</p>' +
-        (r.off && r.off.length ? '<p class="rs-offt sub">Concerne plutôt : ' + SA.esc(r.off.join(', ')) + '. Il passe donc après les autres.</p>' : '') +
+        '<p class="rs-why"><span class="rs-why-l">' + (!r.weak ? 'Pourquoi pour vous' : r.why.length ? 'Point commun' : 'Pourquoi ici') + '</span>' + why + '</p>' +
+        (r.weak && r.why.length ? '<p class="rs-offt sub">' + SA.esc(r.weak) + '</p>' : '') +
         '<div class="rs-meta"><span class="mono"><span class="num">' + SA.short(it[3]) + '</span> <span class="mut">installations</span></span>' + SA.detail.badge(it[7], id) + '</div>' +
       '</div>' +
       '<div class="rs-score">' +
@@ -162,6 +163,15 @@
       }).join('') + '</ul></section>';
   }
 
+  /* Deux listes : les skills pour ce projet, puis les autres pistes, chacune avec la raison de son rang. */
+  function lists(list, n) {
+    var own = list.filter(function (r) { return !r.weak; }).length, a = list.slice(0, Math.min(n, own)), b = list.slice(own, Math.max(n, own));
+    return (a.length ? '<ul class="ledger rs-list">' + a.map(row).join('') + '</ul>' : '') +
+      (b.length ? '<section class="rs-other" aria-labelledby="rs-other-t"><h2 class="h2" id="rs-other-t" data-st>Autres pistes</h2>' +
+        '<p class="sub" data-st>Bien notées, mais plus loin de votre projet. Rien n’y est coché d’office.</p>' +
+        '<ul class="ledger rs-list">' + b.map(row).join('') + '</ul></section>' : '');
+  }
+
   SA.views.resultats = {
     resetAuto: resetAuto,
     whyFor: whyFor,
@@ -178,12 +188,13 @@
       ensurePreselect(list);
       var n = Math.min(list.length, shown());
       var rest = list.length - n;
+      var own = list.filter(function (r) { return !r.weak; }).length;
       return '<p class="eye" data-st>Étape 03 · Recommandations</p>' +
-        SA.h(SA.pl(n, 'skill', 'skills') + ' pour votre projet') +
+        SA.h(own ? SA.pl(own, 'skill', 'skills') + ' pour votre projet' : 'Quelques pistes pour votre projet') +
         scenHead() +
-        '<p class="lede" data-st>' + SA.nb(list.length) + ' skills notés correspondent. Ils sont classés d’après vos réponses, puis par note. Ouvrez un skill pour lire le détail de sa note et de ses contrôles.</p>' +
+        '<p class="lede" data-st>' + (list.length > own ? SA.pl(list.length - own, 'autre piste suit', 'autres pistes suivent') + '. ' : '') + 'Le classement suit vos réponses, puis la note. Ouvrez un skill pour lire le détail de sa note et de ses contrôles.</p>' +
         banner() +
-        '<ul class="ledger rs-list">' + list.slice(0, n).map(row).join('') + '</ul>' +
+        lists(list, n) +
         '<p class="rs-foot" data-st>' +
           (rest > 0 ? '<button type="button" class="btn" id="rs-more">Afficher ' + Math.min(PAGE, rest) + ' de plus</button>' : '') +
           '<button type="button" class="lnk" data-go-route="recherche">Chercher dans toute la base</button></p>' +

@@ -47,6 +47,8 @@ public struct Pick: Decodable, Sendable, Equatable, Identifiable {
     public var base: String?
     /// Options rivales : le skill concerne plutôt un autre choix.
     public var off: [String]?
+    /// Autre piste : pourquoi ce skill passe après ceux du projet. Absent pour un skill du projet.
+    public var weak: String?
 }
 
 public struct Hint: Decodable, Sendable, Equatable, Identifiable {
@@ -57,7 +59,8 @@ public struct Hint: Decodable, Sendable, Equatable, Identifiable {
 }
 
 public struct Advice: Decodable, Sendable, Equatable {
-    public var skills: [Pick], total: Int
+    /// Les skills du projet d'abord (`own` en tout), puis les autres pistes.
+    public var skills: [Pick], total: Int, own: Int
     public var servers: [Hint], plugins: [Hint]
     /// À cocher d'avance : au plus trois, jamais un skill déjà installé ou à avertissement élevé.
     public var preselected: [String]
@@ -185,10 +188,11 @@ public actor Advisor {
         rank: function (a) {
           var sc = scenario(a.scenario), ans = answers(a.goal, a.answers), list = SA.reco.rank(a.goal, ans, sc), dropped = !!sc && !!SA.reco.dropped(sc, ans), kept = sc && !dropped ? sc : null;
           var ok = list.filter(function (r) {
-            return r.why.length > 0 && r.it[7] !== 2 && !(r.off && r.off.length) && a.installed.indexOf(r.id) < 0 && !SA.reco.manual(r.id) && (!kept || kept.picks.indexOf(r.id) > -1);
+            return !r.weak && r.why.length > 0 && r.it[7] !== 2 && a.installed.indexOf(r.id) < 0 && !SA.reco.manual(r.id) && (!kept || kept.picks.indexOf(r.id) > -1);
           });
           return {
-            skills: list.slice(0, a.limit).map(function (r) { return pick(r.it, { why: r.why, base: r.base || null, off: r.off || [] }); }), total: list.length,
+            skills: list.slice(0, a.limit).map(function (r) { return pick(r.it, { why: r.why, base: r.base || null, off: r.off || [], weak: r.weak || null }); }), total: list.length,
+            own: list.filter(function (r) { return !r.weak; }).length,
             servers: hints(SA.reco.mcp(a.goal, ans, null, sc), 4), plugins: hints(SA.reco.plugins(a.goal, ans, null, sc), 3),
             preselected: ok.slice(0, 3).map(function (r) { return r.id; }), dropped: dropped,
             thin: !!kept && kept.picks.filter(function (id) { return !!db().details[id]; }).length < 2

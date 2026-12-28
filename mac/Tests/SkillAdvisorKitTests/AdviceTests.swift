@@ -29,7 +29,7 @@ struct AdviceTests {
         #expect(found.first == "landing-page")
         let s = try #require(b.scenarios.first { $0.id == "landing-page" })
         let r = try await a.advice(goal: s.goal, answers: s.answers, scenario: s.id, installed: [], limit: 12)
-        #expect(r.skills.count == 12 && r.total > 12 && !r.dropped && !r.servers.isEmpty)
+        #expect(r.skills.count == 12 && r.total > 12 && (1..<r.total).contains(r.own) && !r.dropped && !r.servers.isEmpty)
         #expect((1...3).contains(r.preselected.count))
         let first = try #require(r.preselected.first)
         // Déjà installé : plus jamais coché d'avance.

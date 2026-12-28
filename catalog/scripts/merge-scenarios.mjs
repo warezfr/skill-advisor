@@ -76,7 +76,8 @@ const choice = {}, fromScenarios = {};
 for (const sc of scenarios) {
   const r = review[sc.id] || { retirer: [], ajouter: [] };
   const ids = [...new Set([...(cand.scenarios[sc.id] || []).filter((id) => !r.retirer.includes(id)), ...r.ajouter])];
-  choice[sc.id] = ids.filter(green).sort(bestFirst);
+  // horsSujet : écarté des choix de ce scénario seulement (hors sujet, ou copie d'un autre choix) ; ses catégories ne changent pas.
+  choice[sc.id] = ids.filter((id) => green(id) && !(r.horsSujet || []).includes(id)).sort(bestFirst);
   // La catégorie vient des scénarios où le skill reste après relecture, quel que soit le verdict.
   for (const id of ids) if (fiches[id]) (fromScenarios[id] ||= new Set()).add(categoryOf(sc));
 }
