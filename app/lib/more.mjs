@@ -1,4 +1,4 @@
-// Suite de la bibliothèque : les skills trouvés hors de skills.sh (more.json, tools/skill-sources.mjs), ajoutés à la base de recherche,
+// Suite de la bibliothèque : les skills lus dans leur dépôt GitHub (more.json, tools/skill-sources.mjs), ajoutés à la base de recherche,
 // et la recherche à la demande dans deux annuaires publics (SkillsMP, Skills Directory).
 // Ces skills n'ont pas de note : le conseil ne les propose pas. search.more[id] = [description, étoiles, dernier envoi, licence, contrôle, origine].
 import { NAME_RE } from './util.mjs';

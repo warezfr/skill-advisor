@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// Skills hors de skills.sh : construit more.json, la suite de la bibliothèque, depuis des sources ouvertes.
+// Skills lus directement dans leur dépôt GitHub : construit more.json, la suite de la bibliothèque, depuis des sources ouvertes.
+//   - skills.sh : dépôts de son plan de site public (sitemap.xml), le chemin que son robots.txt ouvre aux robots ;
 //   - GitHub : sujets « agent-skills », « claude-skills »…, listes « awesome », dépôts déjà connus de la base et du catalogue des plugins ;
 //   - ClawHub (clawhub.ai/v1/feeds/skills, seul chemin que son robots.txt ouvre aux robots) : skills d'éditeurs vérifiés publiés sur GitHub.
 // Chaque dépôt est lu par git (arbre, puis dossiers des skills seulement), jamais exécuté. Les skills sont trouvés par la fonction
 // de l'installateur lui-même (paquet « skills ») : un skill listé ici est un skill que l'application sait installer.
 // Écartés : copies, dépôts qui recopient les autres, skills internes à un projet, motif à risque (tools/skill-scan.mjs).
 // Ces skills ne sont pas notés : ils se cherchent, le conseil ne les propose pas.
-// Usage : node tools/skill-sources.mjs --out <more.json> [--previous <more.json de la veille, fichier ou adresse>] [--work <dossier>] [--limit <n dépôts>]
+// Usage : node tools/skill-sources.mjs --out <more.json> [--previous <more.json de la veille, fichier ou adresse>] [--work <dossier>] [--limit <n dépôts>] [--budget <n lectures>]
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -23,9 +24,14 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const run = promisify(execFile);
 export const VERSION = 1;
 export const MIN_STARS = 100, MAX_AGE_DAYS = 365, MAX_PER_REPO = 200;
+// Un dépôt listé par skills.sh a déjà des utilisateurs : il lui faut moins d'étoiles.
+export const MIN_STARS_LISTED = 10;
+// Lectures par passage quand la veille est connue. Mesuré le 29/12/2026 : 1 500 passent avec un seul échec ; 2 317 d'affilée en ont donné 1 624.
+export const BUDGET = 1500;
 const TOPICS = ['agent-skills', 'claude-skills', 'claude-code-skills', 'codex-skills', 'skill-md', 'ai-agent-skills', 'cursor-skills', 'agentskills'];
 const LISTS = ['VoltAgent/awesome-agent-skills', 'heilcheng/awesome-agent-skills', 'travisvn/awesome-claude-skills', 'BehiSecc/awesome-claude-skills', 'ComposioHQ/awesome-claude-skills',
   'skillcreatorai/Awesome-Agent-Skills', 'JackyST0/awesome-agent-skills', 'kodustech/awesome-agent-skills', 'gmh5225/awesome-skills', 'hesreallyhim/awesome-claude-code'];
+const SITEMAP = 'https://www.skills.sh/sitemap.xml';
 const CLAWHUB = 'https://clawhub.ai/v1/feeds/skills';
 const REPO_RE = /^[A-Za-z0-9][\w-]*\/[\w-][\w.-]*$/, NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const VERDICTS = ['vert', 'vert-remarques', 'orange'];
@@ -43,6 +49,19 @@ export function reposIn(text) {
   return [...out];
 }
 
+// Adresses d'un plan de site, puis dépôts « auteur/dépôt » qu'elles citent (pages d'un dépôt ou d'un skill de skills.sh).
+export const locsIn = (xml) => [...String(xml).matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map((m) => m[1]);
+export function siteRepos(xml) {
+  const out = new Map();
+  for (const url of locsIn(xml)) {
+    const m = /^https:\/\/(?:www\.)?skills\.sh\/([^/?#]+\/[^/?#]+)(?:\/[^/?#]+)?$/.exec(url);
+    if (m && REPO_RE.test(m[1]) && !SITE_PAGE.test(m[1])) out.set(m[1].toLowerCase(), m[1]);
+  }
+  return [...out.values()];
+}
+// Pages du site lui-même, à deux niveaux comme un dépôt.
+const SITE_PAGE = /^(docs|topic|topics|agent|agents|audits|official|packs|site|trending|hot|about|internal|api)\//i;
+
 // Dépôts GitHub du flux ClawHub.
 export function clawRepos(feed) {
   const out = new Set();
@@ -54,10 +73,24 @@ export function clawRepos(feed) {
 }
 
 // Un dépôt vaut la peine d'être lu : vivant, original, assez connu ou d'un éditeur vérifié.
-export function worth(info, trusted, now) {
+export function worth(info, trusted, now, listed = false) {
   if (!info || info.archived || info.fork || !info.head) return false;
   if ((now - Date.parse(info.pushedAt)) / 864e5 > MAX_AGE_DAYS) return false;
-  return trusted || info.stars >= MIN_STARS;
+  return trusted || info.stars >= (listed ? MIN_STARS_LISTED : MIN_STARS);
+}
+
+// Ce passage : la moitié du budget au moins va aux dépôts jamais lus, les plus suivis d'abord ; le reste, à ceux qui ont changé,
+// dans un ordre tiré chaque jour (day) : sinon les moins suivis ne seraient jamais relus.
+// later : dépôts connus qui attendent le prochain passage, avec ce qu'on savait d'eux. Un dépôt jamais lu et remis à plus tard n'est pas listé.
+export function plan(read, old, budget, day = '') {
+  const byStars = (a, b) => b.stars - a.stars || a.repo.localeCompare(b.repo);
+  const fresh = read.filter((i) => !old.has(i.repo)).sort(byStars), changed = read.filter((i) => old.has(i.repo) && old.get(i.repo).head !== i.head);
+  const draw = new Map(changed.map((i) => [i.repo, hashOf(day + i.repo)]));
+  changed.sort((a, b) => (draw.get(a.repo) < draw.get(b.repo) ? -1 : 1));
+  if (!old.size || fresh.length + changed.length <= budget) return { read, later: new Set(), waiting: 0 };
+  const forFresh = Math.min(fresh.length, Math.max(Math.ceil(budget / 2), budget - changed.length));
+  const out = new Set(fresh.slice(forFresh)), later = new Set(changed.slice(budget - forFresh).map((i) => i.repo));
+  return { read: read.filter((i) => !out.has(i)), later, waiting: out.size };
 }
 
 // Skills d'un dépôt à garder. Un dossier d'agent (« .claude/skills ») sert d'ordinaire au projet lui-même : il ne compte que
@@ -139,8 +172,13 @@ async function candidates(token) {
       await sleep(2100);
     }
   });
+  const listed = new Set();
+  await soft('skills.sh', async () => {
+    const text = async (u) => { const res = await fetch(u, { signal: AbortSignal.timeout(60000), headers: { 'user-agent': 'skill-advisor-catalog' } }); if (!res.ok) throw new Error('HTTP ' + res.status); return res.text(); };
+    for (const u of locsIn(await text(SITEMAP)).filter((x) => /^https:\/\/(www\.)?skills\.sh\/sitemap-(owners|skills)[\w-]*\.xml$/.test(x))) siteRepos(await text(u)).forEach((r) => { listed.add(r.toLowerCase()); add(r, 'skills.sh'); });
+  });
   const owners = new Set(base.items.filter((r) => r[5]).map((r) => r[2].split('/')[0].toLowerCase()));
-  return { list: [...from.values()], counts, base, trusted: (repo) => owners.has(repo.split('/')[0].toLowerCase()) || verified.some((v) => v.toLowerCase() === repo.toLowerCase()) };
+  return { list: [...from.values()], counts, base, listed: (repo) => listed.has(repo.toLowerCase()), trusted: (repo) => owners.has(repo.split('/')[0].toLowerCase()) || verified.some((v) => v.toLowerCase() === repo.toLowerCase()) };
 }
 
 // Étoiles, licence, dernier commit : un seul appel pour 60 dépôts.
@@ -152,7 +190,13 @@ async function facts(repos, token) {
       const [o, n] = r.split('/').map((x) => JSON.stringify(x));
       return 'r' + i + ':repository(owner:' + o + ',name:' + n + '){nameWithOwner stargazerCount isArchived isFork pushedAt licenseInfo{spdxId} defaultBranchRef{target{oid}}}';
     }).join(' ') + '}';
-    const j = await api('https://api.github.com/graphql', token, { query });
+    // GitHub surchargé répond parfois 200 sans données : sans nouvel essai, 60 dépôts disparaîtraient sans un mot.
+    let j = null;
+    for (let i = 0; !(j && j.data); i++) {
+      if (i > 3) throw new Error('GitHub ne donne pas les étoiles des dépôts : ' + JSON.stringify(j && j.errors).slice(0, 200));
+      if (i) await sleep(5000 * i);
+      j = await api('https://api.github.com/graphql', token, { query });
+    }
     lot.forEach((r, i) => {
       const d = j.data && j.data['r' + i], lic = d && d.licenseInfo && d.licenseInfo.spdxId;
       if (d) out.set(r, { repo: d.nameWithOwner, stars: d.stargazerCount, archived: d.isArchived, fork: d.isFork, pushedAt: d.pushedAt.slice(0, 10), license: lic && lic !== 'NOASSERTION' ? lic : null,
@@ -205,11 +249,12 @@ export function pack(read, rows, meta) {
     items: rows.map((r) => [r.name, at.get(r.source), r.description, r.cats, VERDICTS.indexOf(r.verdict), r.hash]) };
 }
 
-// Skills gardés la veille, par dépôt. Autre version du fichier ou du contrôle : rien n'est repris, tout est relu.
+// Skills gardés la veille, par dépôt. Autre forme du fichier : rien n'est repris. Autre version du contrôle : chaque dépôt compte
+// comme changé et sera relu, à raison d'un budget par passage ; d'ici là, ce qu'on savait de lui reste.
 export function before(doc) {
   const out = new Map();
-  if (!doc || doc.kind !== 'more' || doc.version !== VERSION || doc.scan !== SCAN_VERSION) return out;
-  for (const r of doc.repos) out.set(r[0], { head: r[5], rows: [] });
+  if (!doc || doc.kind !== 'more' || doc.version !== VERSION) return out;
+  for (const r of doc.repos) out.set(r[0], { head: doc.scan === SCAN_VERSION ? r[5] : '', rows: [] });
   for (const i of doc.items) out.get(doc.repos[i[1]][0]).rows.push({ name: i[0], description: i[2], verdict: VERDICTS[i[4]], hash: i[5] });
   return out;
 }
@@ -221,10 +266,12 @@ async function main(argv) {
   const now = Date.now(), t0 = now, clock = () => Math.round((Date.now() - t0) / 1000) + ' s';
   // La fonction de découverte n'est pas dans l'interface publique du paquet, dont la version est figée : si elle bouge, un essai le dit.
   const { discoverSkills } = await import(pathToFileURL(path.join(ROOT, 'node_modules', 'skills', 'dist', '_chunks', 'discovery.mjs')));
-  const { list, counts, base, trusted } = await candidates(token);
+  const { list, counts, base, listed, trusted } = await candidates(token);
   console.error('Dépôts candidats : ' + list.length + ' ' + JSON.stringify(counts) + ' (' + clock() + ')');
   const known = await facts(list.map((c) => c.repo), token);
-  let read = [...new Map([...known.values()].map((f) => [f.repo, { ...f, trusted: trusted(f.repo) }])).values()].filter((f) => worth(f, f.trusted, now));
+  // Un dépôt renommé reste listé sous son ancien nom.
+  const onSite = new Set([...known].filter(([asked, f]) => listed(asked) || listed(f.repo)).map(([, f]) => f.repo));
+  let read = [...new Map([...known.values()].map((f) => [f.repo, { ...f, trusted: trusted(f.repo) }])).values()].filter((f) => worth(f, f.trusted, now, onSite.has(f.repo)));
   if (arg('limit')) read = read.slice(0, Number(arg('limit')));
   console.error('Dépôts à lire : ' + read.length + ' (' + clock() + ')');
 
@@ -232,17 +279,20 @@ async function main(argv) {
   fs.mkdirSync(work, { recursive: true });
   const rows = [], failed = [];
   let risky = 0, done = 0, reused = 0;
-  // Même commit que la veille : le dépôt n'est pas relu. Ses copies écartées ne reviennent qu'à la relecture complète (sans --previous).
+  // Même commit que la veille : le dépôt n'est pas relu. Ses copies écartées ne reviennent que s'il change, ou sans --previous.
   let old = new Map();
   if (arg('previous')) {
     try { old = before(/^https:/.test(arg('previous')) ? await getJson(arg('previous')) : JSON.parse(fs.readFileSync(arg('previous'), 'utf8'))); }
     catch (e) { console.error('::warning::Fichier de la veille illisible, tout est relu : ' + e.message); }
   }
+  const todo = plan(read, old, Number(arg('budget')) || BUDGET, new Date(now).toISOString().slice(0, 10));
+  read = todo.read;
+  if (todo.waiting || todo.later.size) console.error('Remis au prochain passage : ' + todo.waiting + ' dépôts nouveaux, ' + todo.later.size + ' dépôts changés (' + clock() + ')');
   await pool(read, 12, async (info, i) => {
     const dir = path.join(work, 'r' + i), was = old.get(info.repo);
     const keep = (list) => list.forEach((r) => rows.push({ ...r, source: info.repo, stars: info.stars, official: info.trusted, cats: catsOf(r.name.replace(/[-_]/g, ' ') + ' ' + r.description) }));
     try {
-      if (was && was.head === info.head) { keep(was.rows); reused++; } else {
+      if (was && (was.head === info.head || todo.later.has(info.repo))) { keep(was.rows); info.head = was.head; reused++; } else {
         const got = await readRepo(info, dir, discoverSkills);
         risky += got.risky;
         keep(got.rows);
@@ -259,7 +309,7 @@ async function main(argv) {
   if (!arg('work')) fs.rmSync(work, { recursive: true, force: true });
 
   const kept = dedupe(rows, new Set(base.items.map((r) => (r[2] + '/' + r[1]).toLowerCase())), new Set(base.items.map((r) => r[2].toLowerCase())));
-  const doc = pack(read, kept, { generatedAt: new Date(now).toISOString(), counts: { candidates: list.length, repos: read.length, reused, found: rows.length, risky, failed: failed.length, items: kept.length } });
+  const doc = pack(read, kept, { generatedAt: new Date(now).toISOString(), counts: { candidates: list.length, repos: read.length, reused, found: rows.length, risky, failed: failed.length, waiting: todo.waiting, items: kept.length } });
   fs.mkdirSync(path.dirname(path.resolve(arg('out') || 'more.json')), { recursive: true });
   fs.writeFileSync(path.resolve(arg('out') || 'more.json'), JSON.stringify(doc) + '\n');
   console.error('écrit : ' + JSON.stringify(doc.counts) + ' (' + clock() + ')');

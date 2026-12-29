@@ -4,17 +4,25 @@ All notable changes to Skill Advisor are listed in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.5.0] - 2026-12-29
+
+The search now covers more than 37,000 skills, and the Mac application updates itself.
 
 ### Added
 
 - Mac application: Skill Advisor now updates itself, after you confirm. “Update to …” says what will happen; the application then downloads the new version from GitHub, checks its published fingerprint, closes, replaces itself and opens again. A failed check replaces nothing, and the old version comes back if macOS refuses to open the new one. Versions up to 1.4.0 still have to be replaced by hand, one last time.
-- Search: about 23,000 more skills, found on GitHub and ClawHub outside skills.sh, read again when their repository changes. Copies are removed, and a skill with a risky pattern is left out. They show the stars of their repository instead of a number of installs. They are not rated, so the advice does not suggest them.
+- Search: more than 32,000 more skills, read in their GitHub repository and read again when it changes. The repositories come from the public site map of skills.sh, GitHub topics and lists, and ClawHub. More are added every day. Copies are removed, and a skill with a risky pattern is left out. They show the stars of their repository instead of a number of installs. They are not rated, so the advice does not suggest them.
 - Search: “Search elsewhere” asks two public directories, SkillsMP and Skills Directory. Only the words of your search are sent, and only when you click.
 
 ### Changed
 
 - Mac application: in Settings, the version card comes first when a new version is available.
+- Search: the base of the day now keeps about 4,300 skills of the skills.sh ranking, instead of about 1,900. The number of skills listed by skills.sh is no longer shown, because it was out of date.
+- Base of the day: a reading in which GitHub refused more than 5 % of the repositories is no longer published. The base of the day before stays.
+
+### Tests
+
+- This version was tested on macOS only. GitHub's automatic checks, which also cover Windows and Ubuntu, could not run.
 
 ## [1.4.0] - 2026-12-28
 
@@ -232,7 +240,10 @@ The first finished version: a local application that works on the real skills of
 - Installation manual with the `skills` command-line tool, replayed on macOS, Debian 12 and Windows 11 (arm64).
 - README in English, French, Spanish and Arabic, with a demonstration animation and a video attached to the release.
 
-[Unreleased]: https://github.com/warezfr/skill-advisor/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/warezfr/skill-advisor/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/warezfr/skill-advisor/compare/v1.4.0...v1.5.0
+[1.4.0]: https://github.com/warezfr/skill-advisor/compare/v1.3.1...v1.4.0
+[1.3.1]: https://github.com/warezfr/skill-advisor/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/warezfr/skill-advisor/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/warezfr/skill-advisor/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/warezfr/skill-advisor/compare/v1.0.0...v1.1.0

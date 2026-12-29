@@ -209,7 +209,7 @@ These rules replace any earlier text they contradict. Review findings are in `do
 ### Catalogue
 
 - `GET /api/search-data` → `{ source: "online"|"bundled", generatedAt, search }` where `search` is the object the page uses as `SA.search` (same shape as `prototype/src/search-data.js`), built from the online catalogue (`<url>/api/catalog` and `<url>/api/catalog?file=index`) when a catalogue address is configured (environment `CATALOG_URL`, or `catalogUrl` in settings.json), cached in `~/.skill-advisor/cache/` for 6 hours; `search: null` with `source: "bundled"` when no address is configured or the download fails. The page then keeps its embedded copy.
-- The interface always shows the catalogue date and source ("Base du 12/11/2026 · copie fournie" or "· en ligne"), and never says "92 899 skills" for the searchable set: it says how many are searchable (1 551) and how many are listed by skills.sh.
+- The interface always shows the catalogue date and source ("Base du 12/11/2026 · copie fournie" or "· en ligne"), and never says "92 899 skills" for the searchable set: it says how many are searchable, and gives no total for skills.sh, whose counter changes too fast.
 
 ### Daily base
 
@@ -330,7 +330,7 @@ Plugin    = { id: name, name, title, on: bool, otherOnly: bool, contents: { titl
 ## Daily catalogues, branch `catalog-data` (16/11/2026)
 
 - `.github/workflows/catalogs.yml` runs every day at 04:17 UTC (and by hand): it rebuilds `mcp.json` and `plugins.json` with `tools/mcp-catalog.mjs` and `tools/plugin-catalog.mjs` (the action's own `GITHUB_TOKEN`, read-only use of GitHub), checks them with `tools/check-catalogs.mjs` (at least 500 MCP servers, 300 of them with GitHub stars, and 300 plugins; otherwise nothing is published), then force-pushes a single commit to the orphan branch `catalog-data` (`mcp.json`, `plugins.json`, `skills.json`, `news.json`, `seen.json`, `mcp-catalog-data.js`, `plugin-catalog-data.js`, `README.md`). The history of `main` does not grow and CI does not run.
-- The application reads `https://raw.githubusercontent.com/warezfr/skill-advisor/catalog-data/<skills|mcp|plugins|news>.json` at most once every 20 hours (`app/lib/catalog-data.mjs`): 20 MB at most, shape checked, kept in `~/.skill-advisor/cache/<name>.json` (0600). On failure: the cache, even old, then the copy in `catalog/`. `SA_CATALOG_DATA=off` turns any online read off (all tests set it); `SA_CATALOG_DATA_URL` changes the address. `GET /api/mcp/catalog` and `GET /api/plugins/catalog` add `source: "online"|"cache"|"bundled"`.
+- The application reads `https://raw.githubusercontent.com/warezfr/skill-advisor/catalog-data/<skills|mcp|plugins|news>.json` at most once every 20 hours (`app/lib/catalog-data.mjs`): 40 MB at most, shape checked, kept in `~/.skill-advisor/cache/<name>.json` (0600). On failure: the cache, even old, then the copy in `catalog/`. `SA_CATALOG_DATA=off` turns any online read off (all tests set it); `SA_CATALOG_DATA_URL` changes the address. `GET /api/mcp/catalog` and `GET /api/plugins/catalog` add `source: "online"|"cache"|"bundled"`.
 
 ## Full configuration backup (16/11/2026)
 

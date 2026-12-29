@@ -968,9 +968,8 @@ window.SA = window.SA || {};
       out.push(cart);
       /* Date et source de la base : le même texte que la vue et le pied du menu (SA.baseLabel). */
       out.push(sec(T('Base de la recherche'), '<dl class="ds-dl">' +
-        row('sr-total', T('Recensés par skills.sh'), '<span class="num">' + SA.nb(sd.total) + '</span>') +
         row('sr-items', T('Dans la recherche'), '<span class="num">' + SA.nb(sd.items.length) + '</span>') +
-        (Object.keys(sd.more || {}).length ? row('sr-more', T('Dont hors de skills.sh'), '<span class="num">' + SA.nb(Object.keys(sd.more).length) + '</span>') : '') +
+        (Object.keys(sd.more || {}).length ? row('sr-more', T('Dont lus sur GitHub'), '<span class="num">' + SA.nb(Object.keys(sd.more).length) + '</span>') : '') +
         row('sr-det', T('Notés et contrôlés'), '<span class="num">' + SA.nb(Object.keys(sd.details).length) + '</span>') +
         '</dl><p class="ds-note">' + SA.esc(SA.baseLabel()) + '</p>'));
       out.push(sec(T('Filtres actifs'), act.length

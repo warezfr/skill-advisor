@@ -306,7 +306,7 @@ struct PickLine: View {
     }
 
     private var line: String {
-        // Hors de skills.sh, le nombre d'installations est inconnu : jamais « 0 installation ».
+        // Hors du classement de skills.sh, le nombre d'installations est inconnu : jamais « 0 installation ».
         var parts = [pick.source] + (pick.outside == nil ? [tr("\(pick.installs.grouped) installations")] : pick.stars.map { [tr("\($0.grouped) étoiles")] } ?? [])
         if reasons {
             if let weak = pick.weak { parts.insert(weak.hasSuffix(".") ? String(weak.dropLast()) : weak, at: 0) } else if let why = pick.why, !why.isEmpty { parts.insert(tr("Répond à : ") + why.joined(separator: ", "), at: 0) } else if let base = pick.base { parts.insert(base, at: 0) }
@@ -358,7 +358,7 @@ struct ReportCard: View {
                 }
                 Text(r.pick.about?.wholeWords ?? tr("Pas de description relevée.")).font(.body(14)).foregroundStyle(Color.ink).wraps()
                 if let score = r.score { ScoreBars(score: score) } else if let from = r.pick.outside {
-                    Small(tr("Trouvé sur \(from), hors de skills.sh : ni nombre d’installations, ni audit publié. Le conseil ne le propose donc pas."))
+                    Small(tr("Trouvé sur \(from), hors du classement de skills.sh : nombre d’installations et audits inconnus ici. Le conseil ne le propose donc pas."))
                     if !r.pick.checked { Small(tr("Pas encore contrôlé. Le contrôle passe à l’installation, avant toute copie dans vos agents.")) }
                 } else { Small(tr("Ce skill n’a pas encore été noté ni contrôlé. Lisez son SKILL.md avant de l’installer.")) }
                 if let v = r.verdict.flatMap(Verdict.init) {

@@ -335,7 +335,7 @@ if (bare) {
   check('recherche/ailleurs', V.recherche);
   const list = V.recherche.render(), sheet = SA.detail.html('acme/tools/zz-new');
   bad('detail/ailleurs', sheet);
-  if (!/1 ont été trouvés ailleurs|1 were found elsewhere/.test(list)) fail('extra skill: the header must say how many come from outside skills.sh');
+  if (!/1 ont été lus dans leur dépôt GitHub|1 were read in their GitHub repository/.test(list)) fail('extra skill: the header must say how many were read on GitHub');
   if (!/zz-new/.test(list) || !/étoiles du dépôt/.test(list)) fail('extra skill: not found by its description, or shown without its stars');
   if (/skills\.sh\/acme\/tools/.test(list + sheet) || !/github\.com\/acme\/tools/.test(sheet)) fail('extra skill: must link to its repository, not to skills.sh');
   if (/0 installations?/.test(list + sheet) || /<b>/.test(sheet.split('zebras')[1].slice(0, 6))) fail('extra skill: shown with 0 installs, or its text is not escaped');

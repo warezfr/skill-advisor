@@ -141,7 +141,7 @@ export function toSearch(cat, idx) {
   const trend = Object.fromEntries((Array.isArray(idx.trending) ? idx.trending : []).map((id, i) => [id, i + 1]));
   const level = (s) => (s.warnings.some((w) => w.level === 'eleve') ? 2 : s.warnings.some((w) => w.level === 'moyen') ? 1 : 0);
   const keep = new Map();
-  for (const s of idx.skills.slice(0, 1500)) keep.set(s.id, s);
+  for (const s of idx.skills.slice(0, 20000)) keep.set(s.id, s);
   for (const s of Object.values(cat.skills)) {
     if (keep.has(s.id)) continue;
     keep.set(s.id, { id: s.id, n: s.name, s: s.source, i: s.installs, c: cat.categories.filter((c) => c.byScore.includes(s.id) || c.byInstalls.includes(s.id)).map((c) => c.id), o: s.official ? 1 : 0, t: s.score.total, w: level(s) });

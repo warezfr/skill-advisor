@@ -11,7 +11,7 @@ import { T } from './lang.mjs';
 export const DATA_URL = 'https://raw.githubusercontent.com/warezfr/skill-advisor/catalog-data/';
 // 20 h, pas 24 : ouverte chaque matin à la même heure, l'application lit bien la base du jour.
 export const DATA_TTL = 20 * 60 * 60 * 1000;
-const MAX_BYTES = 20 * 1024 * 1024;
+export const MAX_BYTES = 40 * 1024 * 1024;
 const num = (v) => v === null || Number.isFinite(v);
 const isSearch = (s) => !!s && typeof s.generatedAt === 'string' && Array.isArray(s.items) && !!s.details && typeof s.details === 'object';
 const isEntry = (e) => !!e && ['skill', 'mcp', 'plugin'].includes(e.k) && ['id', 'name', 'd', 'src', 'at'].every((f) => typeof e[f] === 'string') && num(e.note) && num(e.v) && Array.isArray(e.cats);
