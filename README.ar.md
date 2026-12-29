@@ -4,7 +4,7 @@
 
 **أخبره بهدفك، فتحصل على skills مرتبة لمشروعك ومفحوصة قبل تثبيتها.**
 
-![Version 1.5.0](https://img.shields.io/badge/version-1.5.0-2563eb)
+![Version 1.5.1](https://img.shields.io/badge/version-1.5.1-2563eb)
 ![License: MIT](https://img.shields.io/badge/license-MIT-2563eb)
 ![Node.js 22.20+](https://img.shields.io/badge/node-22.20%2B-16a34a)
 
@@ -299,7 +299,7 @@ node tools/skill-scan.mjs examples/skills
 
 ## الأنظمة المختبرة
 
-**اختُبر الإصدار 1.5.0 على macOS فقط.** لم تتمكن الفحوص الآلية في GitHub من العمل لهذا الإصدار. وآخر إصدار اجتازها كلها، على الأنظمة الثلاثة، هو 1.4.0.
+**اختُبر الإصدار 1.5.1 على macOS فقط.** لم تتمكن الفحوص الآلية في GitHub من العمل لهذا الإصدار. وآخر إصدار اجتازها كلها، على الأنظمة الثلاثة، هو 1.4.0.
 
 ما تغطيه الفحوص الآلية عندما تعمل:
 

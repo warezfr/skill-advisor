@@ -6,12 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-29
+
+A security version: sources that distributed malicious skills are blocked, and the check before installation finds more hidden code.
+
 ### Security
 
 - Base of the day: 285 skills of one repository, named by JFrog in the malicious campaign that hit skills.sh in December 2026, were in the online base of 29 December 2026. 22 of them had a rating and the advice proposed some of them. The repository no longer exists on GitHub. The online base was cleaned the same day. The base bundled with the application never contained it.
 - A list of blocked sources (`catalog/blocked-sources.json`) now holds the repositories and sites published by JFrog. They are neither proposed, nor searchable, nor installable, even when forced. The daily collection refuses to publish a base that contains one.
 - Daily collection: repositories that no longer exist on GitHub are removed. A skill whose repository stars were never read is no longer rated or proposed.
 - Check before installation: code that is decoded and then executed is now found over several lines and through the `vm` module. Two new rules look for marks of a known malicious program, and for an instruction to run a program as soon as the skill is installed. Modules shipped inside a skill (`node_modules`) are reported.
+
+### Tests
+
+- This version was tested on macOS only. GitHub's automatic checks, which also cover Windows and Ubuntu, could not run.
+- The new checks were tried on harmless samples written from JFrog's description, not on the real malicious program. A “no known pattern” result does not mean that a skill is safe.
 
 ## [1.5.0] - 2026-12-29
 
@@ -249,7 +258,8 @@ The first finished version: a local application that works on the real skills of
 - Installation manual with the `skills` command-line tool, replayed on macOS, Debian 12 and Windows 11 (arm64).
 - README in English, French, Spanish and Arabic, with a demonstration animation and a video attached to the release.
 
-[Unreleased]: https://github.com/warezfr/skill-advisor/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/warezfr/skill-advisor/compare/v1.5.1...HEAD
+[1.5.1]: https://github.com/warezfr/skill-advisor/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/warezfr/skill-advisor/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/warezfr/skill-advisor/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/warezfr/skill-advisor/compare/v1.3.0...v1.3.1

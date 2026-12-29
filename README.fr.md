@@ -4,7 +4,7 @@
 
 **Dites ce que vous construisez : il propose des skills notés et les contrôle avant de les installer.**
 
-![Version 1.5.0](https://img.shields.io/badge/version-1.5.0-2563eb)
+![Version 1.5.1](https://img.shields.io/badge/version-1.5.1-2563eb)
 ![Licence : MIT](https://img.shields.io/badge/license-MIT-2563eb)
 ![Node.js 22.20+](https://img.shields.io/badge/node-22.20%2B-16a34a)
 
@@ -260,7 +260,7 @@ Les 13 règles cherchent : les commandes qui téléchargent puis exécutent, le 
 
 ## Systèmes testés
 
-**La version 1.5.0 n'a été testée que sur macOS.** Les contrôles automatiques de GitHub n'ont pas pu tourner pour cette version. La dernière à les avoir tous passés, sur les trois systèmes, est la 1.4.0.
+**La version 1.5.1 n'a été testée que sur macOS.** Les contrôles automatiques de GitHub n'ont pas pu tourner pour cette version. La dernière à les avoir tous passés, sur les trois systèmes, est la 1.4.0.
 
 Ce que couvrent les contrôles automatiques quand ils tournent :
 

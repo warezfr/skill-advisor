@@ -4,7 +4,7 @@
 
 **Diga qué está construyendo: recibe skills ordenadas para su proyecto y verificadas antes de instalarse.**
 
-![Versión 1.5.0](https://img.shields.io/badge/version-1.5.0-2563eb)
+![Versión 1.5.1](https://img.shields.io/badge/version-1.5.1-2563eb)
 ![Licencia: MIT](https://img.shields.io/badge/license-MIT-2563eb)
 ![Node.js 22.20+](https://img.shields.io/badge/node-22.20%2B-16a34a)
 
@@ -259,7 +259,7 @@ Las 13 reglas buscan: comandos que descargan y ejecutan, código oculto, marcas 
 
 ## Sistemas probados
 
-**La versión 1.5.0 solo se probó en macOS.** Las comprobaciones automáticas de GitHub no pudieron ejecutarse para esta versión. La última que las superó todas, en los tres sistemas, es la 1.4.0.
+**La versión 1.5.1 solo se probó en macOS.** Las comprobaciones automáticas de GitHub no pudieron ejecutarse para esta versión. La última que las superó todas, en los tres sistemas, es la 1.4.0.
 
 Lo que cubren las comprobaciones automáticas cuando se ejecutan:
 
