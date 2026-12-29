@@ -2,34 +2,54 @@
 
 # Skill Advisor
 
-**Find, check, install and manage Agent Skills for your AI coding agents.**
-
-**English** · [Français](README.fr.md) · [Español](README.es.md) · [العربية](README.ar.md)
+**Tell it your goal. Get skills ranked for your project, and checked before they install.**
 
 ![Version 1.5.0](https://img.shields.io/badge/version-1.5.0-2563eb)
 ![License: MIT](https://img.shields.io/badge/license-MIT-2563eb)
 ![Node.js 22.20+](https://img.shields.io/badge/node-22.20%2B-16a34a)
-![Tested by CI on macOS, Ubuntu, Windows](https://img.shields.io/badge/tested-macOS%20%C2%B7%20Ubuntu%20%C2%B7%20Windows-64748b)
 
-[![Skill Advisor in 20 seconds](docs/assets/video-youtube.jpg)](https://www.youtube.com/watch?v=hjwuJ8zlqQc)
+**English** · [Français](README.fr.md) · [Español](README.es.md) · [العربية](README.ar.md)
 
-*Click the image to watch the video on YouTube.*
+[Download for Mac](https://github.com/warezfr/skill-advisor/releases/latest) · [Manual](docs/install/INSTALL.md) · [Changelog](CHANGELOG.md)
+
+![The Recommendations screen for a landing page: skills ranked with a score out of 100, the reason for each choice, and a warning on one of them](docs/assets/screenshots/04-recommandations.png)
 
 </div>
 
+- **Advice that starts from your project** — pick a goal, answer a few questions, and get a ranked list with the reason for each skill.
+- **A check before anything is installed** — each skill is downloaded to a temporary folder and scanned with 11 rules. A high-risk pattern puts it on hold.
+- **One place for all your agents** — skills, MCP servers and plugins for Claude Code, Cursor, Codex, Gemini CLI and others, with updates and backups.
+
+On macOS or Linux ([Windows is below](#install-with-one-script)):
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/warezfr/skill-advisor/main/install.sh
+bash install.sh
+```
+
+The application opens in your browser. Click **Advice** and choose a goal.
+
+**You need** [Node.js](https://nodejs.org) 22.20 or later, with npm. The Mac application also needs Apple silicon and macOS 14 or later. It is not notarised by Apple: macOS blocks it the first time, and [you allow it once](#the-mac-application).
+
+*Skill Advisor is an independent project. It is not affiliated with Anthropic, Cursor, OpenAI, Google, skills.sh or ClawHub. It looks for known risky patterns; it does not prove that a skill is safe.*
+
 ---
 
-## What it is
+## Why Skill Advisor
 
-An Agent Skill is a folder with a `SKILL.md` file that teaches an AI agent how to do one job well. The public index skills.sh lists far more of them than anyone can compare by hand. Skill Advisor is a local application: it runs on your machine, in your browser or as a Mac application, and answers three questions.
+An Agent Skill is a folder with a `SKILL.md` file that teaches an AI agent how to do one job well. There are far more of them than anyone can compare by hand, and a search by keyword only helps when you know what to look for.
 
-1. **Which skills fit my project?** You choose one of 17 goals, answer a few questions and get a ranked list.
-2. **Can I trust this skill?** Each skill has a score out of 100. Skill Advisor downloads it and runs a static security check before it writes anything to your disk.
-3. **What is installed on my machine?** One screen shows every skill, in every agent, with updates, warnings and backups.
+Skill Advisor starts one step earlier, from what you are building.
 
-The interface is in English and in French. It follows the language of your browser or of your Mac: French when it is in French, English otherwise. To change it, use the EN / FR button at the bottom of the menu, or Settings in the Mac application.
+- **It gives its reasons.** Each card says why the skill fits your answers. Skills for another technology or another subject go to a separate list, "Other options".
+- **It shows its score.** Popularity counts for 40 points, the reputation of the source for 25, freshness for 15 and security for 20. The score is computed; it is not based on user reviews.
+- **It shows the warnings.** A skill with a warning stays in the list, with the warning on it. You decide.
 
-## Quick start
+You may not need it. If you already know the skill you want, `npx skills add` installs it in one command. And the advice covers only the rated skills, a small part of what the search can find: see [The catalogue](#the-catalogue).
+
+Skill Advisor runs on your machine, in your browser or as a Mac application. The interface is in English and in French. It follows the language of your browser or of your Mac: French when it is in French, English otherwise. To change it, use the EN / FR button at the bottom of the menu, or Settings in the Mac application.
+
+## Installation
 
 ### Install with one script
 
@@ -191,7 +211,7 @@ Skill Advisor knows 78 agents and finds the ones installed on your machine. Choo
 
 ### 9. Search, in light or dark
 
-"Search" looks among 1,674 skills from skills.sh, and many more from GitHub and ClawHub with the base of the day, with filters by project type, installs and warnings. The screen shows the date and the source of the base: "Database of 2026-12-24 · bundled copy" means the copy shipped with the application, used when the base of the day cannot be read. The moon button switches to the dark theme.
+"Search" looks among more than 37,000 skills with the base of the day, or 1,674 with the copy shipped with the application, with filters by project type, installs and warnings. The screen shows the date and the source of the base: "Database of 2026-12-24 · bundled copy" means the copy shipped with the application, used when the base of the day cannot be read. The moon button switches to the dark theme.
 
 | Search | Dark theme |
 |---|---|
@@ -232,15 +252,17 @@ The 11 rules look for: download-and-run commands, hidden code, prompt injection,
 
 ## The catalogue
 
-- 601 rated skills in 16 project types feed the advice. Each has a score, an install count, the stars of its repository and its warnings. A warning never removes a skill from the list: it is shown, and you decide.
+- 601 rated skills in 16 project types feed the advice in the copy shipped with the application, and a few more with the base of the day. Each has a score, an install count, the stars of its repository and its warnings. A warning never removes a skill from the list: it is shown, and you decide.
 - The copy shipped with the application holds 1,674 skills: the most installed ones on skills.sh, plus the ones picked for the scenarios. The base of the day holds about 4,300 of them.
-- With the base of the day, the search also covers more than 32,000 skills read in their GitHub repository, from the public site map of skills.sh, GitHub topics and lists, and ClawHub. More are added every day. It does not cover all of skills.sh. Copies are removed, and a skill with a risky pattern is left out. These skills are not rated, so the advice does not suggest them.
-- The application ships with a copy dated 24 December 2026. When it is online, it reads the base of the day: skills, plugins and MCP servers are collected again every day.
+- With the base of the day, the search also covers more than 32,000 skills read in their GitHub repository, from the public site map of skills.sh, GitHub topics and lists, and ClawHub. More are added over time. It does not cover all of skills.sh. Copies are removed, and a skill with a risky pattern is left out. These skills are not rated, so the advice does not suggest them.
+- The application ships with a copy dated 24 December 2026. When it is online, it reads the latest published base of skills, plugins and MCP servers, called "base of the day". The screen shows its date.
 - Read it here: [catalog/CATALOGUE.md](catalog/CATALOGUE.md) (in French). Raw data: [catalog/catalog.json](catalog/catalog.json).
 
 ## Tested systems
 
-Continuous integration runs on pushes to `main`, on pull requests and on demand.
+**Version 1.5.0 was tested on macOS only.** The automatic checks on GitHub could not run for this version. The last version that passed them all, on the three systems, is 1.4.0.
+
+What the automatic checks cover when they run:
 
 | System | Node.js | What runs |
 |---|---|---|
@@ -285,5 +307,6 @@ Their own dependencies keep their own licences (BlueOak-1.0.0, MIT, ISC). The co
 
 ## Links
 
-- Website: [span.observer](https://span.observer)
+- Article: [Skill Advisor 1.3.0](https://span.observer/en/skill-advisor-1-3-0-release/)
+- Video: [the first version in 20 seconds](https://www.youtube.com/watch?v=hjwuJ8zlqQc) (interface in French)
 - Skills index: [skills.sh](https://skills.sh)
