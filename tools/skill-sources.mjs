@@ -18,6 +18,7 @@ import { promisify } from 'node:util';
 import { bundledSearch } from '../app/lib/catalog.mjs';
 import { getJson } from './daily-base.mjs';
 import { catsOf } from './mcp-catalog.mjs';
+import { isBlocked } from '../app/lib/blocked.mjs';
 import { SCAN_VERSION, scanSkillDir } from './skill-scan.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -74,7 +75,7 @@ export function clawRepos(feed) {
 
 // Un dépôt vaut la peine d'être lu : vivant, original, assez connu ou d'un éditeur vérifié.
 export function worth(info, trusted, now, listed = false) {
-  if (!info || info.archived || info.fork || !info.head) return false;
+  if (!info || isBlocked(info.repo) || info.archived || info.fork || !info.head) return false;
   if ((now - Date.parse(info.pushedAt)) / 864e5 > MAX_AGE_DAYS) return false;
   return trusted || info.stars >= (listed ? MIN_STARS_LISTED : MIN_STARS);
 }
@@ -182,7 +183,8 @@ async function candidates(token) {
 }
 
 // Étoiles, licence, dernier commit : un seul appel pour 60 dépôts.
-async function facts(repos, token) {
+// lost : reçoit les dépôts que GitHub dit introuvables (supprimés ou privés). Une simple panne n'y met rien.
+export async function facts(repos, token, lost = new Set()) {
   const out = new Map(), lots = [];
   for (let i = 0; i < repos.length; i += 60) lots.push(repos.slice(i, i + 60));
   await pool(lots, 4, async (lot) => {
@@ -197,6 +199,7 @@ async function facts(repos, token) {
       if (i) await sleep(5000 * i);
       j = await api('https://api.github.com/graphql', token, { query });
     }
+    for (const e of j.errors || []) if (e.type === 'NOT_FOUND' && e.path && /^r\d+$/.test(e.path[0])) lost.add(lot[Number(e.path[0].slice(1))]);
     lot.forEach((r, i) => {
       const d = j.data && j.data['r' + i], lic = d && d.licenseInfo && d.licenseInfo.spdxId;
       if (d) out.set(r, { repo: d.nameWithOwner, stars: d.stargazerCount, archived: d.isArchived, fork: d.isFork, pushedAt: d.pushedAt.slice(0, 10), license: lic && lic !== 'NOASSERTION' ? lic : null,

@@ -241,7 +241,7 @@ Un skill qui contient un motif à risque n'est appliqué que si vous cochez « A
 
 ## Étape 9 · Chercher dans la base
 
-« Recherche » cherche parmi 1 674 skills de skills.sh dans la copie fournie, et parmi plus de 37 000 skills avec la base du jour, avec des filtres par type de projet, installations et avertissements. La barre de titre montre la date et la source de la base : « Base du 24/12/2026 · copie fournie » désigne la copie livrée avec Skill Advisor. « Ajouter » met un skill dans votre sélection, prêt pour l'étape 5.4.
+« Recherche » cherche parmi 1 674 skills de skills.sh dans la copie fournie, et parmi plus de 36 000 skills avec la base du jour, avec des filtres par type de projet, installations et avertissements. La barre de titre montre la date et la source de la base : « Base du 24/12/2026 · copie fournie » désigne la copie livrée avec Skill Advisor. « Ajouter » met un skill dans votre sélection, prêt pour l'étape 5.4.
 
 ![Recherche](../assets/screenshots/fr/10-recherche.png)
 

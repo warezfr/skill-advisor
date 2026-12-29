@@ -241,7 +241,7 @@ A skill with a risky pattern is applied only when you tick "Apply despite the wa
 
 ## Step 9 · Search the base
 
-"Search" looks among 1,674 skills of skills.sh in the bundled copy, and among more than 37,000 skills with the base of the day, with filters by project type, installs and warnings. The title bar shows the date and the source of the base: "Database of 2026-12-24 · bundled copy" means the copy shipped with Skill Advisor. "Add" puts a skill in your selection, ready for step 5.4.
+"Search" looks among 1,674 skills of skills.sh in the bundled copy, and among more than 36,000 skills with the base of the day, with filters by project type, installs and warnings. The title bar shows the date and the source of the base: "Database of 2026-12-24 · bundled copy" means the copy shipped with Skill Advisor. "Add" puts a skill in your selection, ready for step 5.4.
 
 ![Search](../assets/screenshots/10-recherche.png)
 

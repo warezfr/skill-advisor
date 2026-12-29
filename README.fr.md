@@ -17,7 +17,7 @@
 </div>
 
 - **Un conseil qui part de votre projet** — choisissez un objectif, répondez à quelques questions, et obtenez une liste classée avec la raison de chaque skill.
-- **Un contrôle avant toute installation** — chaque skill est téléchargé dans un dossier temporaire et passé à 11 règles. Un motif à haut risque le met en attente.
+- **Un contrôle avant toute installation** — chaque skill est téléchargé dans un dossier temporaire et passé à 13 règles. Un motif à haut risque le met en attente.
 - **Un seul endroit pour tous vos agents** — skills, serveurs MCP et plugins pour Claude Code, Cursor, Codex, Gemini CLI et d'autres, avec mises à jour et sauvegardes.
 
 Sur macOS ou Linux ([Windows est plus bas](#installer-avec-un-script)) :
@@ -211,7 +211,7 @@ Skill Advisor connaît 78 agents et trouve ceux qui sont installés sur votre ma
 
 ### 9. Recherche, en clair ou en sombre
 
-« Recherche » cherche parmi plus de 37 000 skills avec la base du jour, ou 1 674 avec la copie livrée avec l'application, avec des filtres par type de projet, installations et avertissements. L'écran montre la date et la source de la base : « Base du 24/12/2026 · copie fournie » désigne la copie livrée avec l'application, utilisée quand la base du jour ne peut pas être lue. Le bouton en forme de lune passe au thème sombre.
+« Recherche » cherche parmi plus de 36 000 skills avec la base du jour, ou 1 674 avec la copie livrée avec l'application, avec des filtres par type de projet, installations et avertissements. L'écran montre la date et la source de la base : « Base du 24/12/2026 · copie fournie » désigne la copie livrée avec l'application, utilisée quand la base du jour ne peut pas être lue. Le bouton en forme de lune passe au thème sombre.
 
 | Recherche | Thème sombre |
 |---|---|
@@ -245,7 +245,7 @@ node tools/skill-scan.mjs examples/skills
 | `orange` | À regarder | Au moins un constat de gravité moyenne. |
 | `rouge` | Motif à risque | Un constat grave, ou des fichiers d'identifiants avec un envoi de données vers l'extérieur. |
 
-Les 11 règles cherchent : les commandes qui téléchargent puis exécutent, le code masqué, l'injection de consignes, le texte invisible, les fichiers d'identifiants, l'envoi de données vers l'extérieur, les commandes à privilèges ou destructrices, les adresses suspectes, les scripts qui appellent le réseau, les demandes d'installer des programmes, et les fichiers `.env` ou les clés d'API.
+Les 13 règles cherchent : les commandes qui téléchargent puis exécutent, le code masqué, les marques d'un programme malveillant connu, un programme à lancer dès l'installation du skill, l'injection de consignes, le texte invisible, les fichiers d'identifiants, l'envoi de données vers l'extérieur, les commandes à privilèges ou destructrices, les adresses suspectes, les scripts qui appellent le réseau, les demandes d'installer des programmes, et les fichiers `.env` ou les clés d'API.
 
 > [!WARNING]
 > Un verdict vert veut dire « aucun motif connu trouvé ». Il ne veut pas dire « sans risque ». Lisez un skill avant de lui faire confiance.
@@ -253,7 +253,7 @@ Les 11 règles cherchent : les commandes qui téléchargent puis exécutent, le 
 ## Le catalogue
 
 - 601 skills notés, dans 16 types de projets, nourrissent le conseil dans la copie livrée avec l'application, et quelques-uns de plus avec la base du jour. Chacun a une note, un nombre d'installations, les étoiles de son dépôt et ses avertissements. Un avertissement ne retire jamais un skill de la liste : il est montré, et vous décidez.
-- La copie livrée avec l'application contient 1 674 skills : les plus installés de skills.sh, plus ceux retenus pour les scénarios. La base du jour en contient environ 4 300.
+- La copie livrée avec l'application contient 1 674 skills : les plus installés de skills.sh, plus ceux retenus pour les scénarios. La base du jour en contient environ 4 000.
 - Avec la base du jour, la recherche couvre aussi plus de 32 000 skills lus dans leur dépôt GitHub, à partir du plan de site public de skills.sh, des sujets et listes GitHub, et de ClawHub. D'autres s'ajoutent au fil du temps. Elle ne couvre pas tout skills.sh. Les copies sont retirées, et un skill à motif risqué est écarté. Ces skills ne sont pas notés : le conseil ne les propose pas.
 - L'application est livrée avec une copie datée du 24 décembre 2026. En ligne, elle lit la dernière base publiée de skills, de plugins et de serveurs MCP, appelée « base du jour ». L'écran en montre la date.
 - À lire ici : [catalog/CATALOGUE.md](catalog/CATALOGUE.md). Données brutes : [catalog/catalog.json](catalog/catalog.json).

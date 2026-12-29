@@ -96,6 +96,7 @@ export default {
   'Skill Advisor ne sait pas installer depuis cette source. Installez ce skill à la main.': 'Skill Advisor cannot install from this source. Install this skill by hand.',
   'Skill Advisor ne sait pas installer un skill qui porte ce nom. Installez-le à la main.': 'Skill Advisor cannot install a skill with this name. Install it by hand.',
   'Source introuvable ou privée : {0}. Elle a peut-être été renommée ou retirée.': 'Source not found or private: {0}. It may have been renamed or removed.',
+  'Source bloquée : {0} a distribué des skills malveillants. Rien n’a été téléchargé.': 'Blocked source: {0} has distributed malicious skills. Nothing was downloaded.',
   'Sauvegarde impossible, rien n’a été remplacé. {0}': 'Could not back up, nothing was replaced. {0}',
   'Installation impossible pour {0}. {1}': 'Could not install {0}. {1}',
   'Réessayez.': 'Try again.',
