@@ -4,6 +4,7 @@ import { mkdir, open, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cachedCatalog, freshCatalog } from './catalog-data.mjs';
+import { isBlocked } from './blocked.mjs';
 import { addMore } from './more.mjs';
 import { homeOf, renameRetry } from './util.mjs';
 import { T } from './lang.mjs';
@@ -238,11 +239,12 @@ async function fetchBoth(base, fetchImpl, signal) {
 }
 
 // skills.sh, et donc une base en ligne, liste encore des skills que leur dépôt ne contient plus : leur installation
-// échouerait. Ceux que catalog/scripts/gone.mjs a relevés sont écartés (liste « gone » du catalogue fourni).
+// échouerait. Ceux que catalog/scripts/gone.mjs a relevés sont écartés (liste « gone » du catalogue fourni), comme les sources bloquées.
 let gone = null;
 async function withoutGone(search) {
   gone ||= new Set(await bundled(BUNDLED).then((c) => (Array.isArray(c.gone) ? c.gone : []), () => []));
-  return { ...search, items: search.items.filter((r) => !gone.has(r[0])), details: Object.fromEntries(Object.entries(search.details).filter(([id]) => !gone.has(id))) };
+  const out = (id) => gone.has(id) || isBlocked(id);
+  return { ...search, items: search.items.filter((r) => !out(r[0])), details: Object.fromEntries(Object.entries(search.details).filter(([id]) => !out(id))) };
 }
 
 // Sans adresse réglée : la base du jour (branche catalog-data), sauf si la copie fournie est plus récente ou la forme mauvaise.

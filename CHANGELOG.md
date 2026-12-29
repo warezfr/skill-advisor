@@ -4,6 +4,15 @@ All notable changes to Skill Advisor are listed in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+
+- Base of the day: 285 skills of one repository, named by JFrog in the malicious campaign that hit skills.sh in December 2026, were in the online base of 29 December 2026. 22 of them had a rating and the advice proposed some of them. The repository no longer exists on GitHub. The online base was cleaned the same day. The base bundled with the application never contained it.
+- A list of blocked sources (`catalog/blocked-sources.json`) now holds the repositories and sites published by JFrog. They are neither proposed, nor searchable, nor installable, even when forced. The daily collection refuses to publish a base that contains one.
+- Daily collection: repositories that no longer exist on GitHub are removed. A skill whose repository stars were never read is no longer rated or proposed.
+- Check before installation: code that is decoded and then executed is now found over several lines and through the `vm` module. Two new rules look for marks of a known malicious program, and for an instruction to run a program as soon as the skill is installed. Modules shipped inside a skill (`node_modules`) are reported.
+
 ## [1.5.0] - 2026-12-29
 
 The search now covers more than 37,000 skills, and the Mac application updates itself.

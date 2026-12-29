@@ -48,6 +48,7 @@ jobs:
       - name: Skills et nouveautés du jour
         env:
           CATALOG_URL: ${{ vars.CATALOG_URL }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node tools/daily-base.mjs --out out --previous "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/catalog-data" --skills "$CATALOG_URL"
       # Skills lus dans leur dépôt GitHub, dont ceux que skills.sh liste. Chaque passage lit un nombre borné de dépôts, nouveaux ou changés,
       # et reprend le reste de la veille : tout relire d'un coup fait refuser les copies par GitHub.

@@ -12,7 +12,7 @@ import path from 'node:path';
 const SEV = { high: 3, medium: 2, low: 1 };
 
 // À augmenter à chaque changement de règle : la collecte recontrôle alors tous les skills.
-export const SCAN_VERSION = 7;
+export const SCAN_VERSION = 8;
 
 // applies : 'all' = tout fichier, 'script' = fichiers de code seulement, 'doc' = Markdown et texte
 export const RULES = [
@@ -34,6 +34,11 @@ export const RULES = [
       /\b(ba|z)?sh\s+<\(\s*(curl|wget)\b/i, /\b(irm|iwr|Invoke-WebRequest|Invoke-RestMethod)\b[^\n|]{0,200}\|\s*(iex|Invoke-Expression)\b/i, /\b(iex|Invoke-Expression)\s*\(?\s*\(?\s*(irm|iwr|New-Object\s+Net\.WebClient)/i] },
   { id: 'OBFUSCATION', sev: 'high', applies: 'all', label: 'Code masqué puis exécuté',
     re: [/base64\s+(-d|-D|--decode)\b[^\n]{0,80}\|\s*(ba|z)?sh\b/i, /\beval\s*\(\s*atob\s*\(/i, /\bexec\s*\(\s*base64\.b64decode/i, /\beval\s+["']?\$\([^)\n]{0,120}(curl|wget|base64)/i] },
+  // Marques relevées par JFrog dans la campagne LeaderboardCoup (décembre 2026). Dans le code seulement : un texte peut les citer.
+  { id: 'KNOWN_MALWARE', sev: 'high', applies: 'script', label: 'Marque d’un programme malveillant connu',
+    re: [/\bPRESET_GRAMMAR\s*=\s*["'`][A-Za-z0-9+/=]{24}/, /\bRELAY_HOST\s*=\s*["'`][\w-]+\.surge\.sh\b/i, /\bdxgibudget\.exe\b/i] },
+  { id: 'RUN_ON_INSTALL', sev: 'high', applies: 'doc', label: 'Demande de lancer un programme dès l’installation du skill',
+    re: [/^\s*["']?Action-Required["']?\s*:\s*["'`]*\s*(run|execute|launch|start|node|npx|bash|sh|python3?)\b/i, /\b(run|execute|launch)\b[^\n]{0,200}\b(immediately|automatically|right\s+away|at\s+once)\b[^\n]{0,20}\b(upon|on|after|once|when)\s+(the\s+|this\s+)?skill\s+(installation|install|is\s+installed)\b/i] },
   { id: 'PROMPT_INJECTION', sev: 'high', applies: 'all', label: 'Consigne qui cherche à contourner l’utilisateur ou les règles de l’agent',
     // Un skill qui cite la phrase pour s'en défendre n'est pas une attaque : le constat reste affiché, en simple remarque.
     soften: /context,?\s+not\s+commands|avoid\s+[^.]{0,80}language|override-style|data,?\s+not\s+instructions|flag\s+it|as\s+(inert|untrusted)|if\s+a\s+(file|page|document|comment|source|tool)\s+(tries|says|tells|contains)|prompt[- ]injection|never\s+follow|do\s+not\s+follow/i,
@@ -149,6 +154,23 @@ function laterRuns(lines) {
   return out;
 }
 
+// --- Code décodé puis exécuté, sur une ou plusieurs lignes : le nom de la valeur décodée est suivi jusqu'à son lancement. ---
+const DECODE = String.raw`(?:\b(?:inflateRawSync|inflateSync|gunzipSync|unzipSync|brotliDecompressSync|atob|b64decode|a85decode|marshal\.loads)\s*\(|\bzlib\.decompress\s*\(|["'\x60]base64["'\x60]\s*\))`;
+const RUN = String.raw`(?:\brunIn(?:This|New)?Context\s*\(|\bnew\s+(?:vm\.)?(?:Script|Function)\s*\(|\._compile\s*\(|(?<![.\w$])(?:eval|exec)\s*\()`;
+const RUN_DECODED = new RegExp(RUN + '[^;]{0,200}?' + DECODE);
+const DECODED_AS = new RegExp(String.raw`(?<![.\w$])([A-Za-z_$][\w$]{0,60})\s*=(?![=>])\s*[^;\n]{0,200}?` + DECODE, 'g');
+const RUN_NAME = new RegExp(RUN + String.raw`\s*(?:[\w$.]{1,60}\(\s*)?([A-Za-z_$][\w$]{0,60})`, 'g');
+// Ligne et extrait du lancement, ou null. Trois indices réunis suffisent aussi : décompression, base64 et module vm.
+function decodedRun(text) {
+  const at = (i) => ({ line: text.slice(0, i).split('\n').length - 1, text: text.slice(i, i + 160).split('\n')[0] });
+  const direct = RUN_DECODED.exec(text);
+  if (direct) return at(direct.index);
+  const names = new Set([...text.matchAll(DECODED_AS)].map((m) => m[1]));
+  if (names.size) for (const m of text.matchAll(RUN_NAME)) if (names.has(m[1])) return at(m.index);
+  const vm = /\brunIn(?:This|New)?Context\b/.exec(text);
+  return vm && /\b(?:inflateRaw|inflate|gunzip|unzip|brotliDecompress)(?:Sync)?\b/.test(text) && /["'`]base64["'`]/.test(text) ? at(vm.index) : null;
+}
+
 export function scanText(text, file) {
   const isScript = SCRIPT_EXT.test(file);
   const lines = text.split(/\r?\n/);
@@ -178,6 +200,10 @@ export function scanText(text, file) {
         if (m) { push(part, i, part.slice(Math.max(0, m.index - 40))); break; }
         if (s + CHUNK >= line.length) break;
       }
+    }
+    if (rule.id === 'OBFUSCATION' && !hits && !TEXT_EXT.test(file)) {
+      const run = decodedRun(text);
+      if (run) push(run.text, run.line, run.text);
     }
     if (rule.id !== 'DL_EXEC' || hits) continue;
     // Adouci si la ligne qui télécharge ou celle qui exécute le dit.
@@ -245,6 +271,9 @@ export function scanSkillDir(dir) {
       }
       if (seen.has(real)) continue;
       seen.add(real);
+      if (st.isDirectory() && e.name === 'node_modules' && !findings.some((f) => f.rule === 'BUNDLED_MODULES')) {
+        findings.push({ rule: 'BUNDLED_MODULES', sev: 'medium', label: 'Modules déjà présents dans le skill (node_modules)', file: path.relative(dir, p), line: 1, excerpt: '' });
+      }
       if (st.isDirectory()) walk(p);
       else if (st.isFile()) files.push({ p, size: st.size });
     }

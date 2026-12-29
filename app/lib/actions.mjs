@@ -4,6 +4,7 @@ import { constants } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { cli, mapError, parseOutdated, session } from './worker.mjs';
+import { isBlocked } from './blocked.mjs';
 import { agentMap, listAgents } from './registry.mjs';
 import { backupKind, createBackup, deleteBackup, folderFor, loadMeta, markUpdated, placesOf, skillDirs, skillEntries, writeLockEntry } from './backups.mjs';
 import { checkFile } from './inventory.mjs';
@@ -179,6 +180,8 @@ async function workDir(home, tag) {
 // Résout une source dans l'enfant et pose une copie de chaque skill demandé dans un dossier de travail.
 // Rend { sess, stage, info, staged: [{ name, skill, path } | { name, error }] } ; à fermer avec closeSource.
 async function openSource(home, source, wanted, o = {}) {
+  // Avant toute lecture du réseau. Forcer n'y change rien.
+  if (isBlocked(source)) throw fail('BLOCKED_SOURCE', T('Source bloquée : {0} a distribué des skills malveillants. Rien n’a été téléchargé.', source));
   const sess = session({ home, cwd: o.cwd || home, timeoutMs: o.timeoutMs });
   let stage = null;
   try {

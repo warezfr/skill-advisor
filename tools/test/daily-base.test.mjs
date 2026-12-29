@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { firstNews, getJson, makeNews, mergeSkills, rowsOf, seedSeen } from '../daily-base.mjs';
+import { firstNews, getJson, makeNews, mergeSkills, rowsOf, seedSeen, cleanSkills, githubSources } from '../daily-base.mjs';
+import { checkDaily as checkAll } from '../check-catalogs.mjs';
 import { check, checkDaily } from '../check-catalogs.mjs';
 import { bundledSearch, validSearch } from '../../app/lib/catalog.mjs';
 
@@ -147,4 +148,27 @@ test('lecture en ligne : une panne passagère est réessayée, une absence ou un
   // Une panne qui dure n'est jamais prise pour une absence : la publication s'arrête et les dates sont gardées.
   assert.deepEqual(await run([503], { missing: true }), ['http://exemple.test/x.json : HTTP 503', 3]);
   assert.deepEqual(await run([403]), ['http://exemple.test/x.json : HTTP 403', 1]);
+});
+
+test('base du jour : sources bloquées et dépôts disparus retirés, étoiles jamais lues sans note', () => {
+  const BAD = 'buruviqis88/agent-skills-kit';
+  const row = (id, src) => [id, id.split('/').pop(), src, 10, [], 0, 41, 0, 0], sheet = (st) => ({ st, w: [], v: 'vert' });
+  const s = { generatedAt: '2026-12-29', total: 5, cats: [], items: [row(BAD + '/react', BAD), row('parti/depot/x', 'parti/depot'), row('neuf/depot/y', 'neuf/depot'), row('bon/depot/z', 'bon/depot'), row('site.example/w', 'site.example')],
+    details: { [BAD + '/react']: sheet(null), 'parti/depot/x': sheet(200), 'neuf/depot/y': sheet(null), 'bon/depot/z': sheet(200), 'site.example/w': sheet(null) } };
+  assert.deepEqual(githubSources(s), [BAD, 'parti/depot', 'neuf/depot', 'bon/depot']);
+  const out = cleanSkills(s, new Set(['parti/depot']));
+  assert.deepEqual(out.items.map((r) => [r[0], r[6]]), [['neuf/depot/y', null], ['bon/depot/z', 41], ['site.example/w', 41]]);
+  assert.deepEqual(Object.keys(out.details), ['bon/depot/z', 'site.example/w']);
+  assert.equal(s.items.length, 5, 'la base lue n’est pas modifiée');
+});
+
+test('nouveautés : une source bloquée sort aussi de ce qui a déjà été vu', () => {
+  const id = 'buruviqis88/agent-skills-kit/react';
+  const seen = { kind: 'seen', since: '2026-12-01', ids: { skill: { [id]: ['2026-12-28', ''], 'bon/depot/z': ['', ''] }, mcp: {}, plugin: {} } };
+  assert.deepEqual(Object.keys(makeNews({ today: '2026-12-29', rows: [], seen, news: null }).seen.ids.skill), ['bon/depot/z']);
+});
+
+test('publication refusée si une source bloquée reste', () => {
+  const s = { generatedAt: '2026-12-29', total: 1, cats: [], items: [['buruviqis88/agent-skills-kit/react', 'react', 'buruviqis88/agent-skills-kit', 1, [], 0, null, null, 0]], details: {} };
+  assert.ok(checkAll({ kind: 'skills', search: s }, null, null, { items: [] }, []).some((b) => /source bloquée/.test(b)));
 });

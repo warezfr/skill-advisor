@@ -10,8 +10,10 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isBlocked } from '../app/lib/blocked.mjs';
 import { bundledSearch, catalogBase, readSearchJs, toSearch, validSearch } from '../app/lib/catalog.mjs';
 import { checkDaily } from './check-catalogs.mjs';
+import { facts } from './skill-sources.mjs';
 
 export const NEWS_DAYS = 30;
 // Au-delà, une place de marché est sans doute en panne : aucun départ n'est annoncé.
@@ -46,6 +48,21 @@ export function mergeSkills(base, day, gone) {
   }
   for (const id of dead) { items.delete(id); delete details[id]; }
   return { generatedAt: [base.generatedAt, day.generatedAt].sort().at(-1), total: Math.max(base.total, day.total), cats, items: [...items.values()], details };
+}
+
+// Retire les sources bloquées et les dépôts disparus (lost), et la note d'un skill dont les étoiles du dépôt n'ont jamais été
+// lues : il reste cherchable, le conseil ne le propose pas. skills.sh liste aussi des dépôts créés la veille, aux installations gonflées.
+const REPO_RE = /^[A-Za-z0-9][\w-]*\/[\w-][\w.-]*$/;
+export const githubSources = (search) => [...new Set(search.items.map((r) => r[2]))].filter((s) => REPO_RE.test(s));
+export function cleanSkills(search, lost = new Set()) {
+  const items = [], details = {};
+  for (const r of search.items) {
+    if (isBlocked(r[0]) || isBlocked(r[2]) || lost.has(r[2])) continue;
+    const d = search.details[r[0]], unread = d && d.st == null && REPO_RE.test(r[2]);
+    items.push(unread ? [...r.slice(0, 6), null, ...r.slice(7)] : r);
+    if (d && !unread) details[r[0]] = d;
+  }
+  return { ...search, items, details };
 }
 
 // Une ligne par fiche, même forme pour les trois sortes. v : 0 rien de suspect, 1 à regarder, 2 à risque, null non contrôlé.
@@ -84,7 +101,7 @@ const before = (today, days) => new Date(Date.parse(today) - days * 86400000).to
 
 // Nouveautés du jour (today : AAAA-MM-JJ). Un second passage le même jour rend le même résultat.
 export function makeNews({ today, rows, seen, news, previous = [], goneSkills = [] }) {
-  const ids = Object.fromEntries(KINDS.map((k) => [k, { ...seen.ids[k] }]));
+  const ids = Object.fromEntries(KINDS.map((k) => [k, Object.fromEntries(Object.entries(seen.ids[k]).filter(([id]) => k !== 'skill' || !isBlocked(id)))]));
   const again = news && news.generatedAt === today;
   const updated = again ? { ...news.updated } : { skill: 0, mcp: 0, plugin: 0 };
   const limit = before(today, NEWS_DAYS), entries = [];
@@ -169,7 +186,13 @@ async function main(argv) {
       hashes = Object.fromEntries(Object.values(cat.skills).map((s) => [s.id, s.hash || '']));
     } catch (e) { console.error('::warning::Skills en ligne indisponibles (' + e.message + ') : ' + (day ? 'base de la veille gardée.' : 'copie fournie seule.')); }
   } else console.error('::warning::Adresse du catalogue de skills absente : ' + (day ? 'base de la veille gardée.' : 'copie fournie seule.'));
-  const search = day ? mergeSkills(bundled, day, gone) : mergeSkills(bundled, bundled, gone);
+  const merged = day ? mergeSkills(bundled, day, gone) : mergeSkills(bundled, bundled, gone);
+  // Dépôts supprimés depuis la collecte. Sans jeton ou en cas de panne de GitHub, seules les sources bloquées sont retirées.
+  const lost = new Set(), token = process.env.GITHUB_TOKEN || '';
+  if (token) await facts(githubSources(merged), token, lost).catch((e) => console.error('::warning::Dépôts non vérifiés : ' + e.message));
+  else console.error('::warning::Dépôts non vérifiés : jeton GitHub absent.');
+  for (const r of merged.items) if (lost.has(r[2])) gone.push(r[0]);
+  const search = cleanSkills(merged, lost);
 
   const rows = rowsOf({ search, mcp, plugins, hashes });
   // Amorce : la copie fournie avec l'application est connue ; ses nouveautés gardent leur date, et le meilleur de ce que

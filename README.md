@@ -17,7 +17,7 @@
 </div>
 
 - **Advice that starts from your project** — pick a goal, answer a few questions, and get a ranked list with the reason for each skill.
-- **A check before anything is installed** — each skill is downloaded to a temporary folder and scanned with 11 rules. A high-risk pattern puts it on hold.
+- **A check before anything is installed** — each skill is downloaded to a temporary folder and scanned with 13 rules. A high-risk pattern puts it on hold.
 - **One place for all your agents** — skills, MCP servers and plugins for Claude Code, Cursor, Codex, Gemini CLI and others, with updates and backups.
 
 On macOS or Linux ([Windows is below](#install-with-one-script)):
@@ -211,7 +211,7 @@ Skill Advisor knows 78 agents and finds the ones installed on your machine. Choo
 
 ### 9. Search, in light or dark
 
-"Search" looks among more than 37,000 skills with the base of the day, or 1,674 with the copy shipped with the application, with filters by project type, installs and warnings. The screen shows the date and the source of the base: "Database of 2026-12-24 · bundled copy" means the copy shipped with the application, used when the base of the day cannot be read. The moon button switches to the dark theme.
+"Search" looks among more than 36,000 skills with the base of the day, or 1,674 with the copy shipped with the application, with filters by project type, installs and warnings. The screen shows the date and the source of the base: "Database of 2026-12-24 · bundled copy" means the copy shipped with the application, used when the base of the day cannot be read. The moon button switches to the dark theme.
 
 | Search | Dark theme |
 |---|---|
@@ -245,7 +245,7 @@ node tools/skill-scan.mjs examples/skills
 | `orange` | To look at | At least one medium-severity finding. |
 | `rouge` (red) | Risk pattern | A high-severity finding, or credential files together with data sent outside. |
 
-The 11 rules look for: download-and-run commands, hidden code, prompt injection, invisible text, credential files, data sent outside, privileged or destructive commands, suspicious addresses, scripts that call the network, requests to install programs, and `.env` files or API keys.
+The 13 rules look for: download-and-run commands, hidden code, marks of a known malicious program, a program to run as soon as the skill is installed, prompt injection, invisible text, credential files, data sent outside, privileged or destructive commands, suspicious addresses, scripts that call the network, requests to install programs, and `.env` files or API keys.
 
 > [!WARNING]
 > A green verdict means "no known pattern found". It does not mean "safe". Read a skill before you trust it.
@@ -253,7 +253,7 @@ The 11 rules look for: download-and-run commands, hidden code, prompt injection,
 ## The catalogue
 
 - 601 rated skills in 16 project types feed the advice in the copy shipped with the application, and a few more with the base of the day. Each has a score, an install count, the stars of its repository and its warnings. A warning never removes a skill from the list: it is shown, and you decide.
-- The copy shipped with the application holds 1,674 skills: the most installed ones on skills.sh, plus the ones picked for the scenarios. The base of the day holds about 4,300 of them.
+- The copy shipped with the application holds 1,674 skills: the most installed ones on skills.sh, plus the ones picked for the scenarios. The base of the day holds about 4,000 of them.
 - With the base of the day, the search also covers more than 32,000 skills read in their GitHub repository, from the public site map of skills.sh, GitHub topics and lists, and ClawHub. More are added over time. It does not cover all of skills.sh. Copies are removed, and a skill with a risky pattern is left out. These skills are not rated, so the advice does not suggest them.
 - The application ships with a copy dated 24 December 2026. When it is online, it reads the latest published base of skills, plugins and MCP servers, called "base of the day". The screen shows its date.
 - Read it here: [catalog/CATALOGUE.md](catalog/CATALOGUE.md) (in French). Raw data: [catalog/catalog.json](catalog/catalog.json).

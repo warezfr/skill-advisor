@@ -17,7 +17,7 @@
 </div>
 
 - **Un consejo que parte de su proyecto** — elija un objetivo, responda a unas preguntas y reciba una lista ordenada con el motivo de cada skill.
-- **Una verificación antes de instalar nada** — cada skill se descarga en una carpeta temporal y se analiza con 11 reglas. Un patrón de alto riesgo la deja en espera.
+- **Una verificación antes de instalar nada** — cada skill se descarga en una carpeta temporal y se analiza con 13 reglas. Un patrón de alto riesgo la deja en espera.
 - **Un solo lugar para todos sus agentes** — skills, servidores MCP y plugins para Claude Code, Cursor, Codex, Gemini CLI y otros, con actualizaciones y copias de seguridad.
 
 En macOS o Linux ([Windows está más abajo](#instalar-con-un-script)):
@@ -210,7 +210,7 @@ Skill Advisor conoce 78 agentes y encuentra los que están instalados en su máq
 
 ### 9. Búsqueda, en claro u oscuro
 
-"Search" (Búsqueda) busca entre más de 37 000 skills con la base del día, o 1674 con la copia incluida con la aplicación, con filtros por tipo de proyecto, instalaciones y avisos. La pantalla muestra la fecha y la fuente de la base: "Database of 2026-12-24 · bundled copy" indica la copia incluida con la aplicación, que se usa cuando no se puede leer la base del día. El botón con forma de luna cambia al tema oscuro.
+"Search" (Búsqueda) busca entre más de 36 000 skills con la base del día, o 1674 con la copia incluida con la aplicación, con filtros por tipo de proyecto, instalaciones y avisos. La pantalla muestra la fecha y la fuente de la base: "Database of 2026-12-24 · bundled copy" indica la copia incluida con la aplicación, que se usa cuando no se puede leer la base del día. El botón con forma de luna cambia al tema oscuro.
 
 | Búsqueda | Tema oscuro |
 |---|---|
@@ -244,7 +244,7 @@ node tools/skill-scan.mjs examples/skills
 | `orange` (naranja) | To look at (Para revisar) | Al menos un hallazgo de gravedad media. |
 | `rouge` (rojo) | Risk pattern (Patrón de riesgo) | Un hallazgo grave, o archivos de credenciales junto con un envío de datos al exterior. |
 
-Las 11 reglas buscan: comandos que descargan y ejecutan, código oculto, inyección de instrucciones, texto invisible, archivos de credenciales, envío de datos al exterior, comandos privilegiados o destructivos, direcciones sospechosas, scripts que llaman a la red, peticiones de instalar programas, y archivos `.env` o claves de API.
+Las 13 reglas buscan: comandos que descargan y ejecutan, código oculto, marcas de un programa malicioso conocido, un programa que se debe ejecutar en cuanto se instala la skill, inyección de instrucciones, texto invisible, archivos de credenciales, envío de datos al exterior, comandos privilegiados o destructivos, direcciones sospechosas, scripts que llaman a la red, peticiones de instalar programas, y archivos `.env` o claves de API.
 
 > [!WARNING]
 > Un veredicto verde significa "ningún patrón conocido encontrado". No significa "segura". Lea una skill antes de confiar en ella.
@@ -252,7 +252,7 @@ Las 11 reglas buscan: comandos que descargan y ejecutan, código oculto, inyecci
 ## El catálogo
 
 - 601 skills puntuadas, en 16 tipos de proyecto, alimentan el consejo en la copia incluida con la aplicación, y algunas más con la base del día. Cada una tiene una puntuación, un número de instalaciones, las estrellas de su repositorio y sus avisos. Un aviso nunca quita una skill de la lista: se muestra, y usted decide.
-- La copia incluida con la aplicación contiene 1674 skills: las más instaladas de skills.sh, más las elegidas para los escenarios. La base del día contiene unas 4300.
+- La copia incluida con la aplicación contiene 1674 skills: las más instaladas de skills.sh, más las elegidas para los escenarios. La base del día contiene unas 4000.
 - Con la base del día, la búsqueda cubre además más de 32 000 skills leídas en su repositorio de GitHub, a partir del mapa del sitio público de skills.sh, de los temas y listas de GitHub, y de ClawHub. Con el tiempo se añaden más. No cubre todo skills.sh. Se eliminan las copias y se descarta toda skill con un patrón de riesgo. Estas skills no tienen nota, así que el consejo no las propone.
 - La aplicación incluye una copia del 24 de diciembre de 2026. Con conexión, lee la última base publicada de skills, plugins y servidores MCP, llamada "base del día". La pantalla muestra su fecha.
 - Léalo aquí: [catalog/CATALOGUE.md](catalog/CATALOGUE.md) (en francés). Datos en bruto: [catalog/catalog.json](catalog/catalog.json).

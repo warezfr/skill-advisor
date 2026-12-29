@@ -4,6 +4,7 @@
 // Usage : node tools/check-catalogs.mjs <mcp.json> <plugins.json>
 //         node tools/check-catalogs.mjs --more <more.json> [<more.json de la veille>]
 import fs from 'node:fs';
+import { isBlocked } from '../app/lib/blocked.mjs';
 import { validSearch } from '../app/lib/catalog.mjs';
 import { MAX_BYTES } from '../app/lib/catalog-data.mjs';
 
@@ -37,6 +38,7 @@ export function checkMore(more, last) {
   if (failed > repos * FAILED) bad.push('more.json : ' + failed + ' dépôts illisibles sur ' + repos);
   // L'application refuse un fichier plus gros que sa limite : mieux vaut le voir ici.
   if (JSON.stringify(more).length > MAX_BYTES * 0.9) bad.push('more.json : trop gros pour l’application');
+  if (more.repos.some((r) => isBlocked(r[0]))) bad.push('more.json : source bloquée présente');
   if (more.items.some((r) => !Array.isArray(more.repos[r[1]]) || ![0, 1, 2].includes(r[4]) || typeof r[2] !== 'string')) bad.push('more.json : ligne sans dépôt, sans contrôle ou sans description');
   return bad;
 }
@@ -47,8 +49,9 @@ export function checkDaily(skills, news, seen, bundled, gone) {
   if (!skills || skills.kind !== 'skills' || !validSearch(skills.search)) bad.push('skills.json : forme inattendue');
   else {
     const have = new Set(skills.search.items.map((r) => r[0])), dead = new Set(gone);
-    const lost = bundled.items.filter((r) => !dead.has(r[0]) && !have.has(r[0])).length;
+    const lost = bundled.items.filter((r) => !dead.has(r[0]) && !isBlocked(r[0]) && !have.has(r[0])).length;
     if (lost) bad.push('skills.json : ' + lost + ' skills de la copie fournie manquent');
+    if (skills.search.items.some((r) => isBlocked(r[0]) || isBlocked(r[2]))) bad.push('skills.json : source bloquée présente');
   }
   if (!news || news.kind !== 'news' || !Array.isArray(news.entries) || !Array.isArray(news.gone)) bad.push('news.json : forme inattendue');
   if (!seen || seen.kind !== 'seen' || !['skill', 'mcp', 'plugin'].every((k) => seen.ids && seen.ids[k] && Object.keys(seen.ids[k]).length)) bad.push('seen.json : forme inattendue');

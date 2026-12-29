@@ -27,7 +27,7 @@ npm start [-- <options>]
    - tests always use a throwaway home under the system temp folder, and **assert, before any write, that every agent folder returned by `getSupportedAgents()` is inside that throwaway home**. If not, the test aborts.
 2. Never touch the real `~/.claude`, `~/.agents`, `~/.cursor` or any real agent folder during development or tests.
 3. Skill names: `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`. Agent ids: `^[a-z0-9][a-z0-9-]{0,63}$` (custom agents: `custom-<n>`). Any path built from a name is resolved and must stay inside its parent folder. Exception: disable, enable, remove, restore `force` and « relu » also take the name of a folder already on disk (spaces and accents, NFC or NFD): not empty, no leading dot, no separator, no control or direction character, no reserved Windows name, 255 bytes at most, and present in an agent folder, under `disabled/` or in the backup. Install, import, archives, update, preview, repair and on-demand backup keep the pattern.
-4. Install sources: `owner/repo` (`^[\w.-]+\/[\w.-]+$`, no segment starting with a dot) or `https://` URLs with a host name, 2000 characters at most.
+4. Sources listed in `catalog/blocked-sources.json` are refused before any network access (`BLOCKED_SOURCE`, HTTP 403), for install, update and preview, even with `force`. Install sources: `owner/repo` (`^[\w.-]+\/[\w.-]+$`, no segment starting with a dot) or `https://` URLs with a host name, 2000 characters at most.
 5. No shell: child processes are started with `spawn(process.execPath, [file, ...args])` or `execFile`, arguments as an array, never `shell: true`.
 6. Telemetry off: `telemetry: false` in library calls, `DISABLE_TELEMETRY=1` in child environments.
 

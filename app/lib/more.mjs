@@ -1,6 +1,7 @@
 // Suite de la bibliothèque : les skills lus dans leur dépôt GitHub (more.json, tools/skill-sources.mjs), ajoutés à la base de recherche,
 // et la recherche à la demande dans deux annuaires publics (SkillsMP, Skills Directory).
 // Ces skills n'ont pas de note : le conseil ne les propose pas. search.more[id] = [description, étoiles, dernier envoi, licence, contrôle, origine].
+import { isBlocked } from './blocked.mjs';
 import { NAME_RE } from './util.mjs';
 import { T } from './lang.mjs';
 
@@ -17,7 +18,7 @@ export function addMore(search, more, gone = new Set()) {
   const items = [...search.items], extra = {};
   for (const r of more.items) {
     const repo = Array.isArray(r) && more.repos[r[1]], v = Array.isArray(r) && VERDICTS[r[4]];
-    if (!Array.isArray(repo) || !v || !NAME_RE.test(r[0]) || !REPO_RE.test(repo[0])) continue;
+    if (!Array.isArray(repo) || !v || !NAME_RE.test(r[0]) || !REPO_RE.test(repo[0]) || isBlocked(repo[0])) continue;
     const id = repo[0] + '/' + r[0];
     if (have.has(id.toLowerCase()) || gone.has(id)) continue;
     have.add(id.toLowerCase());
@@ -60,7 +61,7 @@ export async function searchElsewhere(opts = {}) {
   const seen = new Set(), results = [];
   const directories = await Promise.all(DIRECTORIES.map(async (d) => {
     try {
-      const rows = (await ask(d, q, opts)).filter((r) => NAME_RE.test(r.name || '') && REPO_RE.test(r.source || ''));
+      const rows = (await ask(d, q, opts)).filter((r) => NAME_RE.test(r.name || '') && REPO_RE.test(r.source || '') && !isBlocked(r.source));
       return { id: d.id, name: d.name, ok: true, count: rows.length, message: null, rows };
     } catch (e) {
       const slow = e && (e.name === 'TimeoutError' || e.name === 'AbortError');
