@@ -29,7 +29,7 @@ bash install.sh
 
 The application opens in your browser. Click **Advice** and choose a goal.
 
-**You need** [Node.js](https://nodejs.org) 22.20 or later, with npm. The Mac application also needs Apple silicon and macOS 14 or later. It is not notarised by Apple: macOS blocks it the first time, and [you allow it once](#the-mac-application).
+**You need** [Node.js](https://nodejs.org) 22.20 or later, with npm, and at least one coding agent, such as Claude Code or Cursor: without an agent, you can read the advice but not install a skill. The Mac application also needs Apple silicon and macOS 14 or later. It is not notarised by Apple: macOS blocks it the first time, and [you allow it once](#the-mac-application).
 
 *Skill Advisor is an independent project. It is not affiliated with Anthropic, Cursor, OpenAI, Google, skills.sh or ClawHub. It looks for known risky patterns; it does not prove that a skill is safe.*
 
