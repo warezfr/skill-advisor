@@ -356,7 +356,7 @@ const stubGo = (SA) => { SA.go = (n) => { SA.wentTo.push(n); return true; }; SA.
   let h = text(SA.views.recherche.render());
   ok(/Chercher parmi 1 674 skills/.test(h) && !/les 1 674 skills les plus installés/.test(h), '5: the title counts the searchable skills: ' + h.slice(0, 120));
   ok(/les plus installés de skills\.sh, plus ceux retenus par scénario/.test(h), '5: the help sentence says where they come from');
-  ok(!/parmi 92 899/.test(h) && /92 899/.test(h) && /skills\.sh/.test(h), '5: the skills.sh total is given as such');
+  ok(!/92 899/.test(h) && /skills\.sh/.test(h), '5: the skills.sh total, out of date as soon as it is read, is not shown');
   ok(/Base du 24\/12\/2026 · copie fournie/.test(h), '5: date and source of the base (embedded copy)');
   SA.state.search = { q: 'zzzz-aucun', cat: '', min: 0, off: false, warn: 'tous', sort: 'note', shown: 30 };
   const raw = SA.views.recherche.render();

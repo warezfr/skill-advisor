@@ -6,7 +6,7 @@
 
 **English** · [Français](README.fr.md) · [Español](README.es.md) · [العربية](README.ar.md)
 
-![Version 1.4.0](https://img.shields.io/badge/version-1.4.0-2563eb)
+![Version 1.5.0](https://img.shields.io/badge/version-1.5.0-2563eb)
 ![License: MIT](https://img.shields.io/badge/license-MIT-2563eb)
 ![Node.js 22.20+](https://img.shields.io/badge/node-22.20%2B-16a34a)
 ![Tested by CI on macOS, Ubuntu, Windows](https://img.shields.io/badge/tested-macOS%20%C2%B7%20Ubuntu%20%C2%B7%20Windows-64748b)
@@ -21,7 +21,7 @@
 
 ## What it is
 
-An Agent Skill is a folder with a `SKILL.md` file that teaches an AI agent how to do one job well. The public index skills.sh lists 92,899 of them. Skill Advisor is a local application: it runs on your machine, in your browser or as a Mac application, and answers three questions.
+An Agent Skill is a folder with a `SKILL.md` file that teaches an AI agent how to do one job well. The public index skills.sh lists far more of them than anyone can compare by hand. Skill Advisor is a local application: it runs on your machine, in your browser or as a Mac application, and answers three questions.
 
 1. **Which skills fit my project?** You choose one of 17 goals, answer a few questions and get a ranked list.
 2. **Can I trust this skill?** Each skill has a score out of 100. Skill Advisor downloads it and runs a static security check before it writes anything to your disk.
@@ -233,8 +233,8 @@ The 11 rules look for: download-and-run commands, hidden code, prompt injection,
 ## The catalogue
 
 - 601 rated skills in 16 project types feed the advice. Each has a score, an install count, the stars of its repository and its warnings. A warning never removes a skill from the list: it is shown, and you decide.
-- The search covers 1,674 of the 92,899 skills listed by skills.sh: the most installed ones, plus the ones picked for the scenarios.
-- With the base of the day, the search also covers about 23,000 skills found on GitHub and ClawHub, outside skills.sh. Copies are removed, and a skill with a risky pattern is left out. These skills are not rated, so the advice does not suggest them.
+- The copy shipped with the application holds 1,674 skills: the most installed ones on skills.sh, plus the ones picked for the scenarios. The base of the day holds about 4,300 of them.
+- With the base of the day, the search also covers more than 32,000 skills read in their GitHub repository, from the public site map of skills.sh, GitHub topics and lists, and ClawHub. More are added every day. It does not cover all of skills.sh. Copies are removed, and a skill with a risky pattern is left out. These skills are not rated, so the advice does not suggest them.
 - The application ships with a copy dated 24 December 2026. When it is online, it reads the base of the day: skills, plugins and MCP servers are collected again every day.
 - Read it here: [catalog/CATALOGUE.md](catalog/CATALOGUE.md) (in French). Raw data: [catalog/catalog.json](catalog/catalog.json).
 

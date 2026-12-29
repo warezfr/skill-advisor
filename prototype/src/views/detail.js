@@ -189,7 +189,7 @@
       h += ctxSection(f ? f.dl : null, k);
     }
     if (m) {
-      h += '<section class="dt-sec"><h3 class="h2">' + T('Pas encore noté') + '</h3><p class="sub">' + T('Trouvé sur {0}, hors de skills.sh : ni nombre d’installations, ni audit publié. Le conseil ne le propose donc pas.', esc(m.from)) + '</p>' +
+      h += '<section class="dt-sec"><h3 class="h2">' + T('Pas encore noté') + '</h3><p class="sub">' + T('Trouvé sur {0}, hors du classement de skills.sh : nombre d’installations et audits inconnus ici. Le conseil ne le propose donc pas.', esc(m.from)) + '</p>' +
         '<p class="dt-note mut">' + [m.st == null ? '' : T('{0} étoiles sur le dépôt entier', SA.nb(m.st)), m.p ? T('dernier changement le {0}', SA.day(m.p)) : '', m.l ? T('licence {0}', esc(m.l)) : T('licence non précisée')].filter(Boolean).join(' · ') + '</p></section>' +
         '<section class="dt-sec"><h3 class="h2">' + T('Notre contrôle') + '</h3><p class="sub">' + (m.v ? VERD[m.v] : T('Pas encore contrôlé. Le contrôle passe à l’installation, avant toute copie dans vos agents.')) + '</p>' +
         (m.v ? '<p class="mut dt-note">' + T('Lecture du texte des fichiers : le contrôle signale des motifs, pas une intention. « Aucun motif connu » ne veut pas dire « sans risque ».') + '</p>' : '') + '</section>' +

@@ -49,7 +49,8 @@ jobs:
         env:
           CATALOG_URL: ${{ vars.CATALOG_URL }}
         run: node tools/daily-base.mjs --out out --previous "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/catalog-data" --skills "$CATALOG_URL"
-      # Skills hors de skills.sh. Seuls les dépôts qui ont changé sont relus ; tout l'est le dimanche.
+      # Skills lus dans leur dépôt GitHub, dont ceux que skills.sh liste. Chaque passage lit un nombre borné de dépôts, nouveaux ou changés,
+      # et reprend le reste de la veille : tout relire d'un coup fait refuser les copies par GitHub.
       # En panne ou anormalement petit : la version de la veille reste, et le reste de la base sort quand même.
       - name: Suite de la bibliothèque
         timeout-minutes: 75
@@ -58,10 +59,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LAST: https://raw.githubusercontent.com/${{ github.repository }}/catalog-data/more.json
         run: |
-          curl -fsSL "$LAST" -o out/more.json || rm -f out/more.json
-          if [ "$(date -u +%u)" = 7 ] || [ ! -f out/more.json ]; then last=(); else last=(--previous out/more.json); fi
-          node tools/skill-sources.mjs --out .cache/more.json "${last[@]}"
-          node tools/check-catalogs.mjs --more .cache/more.json out/more.json
+          # Sans la veille, on s'arrête : repartir de zéro ferait lire des milliers de dépôts d'un coup.
+          curl -fsSL --retry 4 --create-dirs "$LAST" -o .cache/last.json
+          node tools/skill-sources.mjs --out .cache/more.json --previous .cache/last.json
+          node tools/check-catalogs.mjs --more .cache/more.json .cache/last.json
           mv .cache/more.json out/more.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

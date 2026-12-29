@@ -3150,7 +3150,6 @@ window.SA.en = {
   'Sans avertissement élevé': 'No high warning',
   'Aucun avertissement': 'No warning',
   'Base de la recherche': 'Search database',
-  'Recensés par skills.sh': 'Listed by skills.sh',
   'Dans la recherche': 'In the search',
   'Notés et contrôlés': 'Rated and checked',
   'Filtres actifs': 'Active filters',
@@ -4146,13 +4145,13 @@ window.SA.en = {
   'pas encore noté': 'not rated yet',
   'Ouvrir la page de {0} sur skills.sh': 'Open the page of {0} on skills.sh',
   'skills.sh': 'skills.sh',
-  'Aucun résultat parmi ces {0} skills. Le skill existe peut-être sur skills.sh, qui en recense {1}.': 'No result among these {0} skills. The skill may exist on skills.sh, which lists {1}.',
+  'Aucun résultat parmi ces {0} skills. Le skill existe peut-être sur skills.sh, qui en recense bien plus.': 'No result among these {0} skills. The skill may exist on skills.sh, which lists many more.',
   'Chercher sur skills.sh': 'Search on skills.sh',
   'nom du skill': 'skill name',
   'catégories': 'categories',
   'Chercher parmi {0} skills': 'Search among {0} skills',
-  'Sur {0} skills recensés par skills.sh. {1}.': 'Out of {0} skills listed by skills.sh. {1}.',
-  '{0} viennent de skills.sh, qui en recense {1}. {2} ont été trouvés ailleurs, sur GitHub et ClawHub. {3}.': '{0} come from skills.sh, which lists {1}. {2} were found elsewhere, on GitHub and ClawHub. {3}.',
+  'Les plus installés de skills.sh, et ceux retenus par scénario. {0}.': 'The most installed on skills.sh, and those picked for scenarios. {0}.',
+  '{0} viennent du classement de skills.sh. {1} ont été lus dans leur dépôt GitHub. {2}.': '{0} come from the skills.sh ranking. {1} were read in their GitHub repository. {2}.',
   'Pas de réseau. La recherche continue dans la base déjà chargée.': 'No network. The search continues in the database already loaded.',
   'Nom, source, technologie ou description': 'Name, source, technology or description',
   'Type de projet': 'Project type',
@@ -4160,7 +4159,7 @@ window.SA.en = {
   'Tri': 'Sort',
   'Lecture de la base…': 'Reading the database…',
   'Effacer les filtres': 'Clear the filters',
-  '{0} skills se cherchent ici : les plus installés de skills.sh, ceux retenus par scénario, et {2} trouvés sur GitHub et ClawHub. {1} sont notés, et eux seuls entrent dans le conseil. Installations et audits : skills.sh. Étoiles : GitHub. Un avertissement n’empêche pas l’installation : il est affiché et vous décidez.': '{0} skills can be searched here: the most installed on skills.sh, those picked for scenarios, and {2} found on GitHub and ClawHub. {1} are rated, and only those are used for the advice. Installs and audits: skills.sh. Stars: GitHub. A warning does not block the installation: it is shown, and you decide.',
+  '{0} skills se cherchent ici : les plus installés de skills.sh, ceux retenus par scénario, et {2} lus dans leur dépôt GitHub. {1} sont notés, et eux seuls entrent dans le conseil. Installations et audits : skills.sh. Étoiles : GitHub. Un avertissement n’empêche pas l’installation : il est affiché et vous décidez.': '{0} skills can be searched here: the most installed on skills.sh, those picked for scenarios, and {2} read in their GitHub repository. {1} are rated, and only those are used for the advice. Installs and audits: skills.sh. Stars: GitHub. A warning does not block the installation: it is shown, and you decide.',
   '{0} skills se cherchent ici : les plus installés de skills.sh, plus ceux retenus par scénario. {1} sont notés et contrôlés, et leur description est cherchée aussi. Installations et audits : skills.sh. Étoiles : GitHub. Un avertissement n’empêche pas l’installation : il est affiché et vous décidez.': '{0} skills can be searched here: the most installed on skills.sh, plus those kept for a scenario. {1} are rated and checked, and their description is searched too. Installs and audits: skills.sh. Stars: GitHub. A warning does not block the install: it is shown and you decide.',
   'Chercher ailleurs': 'Search elsewhere',
   'Erreur inattendue.': 'Unexpected error.',
@@ -4173,13 +4172,13 @@ window.SA.en = {
   '{0} n’a pas répondu : {1}.': '{0} did not answer: {1}.',
   'étoiles du dépôt': 'repository stars',
   'Pas encore noté': 'Not rated yet',
-  'Trouvé sur {0}, hors de skills.sh : ni nombre d’installations, ni audit publié. Le conseil ne le propose donc pas.': 'Found on {0}, outside skills.sh: no install count and no published audit. The advice therefore does not suggest it.',
+  'Trouvé sur {0}, hors du classement de skills.sh : nombre d’installations et audits inconnus ici. Le conseil ne le propose donc pas.': 'Found on {0}, outside the skills.sh ranking: install count and audits unknown here. The advice therefore does not suggest it.',
   '{0} étoiles sur le dépôt entier': '{0} stars on the whole repository',
   'dernier changement le {0}': 'last change on {0}',
   'licence non précisée': 'license not stated',
   'Pas encore contrôlé. Le contrôle passe à l’installation, avant toute copie dans vos agents.': 'Not checked yet. The check runs at installation, before anything is copied to your agents.',
   'Voir le dépôt sur GitHub': 'View the repository on GitHub',
-  'Dont hors de skills.sh': 'Of which outside skills.sh',
+  'Dont lus sur GitHub': 'Of which read on GitHub',
   'Cursor': 'Cursor',
   'Windsurf': 'Windsurf',
   'Cline': 'Cline',
@@ -8196,9 +8195,8 @@ window.SA = window.SA || {};
       out.push(cart);
       /* Date et source de la base : le même texte que la vue et le pied du menu (SA.baseLabel). */
       out.push(sec(T('Base de la recherche'), '<dl class="ds-dl">' +
-        row('sr-total', T('Recensés par skills.sh'), '<span class="num">' + SA.nb(sd.total) + '</span>') +
         row('sr-items', T('Dans la recherche'), '<span class="num">' + SA.nb(sd.items.length) + '</span>') +
-        (Object.keys(sd.more || {}).length ? row('sr-more', T('Dont hors de skills.sh'), '<span class="num">' + SA.nb(Object.keys(sd.more).length) + '</span>') : '') +
+        (Object.keys(sd.more || {}).length ? row('sr-more', T('Dont lus sur GitHub'), '<span class="num">' + SA.nb(Object.keys(sd.more).length) + '</span>') : '') +
         row('sr-det', T('Notés et contrôlés'), '<span class="num">' + SA.nb(Object.keys(sd.details).length) + '</span>') +
         '</dl><p class="ds-note">' + SA.esc(SA.baseLabel()) + '</p>'));
       out.push(sec(T('Filtres actifs'), act.length
@@ -9312,7 +9310,7 @@ window.SA = window.SA || {};
       h += ctxSection(f ? f.dl : null, k);
     }
     if (m) {
-      h += '<section class="dt-sec"><h3 class="h2">' + T('Pas encore noté') + '</h3><p class="sub">' + T('Trouvé sur {0}, hors de skills.sh : ni nombre d’installations, ni audit publié. Le conseil ne le propose donc pas.', esc(m.from)) + '</p>' +
+      h += '<section class="dt-sec"><h3 class="h2">' + T('Pas encore noté') + '</h3><p class="sub">' + T('Trouvé sur {0}, hors du classement de skills.sh : nombre d’installations et audits inconnus ici. Le conseil ne le propose donc pas.', esc(m.from)) + '</p>' +
         '<p class="dt-note mut">' + [m.st == null ? '' : T('{0} étoiles sur le dépôt entier', SA.nb(m.st)), m.p ? T('dernier changement le {0}', SA.day(m.p)) : '', m.l ? T('licence {0}', esc(m.l)) : T('licence non précisée')].filter(Boolean).join(' · ') + '</p></section>' +
         '<section class="dt-sec"><h3 class="h2">' + T('Notre contrôle') + '</h3><p class="sub">' + (m.v ? VERD[m.v] : T('Pas encore contrôlé. Le contrôle passe à l’installation, avant toute copie dans vos agents.')) + '</p>' +
         (m.v ? '<p class="mut dt-note">' + T('Lecture du texte des fichiers : le contrôle signale des motifs, pas une intention. « Aucun motif connu » ne veut pas dire « sans risque ».') + '</p>' : '') + '</section>' +
@@ -14405,7 +14403,7 @@ window.SA = window.SA || {};
       status: SA.nb(r.length) + (SA.many(r.length) ? ' ' + T('résultats') : ' ' + T('résultat')) + ' · ' + baseLine().replace(/^Base/, 'base'),
       /* Vide : le skill peut exister hors de cette liste. Le bouton « Effacer les filtres » est déjà dans la barre d'état. */
       html: shown.length ? shown.map(rowHtml).join('')
-        : '<li class="sr-none"><p class="sub">' + T('Aucun résultat parmi ces {0} skills. Le skill existe peut-être sur skills.sh, qui en recense {1}.', SA.nb(db().items.length), SA.nb(db().total)) + '</p>' +
+        : '<li class="sr-none"><p class="sub">' + T('Aucun résultat parmi ces {0} skills. Le skill existe peut-être sur skills.sh, qui en recense bien plus.', SA.nb(db().items.length)) + '</p>' +
           '<p class="empty-a"><a class="btn" href="https://skills.sh/" target="_blank" rel="noopener">' + T('Chercher sur skills.sh') + '</a></p></li>',
       more: r.length > f.shown
     };
@@ -14439,7 +14437,7 @@ window.SA = window.SA || {};
       var f = st(), d = db(), ready = SA.state.dbReady, L = ready ? listing() : null, n = Object.keys(d.more || {}).length;
       return '<p class="eye" data-st>' + T('Recherche') + '</p>' +
         SA.h1(T('Chercher parmi {0} skills', SA.nb(d.items.length))) +
-        '<p class="sr-sub sub" data-st>' + (n ? T('{0} viennent de skills.sh, qui en recense {1}. {2} ont été trouvés ailleurs, sur GitHub et ClawHub. {3}.', SA.nb(d.items.length - n), SA.nb(d.total), SA.nb(n), esc(baseLine())) : T('Sur {0} skills recensés par skills.sh. {1}.', SA.nb(d.total), esc(baseLine()))) + '</p>' +
+        '<p class="sr-sub sub" data-st>' + (n ? T('{0} viennent du classement de skills.sh. {1} ont été lus dans leur dépôt GitHub. {2}.', SA.nb(d.items.length - n), SA.nb(n), esc(baseLine())) : T('Les plus installés de skills.sh, et ceux retenus par scénario. {0}.', esc(baseLine()))) + '</p>' +
         (SA.offline() ? '<div class="note note-warn" role="status" data-st><p class="note-t">' + T('Hors ligne') + '</p><p class="sub">' + T('Pas de réseau. La recherche continue dans la base déjà chargée.') + '</p></div>' : '') +
         '<div class="sr-qbox" data-st><label class="vh" for="sr-q">' + T('Nom, source, technologie ou description') + '</label>' +
           '<input id="sr-q" class="fld sr-q" type="search" placeholder="' + T('Nom, source, technologie ou description') + '" autocomplete="off" spellcheck="false" value="' + esc(f.q) + '">' +
@@ -14456,7 +14454,7 @@ window.SA = window.SA || {};
         '<ul class="ledger sr-list" id="sr-list" data-st>' + (ready ? L.html : skeleton()) + '</ul>' +
         '<p class="sr-morebox"><button type="button" class="btn" id="sr-more"' + (ready && L.more ? '' : ' hidden') + '>' + T('Afficher {0} de plus', PAGE) + '</button></p>' +
         '<section class="sr-else" id="sr-else" aria-live="polite">' + (ready ? elseHtml() : '') + '</section>' +
-        '<p class="sr-foot mut">' + (n ? T('{0} skills se cherchent ici : les plus installés de skills.sh, ceux retenus par scénario, et {2} trouvés sur GitHub et ClawHub. {1} sont notés, et eux seuls entrent dans le conseil. Installations et audits : skills.sh. Étoiles : GitHub. Un avertissement n’empêche pas l’installation : il est affiché et vous décidez.', SA.nb(d.items.length), SA.nb(Object.keys(d.details).length), SA.nb(Object.keys(d.more || {}).length)) : T('{0} skills se cherchent ici : les plus installés de skills.sh, plus ceux retenus par scénario. {1} sont notés et contrôlés, et leur description est cherchée aussi. Installations et audits : skills.sh. Étoiles : GitHub. Un avertissement n’empêche pas l’installation : il est affiché et vous décidez.', SA.nb(d.items.length), SA.nb(Object.keys(d.details).length))) + '</p>';
+        '<p class="sr-foot mut">' + (n ? T('{0} skills se cherchent ici : les plus installés de skills.sh, ceux retenus par scénario, et {2} lus dans leur dépôt GitHub. {1} sont notés, et eux seuls entrent dans le conseil. Installations et audits : skills.sh. Étoiles : GitHub. Un avertissement n’empêche pas l’installation : il est affiché et vous décidez.', SA.nb(d.items.length), SA.nb(Object.keys(d.details).length), SA.nb(Object.keys(d.more || {}).length)) : T('{0} skills se cherchent ici : les plus installés de skills.sh, plus ceux retenus par scénario. {1} sont notés et contrôlés, et leur description est cherchée aussi. Installations et audits : skills.sh. Étoiles : GitHub. Un avertissement n’empêche pas l’installation : il est affiché et vous décidez.', SA.nb(d.items.length), SA.nb(Object.keys(d.details).length))) + '</p>';
     },
 
     mount: function (root) {

@@ -14,7 +14,7 @@ struct SearchView: View {
 
     var body: some View {
         @Bindable var plan = model.planner
-        Page(title: tr("Recherche"), detail: model.book.map { $0.outside == 0 ? tr("\($0.searchable.grouped) skills cherchables, \($0.rated.grouped) notés et contrôlés") : tr("\($0.searchable.grouped) skills cherchables, dont \($0.outside.grouped) trouvés hors de skills.sh, \($0.rated.grouped) notés et contrôlés") } ?? tr("Chargement de la base…")) {} content: {
+        Page(title: tr("Recherche"), detail: model.book.map { $0.outside == 0 ? tr("\($0.searchable.grouped) skills cherchables, \($0.rated.grouped) notés et contrôlés") : tr("\($0.searchable.grouped) skills cherchables, dont \($0.outside.grouped) lus sur GitHub, \($0.rated.grouped) notés et contrôlés") } ?? tr("Chargement de la base…")) {} content: {
             HStack(spacing: 8) {
                 SearchField(prompt: tr("Nom, auteur ou sujet"), text: $plan.search.text, fill: .soft).frame(minWidth: 200)
                 menu(plan.search.category.isEmpty ? tr("Toutes les catégories") : model.book?.categories.first { $0.id == plan.search.category }?.label ?? "") {

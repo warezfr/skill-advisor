@@ -25,7 +25,7 @@ export async function baseStatus(opts = {}) {
   const home = homeOf(opts);
   const [settings, copies, more, ...cached] = await Promise.all([readSettings({ home }), bundled(), cachedCatalog('more', { home }), ...['skills', 'plugins', 'mcp'].map((n) => cachedCatalog(n, { home }))]);
   const catalogs = ['skills', 'plugins', 'mcp'].map((n, i) => (cached[i] ? line(n, cached[i].value, 'online') : line(n, copies[n], 'bundled')));
-  // Skills hors de skills.sh : cherchables, non notés.
+  // Skills hors du classement de skills.sh : cherchables, non notés.
   if (more) catalogs[0].count += more.value.items.length;
   const at = cached.filter(Boolean).map((c) => c.at);
   return { daily: settings.daily !== false, news: settings.news || 'mine', checkedAt: at.length ? new Date(Math.max(...at)).toISOString() : null, catalogs };

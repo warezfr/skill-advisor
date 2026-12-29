@@ -5,6 +5,7 @@
 //         node tools/check-catalogs.mjs --more <more.json> [<more.json de la veille>]
 import fs from 'node:fs';
 import { validSearch } from '../app/lib/catalog.mjs';
+import { MAX_BYTES } from '../app/lib/catalog-data.mjs';
 
 export const MIN = { mcpServers: 500, mcpWithStars: 300, plugins: 300, more: 1000 };
 
@@ -25,12 +26,17 @@ export function check(mcp, plugins) {
 
 // Suite de la bibliothèque (tools/skill-sources.mjs) : chaque ligne renvoie à un dépôt lu et porte un contrôle sans motif à risque.
 // Une source en panne se voit au nombre : nettement moins de skills que la veille, le fichier est refusé.
-export const KEPT = 0.7;
+// Des dépôts refusés par GitHub se voient au compte des illisibles, même sans la veille ou lors d'une relecture complète.
+export const KEPT = 0.7, FAILED = 0.05;
 export function checkMore(more, last) {
   if (!more || more.kind !== 'more' || !Array.isArray(more.repos) || !Array.isArray(more.items)) return ['more.json : forme inattendue'];
   const bad = [];
   if (more.items.length < MIN.more) bad.push('more.json : ' + more.items.length + ' skills, moins de ' + MIN.more);
   if (last && Array.isArray(last.items) && more.items.length < last.items.length * KEPT) bad.push('more.json : ' + more.items.length + ' skills, contre ' + last.items.length + ' la veille');
+  const { failed = 0, repos = 0 } = more.counts || {};
+  if (failed > repos * FAILED) bad.push('more.json : ' + failed + ' dépôts illisibles sur ' + repos);
+  // L'application refuse un fichier plus gros que sa limite : mieux vaut le voir ici.
+  if (JSON.stringify(more).length > MAX_BYTES * 0.9) bad.push('more.json : trop gros pour l’application');
   if (more.items.some((r) => !Array.isArray(more.repos[r[1]]) || ![0, 1, 2].includes(r[4]) || typeof r[2] !== 'string')) bad.push('more.json : ligne sans dépôt, sans contrôle ou sans description');
   return bad;
 }
