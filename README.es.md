@@ -2,34 +2,54 @@
 
 # Skill Advisor
 
-**Encuentre, verifique, instale y gestione Agent Skills para sus agentes de programación con IA.**
-
-[English](README.md) · [Français](README.fr.md) · **Español** · [العربية](README.ar.md)
+**Diga qué está construyendo: recibe skills ordenadas para su proyecto y verificadas antes de instalarse.**
 
 ![Versión 1.5.0](https://img.shields.io/badge/version-1.5.0-2563eb)
 ![Licencia: MIT](https://img.shields.io/badge/license-MIT-2563eb)
 ![Node.js 22.20+](https://img.shields.io/badge/node-22.20%2B-16a34a)
-![Probado por la integración continua en macOS, Ubuntu, Windows](https://img.shields.io/badge/tested-macOS%20%C2%B7%20Ubuntu%20%C2%B7%20Windows-64748b)
 
-[![Skill Advisor en 20 segundos](docs/assets/video-youtube.jpg)](https://www.youtube.com/watch?v=hjwuJ8zlqQc)
+[English](README.md) · [Français](README.fr.md) · **Español** · [العربية](README.ar.md)
 
-*Haga clic en la imagen para ver el vídeo en YouTube.*
+[Descargar para Mac](https://github.com/warezfr/skill-advisor/releases/latest) · [Manual](docs/install/INSTALL.es.md) · [Novedades (en inglés)](CHANGELOG.md)
+
+![La pantalla Recommendations (Recomendaciones) para una landing page: skills ordenadas con una puntuación sobre 100, el motivo de cada elección y un aviso en una de ellas](docs/assets/screenshots/04-recommandations.png)
 
 </div>
 
+- **Un consejo que parte de su proyecto** — elija un objetivo, responda a unas preguntas y reciba una lista ordenada con el motivo de cada skill.
+- **Una verificación antes de instalar nada** — cada skill se descarga en una carpeta temporal y se analiza con 11 reglas. Un patrón de alto riesgo la deja en espera.
+- **Un solo lugar para todos sus agentes** — skills, servidores MCP y plugins para Claude Code, Cursor, Codex, Gemini CLI y otros, con actualizaciones y copias de seguridad.
+
+En macOS o Linux ([Windows está más abajo](#instalar-con-un-script)):
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/warezfr/skill-advisor/main/install.sh
+bash install.sh
+```
+
+La aplicación se abre en su navegador. Haga clic en **Advice** (Consejo) y elija un objetivo.
+
+**Necesita** [Node.js](https://nodejs.org) 22.20 o posterior, con npm. La aplicación para Mac requiere además un chip de Apple y macOS 14 o posterior. No está notarizada por Apple: macOS la bloquea la primera vez, y [usted la autoriza una vez](#la-aplicación-para-mac).
+
+*Skill Advisor es un proyecto independiente. No está afiliado a Anthropic, Cursor, OpenAI, Google, skills.sh ni ClawHub. Busca patrones de riesgo conocidos; no demuestra que una skill sea segura.*
+
 ---
 
-## Qué es
+## Por qué Skill Advisor
 
-Una Agent Skill es una carpeta con un archivo `SKILL.md` que enseña a un agente de IA a hacer bien una tarea concreta. El índice público skills.sh enumera muchas más de las que se pueden comparar a mano. Skill Advisor es una aplicación local: funciona en su máquina, en su navegador o como aplicación para Mac, y responde a tres preguntas.
+Una Agent Skill es una carpeta con un archivo `SKILL.md` que enseña a un agente de IA a hacer bien una tarea concreta. Hay muchas más de las que se pueden comparar a mano, y una búsqueda por palabra clave solo ayuda cuando ya se sabe qué buscar.
 
-1. **¿Qué skills encajan con mi proyecto?** Usted elige uno de los 17 objetivos, responde a unas preguntas y recibe una lista ordenada.
-2. **¿Puedo confiar en esta skill?** Cada skill tiene una puntuación sobre 100. Skill Advisor la descarga y ejecuta una verificación de seguridad estática antes de escribir nada en su disco.
-3. **¿Qué hay instalado en mi máquina?** Una sola pantalla muestra todas las skills, en todos los agentes, con actualizaciones, avisos y copias de seguridad.
+Skill Advisor empieza un paso antes: por lo que usted está construyendo.
 
-La interfaz está en inglés y en francés. Sigue el idioma de su navegador o de su Mac: en francés si está en francés, en inglés en los demás casos. Para cambiarlo, use el botón EN / FR al final del menú, o los ajustes de la aplicación para Mac. Esta guía da el nombre en inglés de cada pantalla y su significado en español.
+- **Da sus motivos.** Cada tarjeta dice por qué la skill encaja con sus respuestas. Las skills de otra tecnología o de otro tema van a una lista aparte, "Other options" (Otras opciones).
+- **Muestra su puntuación.** La popularidad cuenta 40 puntos, la reputación de la fuente 25, la actualidad 15 y la seguridad 20. La puntuación se calcula; no se basa en opiniones de usuarios.
+- **Muestra los avisos.** Una skill con un aviso sigue en la lista, con el aviso a la vista. Usted decide.
 
-## Inicio rápido
+Quizá no la necesite. Si ya sabe qué skill quiere, `npx skills add` la instala con un solo comando. Además, el consejo solo abarca las skills puntuadas, una pequeña parte de lo que la búsqueda puede encontrar: vea [El catálogo](#el-catálogo).
+
+Skill Advisor funciona en su máquina, en su navegador o como aplicación para Mac. La interfaz está en inglés y en francés. Sigue el idioma de su navegador o de su Mac: en francés si está en francés, en inglés en los demás casos. Para cambiarlo, use el botón EN / FR al final del menú, o los ajustes de la aplicación para Mac. Esta guía da el nombre en inglés de cada pantalla y su significado en español.
+
+## Instalación
 
 ### Instalar con un script
 
@@ -190,7 +210,7 @@ Skill Advisor conoce 78 agentes y encuentra los que están instalados en su máq
 
 ### 9. Búsqueda, en claro u oscuro
 
-"Search" (Búsqueda) busca entre 1674 skills de skills.sh, y muchas más de GitHub y ClawHub con la base del día, con filtros por tipo de proyecto, instalaciones y avisos. La pantalla muestra la fecha y la fuente de la base: "Database of 2026-12-24 · bundled copy" indica la copia incluida con la aplicación, que se usa cuando no se puede leer la base del día. El botón con forma de luna cambia al tema oscuro.
+"Search" (Búsqueda) busca entre más de 37 000 skills con la base del día, o 1674 con la copia incluida con la aplicación, con filtros por tipo de proyecto, instalaciones y avisos. La pantalla muestra la fecha y la fuente de la base: "Database of 2026-12-24 · bundled copy" indica la copia incluida con la aplicación, que se usa cuando no se puede leer la base del día. El botón con forma de luna cambia al tema oscuro.
 
 | Búsqueda | Tema oscuro |
 |---|---|
@@ -231,15 +251,17 @@ Las 11 reglas buscan: comandos que descargan y ejecutan, código oculto, inyecci
 
 ## El catálogo
 
-- 601 skills puntuadas, en 16 tipos de proyecto, alimentan el consejo. Cada una tiene una puntuación, un número de instalaciones, las estrellas de su repositorio y sus avisos. Un aviso nunca quita una skill de la lista: se muestra, y usted decide.
+- 601 skills puntuadas, en 16 tipos de proyecto, alimentan el consejo en la copia incluida con la aplicación, y algunas más con la base del día. Cada una tiene una puntuación, un número de instalaciones, las estrellas de su repositorio y sus avisos. Un aviso nunca quita una skill de la lista: se muestra, y usted decide.
 - La copia incluida con la aplicación contiene 1674 skills: las más instaladas de skills.sh, más las elegidas para los escenarios. La base del día contiene unas 4300.
-- Con la base del día, la búsqueda cubre además más de 32 000 skills leídas en su repositorio de GitHub, a partir del mapa del sitio público de skills.sh, de los temas y listas de GitHub, y de ClawHub. Cada día se añaden más. No cubre todo skills.sh. Se eliminan las copias y se descarta toda skill con un patrón de riesgo. Estas skills no tienen nota, así que el consejo no las propone.
-- La aplicación incluye una copia del 24 de diciembre de 2026. Con conexión, lee la base del día: las skills, los plugins y los servidores MCP se recogen de nuevo cada día.
+- Con la base del día, la búsqueda cubre además más de 32 000 skills leídas en su repositorio de GitHub, a partir del mapa del sitio público de skills.sh, de los temas y listas de GitHub, y de ClawHub. Con el tiempo se añaden más. No cubre todo skills.sh. Se eliminan las copias y se descarta toda skill con un patrón de riesgo. Estas skills no tienen nota, así que el consejo no las propone.
+- La aplicación incluye una copia del 24 de diciembre de 2026. Con conexión, lee la última base publicada de skills, plugins y servidores MCP, llamada "base del día". La pantalla muestra su fecha.
 - Léalo aquí: [catalog/CATALOGUE.md](catalog/CATALOGUE.md) (en francés). Datos en bruto: [catalog/catalog.json](catalog/catalog.json).
 
 ## Sistemas probados
 
-La integración continua se ejecuta en cada envío a `main`, en cada solicitud de fusión y bajo demanda.
+**La versión 1.5.0 solo se probó en macOS.** Las comprobaciones automáticas de GitHub no pudieron ejecutarse para esta versión. La última que las superó todas, en los tres sistemas, es la 1.4.0.
+
+Lo que cubren las comprobaciones automáticas cuando se ejecutan:
 
 | Sistema | Node.js | Qué se ejecuta |
 |---|---|---|
@@ -284,5 +306,6 @@ Sus propias dependencias conservan sus licencias (BlueOak-1.0.0, MIT, ISC). El c
 
 ## Enlaces
 
-- Sitio web: [span.observer](https://span.observer)
+- Artículo: [Skill Advisor 1.3.0](https://span.observer/es/skill-advisor-1-3-0-novedades/)
+- Vídeo: [la primera versión en 20 segundos](https://www.youtube.com/watch?v=hjwuJ8zlqQc) (interfaz en francés)
 - Índice de skills: [skills.sh](https://skills.sh)
