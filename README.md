@@ -4,7 +4,7 @@
 
 **Tell it your goal. Get skills ranked for your project, and checked before they install.**
 
-![Version 1.5.0](https://img.shields.io/badge/version-1.5.0-2563eb)
+![Version 1.5.1](https://img.shields.io/badge/version-1.5.1-2563eb)
 ![License: MIT](https://img.shields.io/badge/license-MIT-2563eb)
 ![Node.js 22.20+](https://img.shields.io/badge/node-22.20%2B-16a34a)
 
@@ -260,7 +260,7 @@ The 13 rules look for: download-and-run commands, hidden code, marks of a known 
 
 ## Tested systems
 
-**Version 1.5.0 was tested on macOS only.** The automatic checks on GitHub could not run for this version. The last version that passed them all, on the three systems, is 1.4.0.
+**Version 1.5.1 was tested on macOS only.** The automatic checks on GitHub could not run for this version. The last version that passed them all, on the three systems, is 1.4.0.
 
 What the automatic checks cover when they run:
 
